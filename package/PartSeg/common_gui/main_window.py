@@ -386,4 +386,4 @@ class BaseMainWindow(QMainWindow):
         super().deleteLater()
 
     def _toggle_scale_bar(self):
-        """Hook for subclasses to toggle scale bar visibility"""
+        """Hook for subclasses to toggle scale bar visibility."""
