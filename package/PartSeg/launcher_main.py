@@ -84,17 +84,7 @@ def create_parser():
     return parser
 
 
-def main():  # pragma: no cover  # noqa: PLR0915
-    from importlib.metadata import version
-
-    from packaging.version import parse as parse_version
-
-    napari_version = parse_version(version("napari"))
-    pydantic_version = parse_version(version("pydantic"))
-    if napari_version < parse_version("0.4.19") and pydantic_version >= parse_version("2"):
-        print("napari version is too low, please update to version 0.4.19 or higher or downgrade pydantic to version 1")
-        sys.exit(1)
-
+def main():  # pragma: no cover
     if len(sys.argv) > 1 and sys.argv[1] == "_test":
         _test_imports()
         return
