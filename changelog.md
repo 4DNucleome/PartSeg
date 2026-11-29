@@ -2,6 +2,96 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.17.1 - 2026-11-29
+
+### 🐛 Bug Fixes
+
+- Fix scale bar migration for canvas change in napari 0.8.1 ([#1439](https://github.com/4DNucleome/PartSeg/pull/1439))
+- Second fix for napari repository tests ([#1445](https://github.com/4DNucleome/PartSeg/pull/1445))
+- Re-add nme to pyinstaller bundle ([#1444](https://github.com/4DNucleome/PartSeg/pull/1444))
+- Fix the colormap creation for Qt6 ([#1449](https://github.com/4DNucleome/PartSeg/pull/1449))
+- Fix setting status of delete button in multiple files widget ([#1443](https://github.com/4DNucleome/PartSeg/pull/1443))
+
+### 🧪 Testing
+
+- [Automatic] Constraints upgrades: `ipython`, `napari`, `sentry-sdk`, `superqt`, `vispy` ([#1409](https://github.com/4DNucleome/PartSeg/pull/1409))
+- [Automatic] Constraints upgrades: `imageio`, `ipython`, `mahotas`, `napari`, `packaging`, `pandas`, `partsegcore-compiled-backend`, `platformdirs`, `psygnal`, `pydantic`, `pygments`, `sentry-sdk`, `simpleitk` ([#1433](https://github.com/4DNucleome/PartSeg/pull/1433))
+- [Automatic] Constraints upgrades: `napari`, `platformdirs`, `sentry-sdk`, `vispy` ([#1479](https://github.com/4DNucleome/PartSeg/pull/1479))
+- [Automatic] Constraints upgrades: `imageio`, `ipykernel`, `ipython`, `napari`, `packaging`, `pandas`, `platformdirs`, `psygnal`, `pydantic`, `sentry-sdk`, `simpleitk`, `superqt`, `xlsxwriter` ([#1483](https://github.com/4DNucleome/PartSeg/pull/1483))
+
+### ⚙ Miscellaneous Tasks
+
+- [pre-commit.ci] pre-commit autoupdate ([#1418](https://github.com/4DNucleome/PartSeg/pull/1418))
+- Block using `mpmath==1.5.0a0` in pre test, as sympy is incompatybile with it ([#1421](https://github.com/4DNucleome/PartSeg/pull/1421))
+- Block `mpmath==1.5.0a0` for pre-tests ([#1423](https://github.com/4DNucleome/PartSeg/pull/1423))
+- Drop python 3.10 tests on napari repository ([#1427](https://github.com/4DNucleome/PartSeg/pull/1427))
+- [pre-commit.ci] pre-commit autoupdate ([#1428](https://github.com/4DNucleome/PartSeg/pull/1428))
+- [pre-commit.ci] pre-commit autoupdate ([#1434](https://github.com/4DNucleome/PartSeg/pull/1434))
+- Block sentry 3.0.0a6 and 3.0.0a7 ([#1437](https://github.com/4DNucleome/PartSeg/pull/1437))
+- [pre-commit.ci] pre-commit autoupdate ([#1436](https://github.com/4DNucleome/PartSeg/pull/1436))
+- Split actions for validate title to use `pull_request_target` in limited scope ([#1450](https://github.com/4DNucleome/PartSeg/pull/1450))
+- [pre-commit.ci] pre-commit autoupdate ([#1448](https://github.com/4DNucleome/PartSeg/pull/1448))
+- Remove mpmath constraints that lead to improper environment ([#1454](https://github.com/4DNucleome/PartSeg/pull/1454))
+- [pre-commit.ci] pre-commit autoupdate ([#1453](https://github.com/4DNucleome/PartSeg/pull/1453))
+- [pre-commit.ci] pre-commit autoupdate ([#1457](https://github.com/4DNucleome/PartSeg/pull/1457))
+- Pin actions using hashes ([#1458](https://github.com/4DNucleome/PartSeg/pull/1458))
+- Remove workaround for bug in tiiffile squeeze for modern versions ([#1463](https://github.com/4DNucleome/PartSeg/pull/1463))
+- Test against conda-forge using pixi in place of tox-conda ([#1455](https://github.com/4DNucleome/PartSeg/pull/1455))
+- [pre-commit.ci] pre-commit autoupdate ([#1462](https://github.com/4DNucleome/PartSeg/pull/1462))
+- Add pyside2 to compiled dependencies for python 3.10 ([#1476](https://github.com/4DNucleome/PartSeg/pull/1476))
+- [pre-commit.ci] pre-commit autoupdate ([#1469](https://github.com/4DNucleome/PartSeg/pull/1469))
+- Group: `github/codeql-action` in on PR for dependabot ([#1475](https://github.com/4DNucleome/PartSeg/pull/1475))
+- Remove problematic signals ([#1492](https://github.com/4DNucleome/PartSeg/pull/1492))
+- [pre-commit.ci] pre-commit autoupdate ([#1480](https://github.com/4DNucleome/PartSeg/pull/1480))
+- Change PyInstaller bundle to use PyQt6 ([#1493](https://github.com/4DNucleome/PartSeg/pull/1493))
+- Modernize tox configuration and workflows ([#1494](https://github.com/4DNucleome/PartSeg/pull/1494))
+- Run `apt-get update` before installing Linux libs on Azure ([#1501](https://github.com/4DNucleome/PartSeg/pull/1501))
+- [pre-commit.ci] pre-commit autoupdate ([#1500](https://github.com/4DNucleome/PartSeg/pull/1500))
+- Replace `macos-14` with `macos-15` and bump prerelease runners ([#1502](https://github.com/4DNucleome/PartSeg/pull/1502))
+- Migrate from actionlint to jactionlint and validate workflows with check-jsonschema ([#1503](https://github.com/4DNucleome/PartSeg/pull/1503))
+- Run PyQt5 test jobs against napari 0.9.2 ([#1508](https://github.com/4DNucleome/PartSeg/pull/1508))
+
+### 🛡 Security
+
+- *(deps)* Bump codecov/codecov-action from 6 to 7 ([#1417](https://github.com/4DNucleome/PartSeg/pull/1417))
+- *(deps)* Bump astral-sh/setup-uv from 8.1.0 to 8.2.0 ([#1416](https://github.com/4DNucleome/PartSeg/pull/1416))
+- *(deps)* Bump github/codeql-action from 4.36.0 to 4.36.2 ([#1415](https://github.com/4DNucleome/PartSeg/pull/1415))
+- *(deps)* Bump github/codeql-action from 4.36.2 to 4.36.3 ([#1426](https://github.com/4DNucleome/PartSeg/pull/1426))
+- *(deps)* Bump astral-sh/setup-uv from 8.2.0 to 8.3.0 ([#1425](https://github.com/4DNucleome/PartSeg/pull/1425))
+- *(deps)* Bump github/codeql-action from 4.36.3 to 4.37.1 ([#1435](https://github.com/4DNucleome/PartSeg/pull/1435))
+- *(deps)* Bump astral-sh/setup-uv from 8.3.0 to 8.3.2 ([#1430](https://github.com/4DNucleome/PartSeg/pull/1430))
+- *(deps)* Bump hynek/build-and-inspect-python-package from 2 to 2.18.0 ([#1441](https://github.com/4DNucleome/PartSeg/pull/1441))
+- *(deps)* Bump github/codeql-action from 4.37.1 to 4.37.3 ([#1440](https://github.com/4DNucleome/PartSeg/pull/1440))
+- *(deps)* Bump astral-sh/setup-uv from 8.3.2 to 9.0.0 ([#1442](https://github.com/4DNucleome/PartSeg/pull/1442))
+- *(deps)* Bump hynek/build-and-inspect-python-package from 2.18.0 to 3.0.1 ([#1447](https://github.com/4DNucleome/PartSeg/pull/1447))
+- *(deps)* Bump astral-sh/setup-uv from 9.0.0 to 10.0.1 ([#1452](https://github.com/4DNucleome/PartSeg/pull/1452))
+- *(deps)* Bump pyvista/setup-headless-display-action from 4.3 to 5.0 ([#1456](https://github.com/4DNucleome/PartSeg/pull/1456))
+- *(deps)* Bump astral-sh/setup-uv from 10.0.1 to 10.1.0 ([#1466](https://github.com/4DNucleome/PartSeg/pull/1466))
+- *(deps)* Bump pyvista/setup-headless-display-action from 4.3 to 5.1 ([#1468](https://github.com/4DNucleome/PartSeg/pull/1468))
+- *(deps)* Bump codecov/codecov-action from 7.0.0 to 7.1.0 ([#1467](https://github.com/4DNucleome/PartSeg/pull/1467))
+- *(deps)* Bump prefix-dev/setup-pixi from 0.10.1 to 0.10.2 ([#1470](https://github.com/4DNucleome/PartSeg/pull/1470))
+- *(deps)* Bump astral-sh/setup-uv from 10.1.0 to 10.2.0 ([#1473](https://github.com/4DNucleome/PartSeg/pull/1473))
+- *(deps)* Bump codecov/codecov-action from 7.1.0 to 7.1.1 ([#1478](https://github.com/4DNucleome/PartSeg/pull/1478))
+- *(deps)* Bump astral-sh/setup-uv from 10.2.0 to 10.3.2 ([#1489](https://github.com/4DNucleome/PartSeg/pull/1489))
+- *(deps)* Bump prefix-dev/setup-pixi from 0.10.2 to 0.11.2 ([#1488](https://github.com/4DNucleome/PartSeg/pull/1488))
+- *(deps)* Bump prefix-dev/setup-pixi from 0.11.2 to 0.11.3 ([#1496](https://github.com/4DNucleome/PartSeg/pull/1496))
+- *(deps)* Bump pypa/gh-action-pypi-publish from 1.14.2 to 1.14.3 ([#1497](https://github.com/4DNucleome/PartSeg/pull/1497))
+- *(deps)* Bump hynek/build-and-inspect-python-package from 3.0.1 to 3.0.2 ([#1499](https://github.com/4DNucleome/PartSeg/pull/1499))
+- *(deps)* Bump the codeql-action group with 3 updates ([#1495](https://github.com/4DNucleome/PartSeg/pull/1495))
+- *(deps)* Bump astral-sh/setup-uv from 10.3.2 to 10.3.3 ([#1498](https://github.com/4DNucleome/PartSeg/pull/1498))
+- *(deps)* Bump peter-evans/create-pull-request from 8.1.1 to 8.1.3 ([#1506](https://github.com/4DNucleome/PartSeg/pull/1506))
+- *(deps)* Bump softprops/action-gh-release from 3.0.3 to 3.0.4 ([#1507](https://github.com/4DNucleome/PartSeg/pull/1507))
+- *(deps)* Bump the codeql-action group with 3 updates ([#1504](https://github.com/4DNucleome/PartSeg/pull/1504))
+- *(deps)* Bump amannn/action-semantic-pull-request from 6.1.1 to 6.1.2 ([#1505](https://github.com/4DNucleome/PartSeg/pull/1505))
+
+### Build
+
+- *(deps)* Bump the github-actions group across 1 directory with 2 updates ([#1431](https://github.com/4DNucleome/PartSeg/pull/1431))
+- *(deps)* Bump the codeql-action group with 3 updates ([#1477](https://github.com/4DNucleome/PartSeg/pull/1477))
+- *(deps)* Bump the codeql-action group with 3 updates ([#1482](https://github.com/4DNucleome/PartSeg/pull/1482))
+- *(deps)* Bump the github-actions group across 1 directory with 3 updates ([#1491](https://github.com/4DNucleome/PartSeg/pull/1491))
+- *(deps)* Bump pyvista/setup-headless-display-action from 5.1.0 to 5.2.0 ([#1490](https://github.com/4DNucleome/PartSeg/pull/1490))
+
 ## 0.17.0 - 2026-06-10
 
 ### 🧪 Testing

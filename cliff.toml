@@ -51,9 +51,11 @@ commit_preprocessors = [
   # Replace issue numbers
   { pattern = '\((\w+\s)?#([0-9]+)\)', replace = "([#${2}](<REPO>/pull/${2}))"},
 #  { pattern = '\[([\w\.-]+)\]', replace = "\\[${1}\\]"},
-  # Check spelling of the commit with https://github.com/crate-ci/typos
+  # Check spelling of the commit title with https://github.com/crate-ci/typos
   # If the spelling is incorrect, it will be automatically fixed.
-  { pattern = '.*', replace_command = 'typos --write-changes --config .typos.toml -' },
+  # Only the first line is checked, as only titles are used in the changelog;
+  # the body (e.g. dependabot release notes) is passed through unchanged.
+  { pattern = '.*', replace_command = 'IFS= read -r title; fixed=$(printf "%s\n" "$title" | typos --write-changes --config .typos.toml -) || exit 1; printf "%s\n" "$fixed"; cat' },
 ]
 # regex for parsing and grouping commits
 commit_parsers = [
@@ -77,7 +79,9 @@ protect_breaking_commits = false
 # filter out the commits that are not matched by commit parsers
 filter_commits = false
 # regex for matching git tags
-# tag_pattern = "v[0-9].*"
+# only stable releases; pre-release tags (e.g. rc) sharing a commit with
+# a release tag would otherwise hide it and break `--bump`
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
 # regex for skipping tags
 # skip_tags = ".*[ab(rc)].*"
 # regex for ignoring tags
