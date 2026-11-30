@@ -281,9 +281,7 @@ class ViewSettings(ImageSettings):
 
     def get_style_sheet(self):
         """QSS style sheet for current theme."""
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", FutureWarning)
-            theme = get_theme(self.theme_name).to_rgb_dict()
+        theme = get_theme(self.theme_name).to_rgb_dict()
         # TODO understand qss overwrite mechanism
         return napari_template("\n".join(register.qss_list) + get_stylesheet() + "\n".join(register.qss_list), **theme)
 
