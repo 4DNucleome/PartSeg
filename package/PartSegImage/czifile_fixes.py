@@ -5,8 +5,21 @@ from importlib import metadata
 import numpy as np
 from packaging.version import parse as parse_version
 
-if parse_version(metadata.version("czifile")) < parse_version("2026.3.12"):
+_CZIFILE_VERSION = parse_version(metadata.version("czifile"))
+
+if parse_version("2026.3.12") > _CZIFILE_VERSION:
     import imagecodecs
+
+    if (
+        parse_version("2019.7.2.3") > _CZIFILE_VERSION
+        and not hasattr(imagecodecs, "jxr_decode")
+        and hasattr(imagecodecs, "jpegxr_decode")
+    ):  # pragma: no cover
+        # czifile <= 2019.7.2.2 uses the deprecated ``imagecodecs.jxr_decode`` alias
+        # at import time, which was removed in imagecodecs 2026.3.6.
+        # Restore it so ``czifile`` can be imported.
+        imagecodecs.jxr_decode = imagecodecs.jpegxr_decode
+
     from czifile.czifile import DECOMPRESS
 
     class ZSTD1Header(typing.NamedTuple):
