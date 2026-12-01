@@ -27,7 +27,6 @@ class TestMaskMainWindow:
     def test_scale_bar(self, qtbot, tmpdir):
         main_window = MainWindow(tmpdir, initial_image=False)
         qtbot.addWidget(main_window)
-        main_window._scale_bar_warning = False
         assert not main_window.image_view.viewer.scale_bar.visible
         main_window._toggle_scale_bar()
         assert main_window.image_view.viewer.scale_bar.visible

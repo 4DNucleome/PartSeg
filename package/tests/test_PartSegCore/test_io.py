@@ -37,6 +37,7 @@ from PartSegCore.io_utils import (
     find_problematic_entries,
     find_problematic_leafs,
     load_metadata_base,
+    load_metadata_from_string,
     load_metadata_part,
     open_tar_file,
 )
@@ -737,6 +738,14 @@ def test_load_metadata_problem():
     )
     assert len(err) == 1
     assert len(data) == 0
+
+
+def test_load_metadata_from_string_does_not_open_path(tmp_path):
+    file_path = tmp_path / "data.json"
+    file_path.write_text('{"a": 1}')
+    assert load_metadata_from_string(b'{"a": 1}') == {"a": 1}
+    with pytest.raises(json.JSONDecodeError):
+        load_metadata_from_string(str(file_path))
 
 
 def test_find_problematic_leafs_base():

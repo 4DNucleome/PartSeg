@@ -6,38 +6,19 @@ import warnings
 from abc import ABC, ABCMeta, abstractmethod
 from collections.abc import MutableMapping
 from functools import wraps
-from importlib.metadata import version
 from types import UnionType
 from typing import Annotated
 
+import annotated_types as at
 from local_migrator import REGISTER, class_to_str
-from packaging.version import parse as parse_version
 from pydantic import BaseModel as PydanticBaseModel
-from pydantic import create_model, validator
+from pydantic import create_model, field_serializer, validator
+from pydantic._internal._model_construction import ModelMetaclass
 from pydantic.fields import Field, FieldInfo
+from pydantic_core import PydanticUndefinedType as UndefinedType
 
 from PartSegCore.utils import BaseModel
 from PartSegImage import Channel
-
-if typing.TYPE_CHECKING:
-    from pydantic.fields import ModelField
-
-try:
-    # pydantic 1
-    from pydantic.fields import UndefinedType
-    from pydantic.main import ModelMetaclass
-
-    def field_serializer(_):
-        def decorator(func):
-            return func
-
-        return decorator
-
-except ImportError:
-    # pydantic 2
-    from pydantic import field_serializer
-    from pydantic._internal._model_construction import ModelMetaclass
-    from pydantic_core import PydanticUndefinedType as UndefinedType
 
 
 class AlgorithmDescribeNotFound(Exception):
@@ -406,11 +387,6 @@ class AlgorithmSelection(BaseModel, metaclass=AddRegisterMeta):  # pylint: disab
     if typing.TYPE_CHECKING:
         __register__: Register
 
-    if parse_version(version("pydantic")) < parse_version("2"):
-
-        class Config:
-            smart_union = True
-
     @validator("name")
     def check_name(cls, v):
         if v not in cls.__register__:
@@ -588,17 +564,9 @@ def _next_after(type_, value, inf):
     return value
 
 
-def _next_after_with_none(type_, value, inf):
-    if value is None:
-        return None
-    return _next_after(type_, value, inf)
-
-
 def _calc_value_range(field_info: FieldInfo):
     if field_info.metadata is None:
         return (0, 1000)
-
-    import annotated_types as at  # because of pydantic 1   # noqa: PLC0415
 
     value_range = (0, 1000)
     for el in field_info.metadata:
@@ -613,7 +581,7 @@ def _calc_value_range(field_info: FieldInfo):
     return value_range
 
 
-def _field_to_algorithm_property_pydantic_2(name: str, field_info: FieldInfo):
+def _field_to_algorithm_property(name: str, field_info: FieldInfo):
     user_name = field_info.title
 
     value_range = None
@@ -652,74 +620,7 @@ def _field_to_algorithm_property_pydantic_2(name: str, field_info: FieldInfo):
     )
 
 
-def _field_to_algorithm_property_pydantic_1(name: str, field: "ModelField"):
-    user_name = field.field_info.title
-    value_range = None
-    possible_values = None
-
-    value_type = getattr(field, "annotation", field.type_)
-    default_value = field.field_info.default
-    help_text = field.field_info.description
-    if user_name is None:
-        user_name = name.replace("_", " ").capitalize()
-    if not hasattr(field.type_, "__origin__"):
-        if issubclass(field.type_, (int, float)):
-            value_range = (
-                field.field_info.ge or _next_after_with_none(field.type_, field.field_info.gt, math.inf) or 0,
-                field.field_info.le or _next_after_with_none(field.type_, field.field_info.lt, -math.inf) or 1000,
-            )
-        if issubclass(field.type_, AlgorithmSelection):
-            value_type = AlgorithmDescribeBase
-            if isinstance(field.field_info.default, UndefinedType):
-                default_value = field.field_info.default_factory().name
-            else:
-                default_value = field.field_info.default.name
-            possible_values = field.type_.__register__
-
-    return AlgorithmProperty(
-        name=name,
-        user_name=user_name,
-        default_value=default_value,
-        options_range=value_range,
-        value_type=value_type,
-        possible_values=possible_values,
-        help_text=help_text,
-        mgi_options=field.field_info.extra.get("options", {}),
-    )
-
-
-def base_model_to_algorithm_property_pydantic_1(
-    obj: type[BaseModel],
-) -> list[str | AlgorithmProperty]:
-    """
-    Convert pydantic model to list of AlgorithmPropert nad strings.
-
-    :param obj:
-    :return:
-    """
-    res = []
-    value: ModelField
-    if hasattr(obj, "header") and obj.header():
-        res.append(obj.header())
-    for name, value in obj.__fields__.items():
-        ap = _field_to_algorithm_property(name, value)
-        if value.field_info.extra.get("hidden", False):
-            continue
-        pos = len(res)
-        if "position" in value.field_info.extra:
-            pos = value.field_info.extra["position"]
-        if "prefix" in value.field_info.extra:
-            res.insert(pos, value.field_info.extra["prefix"])
-            pos += 1
-
-        res.insert(pos, ap)
-
-        if "suffix" in value.field_info.extra:
-            res.insert(pos + 1, value.field_info.extra["suffix"])
-    return res
-
-
-def base_model_to_algorithm_property_pydantic_2(
+def base_model_to_algorithm_property(
     obj: type[BaseModel],
 ) -> list[str | AlgorithmProperty]:
     """
@@ -749,11 +650,3 @@ def base_model_to_algorithm_property_pydantic_2(
         if "suffix" in extra:
             res.insert(pos + 1, extra["suffix"])
     return res
-
-
-if version("pydantic") < "2":
-    _field_to_algorithm_property = _field_to_algorithm_property_pydantic_1
-    base_model_to_algorithm_property = base_model_to_algorithm_property_pydantic_1
-else:
-    _field_to_algorithm_property = _field_to_algorithm_property_pydantic_2
-    base_model_to_algorithm_property = base_model_to_algorithm_property_pydantic_2
