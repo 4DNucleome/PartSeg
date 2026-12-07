@@ -181,7 +181,12 @@ def load_metadata_from_string(data: str | bytes):
     Load metadata from serialized json content.
 
     Unlike :py:func:`load_metadata_base` it never interprets ``data`` as a path,
-    so it is safe to use for content read from untrusted archives.
+    so archive content cannot make it read a local file.
+
+    .. warning::
+        This does not make the content trusted. Deserialization still uses
+        :py:func:`partseg_object_hook`, which instantiates classes named
+        in the ``__class__`` field.
     """
     return json.loads(data, object_hook=partseg_object_hook)
 
