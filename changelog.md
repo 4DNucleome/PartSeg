@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.17.2 - 2026-12-01
+
+### 🐛 Bug Fixes
+
+- Restore `imagecodecs.jxr_decode` alias for czifile \<= 2019.7.2.2 ([#1515](https://github.com/4DNucleome/PartSeg/pull/1515))
+
 ## 0.17.1 - 2026-11-29
 
 ### 🐛 Bug Fixes
