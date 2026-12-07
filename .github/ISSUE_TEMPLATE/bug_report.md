@@ -30,7 +30,7 @@ If applicable, add screenshots to help explain your problem.
 **System information (please complete the following information):**
 
  - OS: [e.g. Windows, MacOS, Linux]
- - Python version: [e.g 3.10.4]
+ - Python version: [e.g 3.12.4]
  - Version [e.g. 0.14.2]
 
 **Additional context**

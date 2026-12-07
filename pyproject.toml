@@ -37,19 +37,19 @@ license = "BSD-3-Clause"
 license-files = [
     "License.txt",
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "IPython>=7.7.0",
-    "PartSegCore-compiled-backend>=0.13.11,<0.16.0",
+    "PartSegCore-compiled-backend>=0.15.0,<0.16.0",
     "PartSegData==0.10.0",
     "QtAwesome!=1.2.0,>=1.0.3",
     "QtPy>=2.4.0",
-    "SimpleITK>=2.2.0",
+    "SimpleITK>=2.2.1",
     "platformdirs>=4.3.0",
     "czifile>=2019.5.22",
     "defusedxml>=0.6.0",
     "fonticon-fontawesome6>=6.1.1",
-    "h5py>=3.7.0",
+    "h5py>=3.8.0",
     "imagecodecs>=2023.9.18",
     "imageio>=2.20.0",
     "ipykernel>=5.2.0",
@@ -61,7 +61,7 @@ dependencies = [
     "oiffile>=2020.1.18",
     "openpyxl>=3.0.7",
     "packaging>=22.0",
-    "pandas>=1.4.0",
+    "pandas>=1.5.0",
     "psygnal>=0.14.2",
     "pydantic>=2.8.0",
     "pygments>=2.13.0",

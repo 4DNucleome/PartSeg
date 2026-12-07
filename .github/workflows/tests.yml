@@ -74,7 +74,7 @@ jobs:
             qt_backend: "PyQt5"
             napari: "napari92"  # napari 0.10 dropped PyQt5
             pytest_args: "package/tests"
-          - python_version: "3.10"
+          - python_version: "3.11"
             os: "ubuntu-24.04"
             qt_backend: "PySide6"
           - python_version: "3.12"
@@ -145,8 +145,8 @@ jobs:
     uses: ./.github/workflows/base_test_workflow.yml
     with:
       test_data: True
-      python_version: "3.10"
-      tox_args: "-e py310-PyQt5-minimal"
+      python_version: "3.11"
+      tox_args: "-e py311-PyQt5-minimal"
       coverage: true
 
   coverage_prepare:
