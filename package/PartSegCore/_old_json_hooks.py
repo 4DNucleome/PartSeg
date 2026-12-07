@@ -1,62 +1,9 @@
 import local_migrator
-import numpy as np
 from napari.utils import Colormap
 
 from PartSegCore.algorithm_describe_base import ROIExtractionProfile
-from PartSegCore.class_generator import SerializeClassEncoder
 from PartSegCore.color_image.base_colors import Color
 from PartSegCore.image_operations import RadiusType
-
-
-class ProfileEncoder(SerializeClassEncoder):
-    """
-    Json encoder for :py:class:`ProfileDict`, :py:class:`RadiusType`,
-     :py:class:`.SegmentationProfile` classes
-
-    >>> import json
-    >>> data = ProfileDict()
-    >>> data.set("aa.bb.cc", 7)
-    >>> with open("some_file", 'w') as fp:
-    >>>     json.dump(data, fp, cls=ProfileEncoder)
-    """
-
-    # pylint: disable=E0202
-    def default(self, o):
-        """encoder implementation"""
-        if isinstance(o, RadiusType):
-            return {"__RadiusType__": True, "value": o.value}
-        if isinstance(o, ROIExtractionProfile):
-            return {"__SegmentationProfile__": True, "name": o.name, "algorithm": o.algorithm, "values": o.values}
-        if isinstance(o, Colormap):
-            return {
-                "__Colormap__": True,
-                "name": o.name,
-                "colors": o.colors.tolist(),
-                "interpolation": o.interpolation,
-                "controls": o.controls.tolist(),
-            }
-        if hasattr(o, "as_dict"):
-            dkt = o.as_dict()
-            dkt["__class__"] = f"{o.__module__}.{o.__class__.__name__}"
-            return dkt
-        if isinstance(o, np.integer):
-            return int(o)
-        return float(o) if isinstance(o, np.floating) else super().default(o)
-
-
-class PartEncoder(ProfileEncoder):
-    # pylint: disable=E0202
-    def default(self, o):
-        from PartSegCore.analysis.calculation_plan import CalculationPlan, CalculationTree
-        from PartSegCore.analysis.measurement_calculation import MeasurementProfile
-
-        if isinstance(o, MeasurementProfile):
-            return {"__MeasurementProfile__": True, **o.as_dict()}
-        if isinstance(o, CalculationPlan):
-            return {"__CalculationPlan__": True, "tree": o.execution_tree, "name": o.name}
-        if isinstance(o, CalculationTree):
-            return {"__CalculationTree__": True, "operation": o.operation, "children": o.children}
-        return super().default(o)
 
 
 def part_hook(dkt):

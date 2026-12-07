@@ -14,7 +14,23 @@ from PartSegCore.algorithm_describe_base import (
     Register,
     get_fields_from_algorithm,
 )
-from PartSegCore.class_generator import extract_type_info, extract_type_name
+
+
+def extract_type_name(type_):
+    if not hasattr(type_, "__name__"):
+        if hasattr(type_, "__module__") and type_.__module__ == "typing" and hasattr(type_, "__origin__"):
+            return type_.__origin__
+        return str(type_)
+    return type_.__name__
+
+
+def extract_type_info(type_):
+    if not hasattr(type_, "__module__"):
+        return type_.__name__, None
+
+    if type_.__module__ == "typing":
+        return str(type_), type_.__module__
+    return f"{type_.__module__}.{type_.__name__}", type_.__module__
 
 
 # noinspection PyUnusedLocal
