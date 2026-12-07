@@ -28,6 +28,7 @@ from PartSegCore.io_utils import (
     WrongFileTypeException,
     check_segmentation_type,
     load_metadata_base,
+    load_metadata_from_string,
     load_metadata_part,
     open_tar_file,
     proxy_callback,
@@ -59,7 +60,7 @@ def _load_history(tar_file):
     history = []
     with suppress(KeyError):
         history_buff = tar_file.extractfile(tar_file.getmember("history/history.json")).read()
-        history_json = load_metadata(history_buff)
+        history_json = load_metadata_from_string(history_buff)
         for el in history_json:
             history_buffer = BytesIO()
             history_buffer.write(tar_file.extractfile(f"history/arrays_{el['index']}.npz").read())
@@ -89,7 +90,7 @@ def load_project_from_tar(tar_file, file_path):
     image.file_path = file_path
 
     algorithm_str = tar_file.extractfile("algorithm.json").read()
-    algorithm_dict = load_metadata(algorithm_str)
+    algorithm_dict = load_metadata_from_string(algorithm_str)
     algorithm_dict = update_algorithm_dict(algorithm_dict)
     with contextlib.suppress(KeyError):
         algorithm_dict["algorithm_name"] = AnalysisAlgorithmSelection[algorithm_dict["algorithm_name"]].get_name()
@@ -292,7 +293,7 @@ def _mask_data_outside_mask(file_path):
     if not isinstance(file_path, str):
         return False
     with tarfile.open(file_path, "r:*") as tar_file:
-        metadata = load_metadata_base(tar_file.extractfile(IO_MASK_METADATA_FILE).read().decode("utf8"))
+        metadata = load_metadata_from_string(tar_file.extractfile(IO_MASK_METADATA_FILE).read())
         return metadata.get("keep_data_outside_mask", False)
 
 

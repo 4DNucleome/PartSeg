@@ -89,10 +89,15 @@ def main():  # pragma: no cover  # noqa: PLR0915
 
     from packaging.version import parse as parse_version
 
+    min_napari_version = "0.7.0" if sys.version_info >= (3, 14) else "0.6.2"
+    min_pydantic_version = "2.2.0"
     napari_version = parse_version(version("napari"))
     pydantic_version = parse_version(version("pydantic"))
-    if napari_version < parse_version("0.4.19") and pydantic_version >= parse_version("2"):
-        print("napari version is too low, please update to version 0.4.19 or higher or downgrade pydantic to version 1")
+    if napari_version < parse_version(min_napari_version) or pydantic_version < parse_version(min_pydantic_version):
+        print(
+            f"PartSeg requires napari>={min_napari_version} and pydantic>={min_pydantic_version}, "
+            f"found napari {napari_version} and pydantic {pydantic_version}. Please update them."
+        )
         sys.exit(1)
 
     if len(sys.argv) > 1 and sys.argv[1] == "_test":

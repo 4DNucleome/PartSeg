@@ -39,7 +39,6 @@ OPEN_FILE_FILTER = "io.open_filter"
 
 _EXIT = object()
 
-NAPARI_LE_4_16 = parse_version(napari.__version__) <= parse_version("0.4.16")
 _napari_le_7_0 = parse_version(napari.__version__) <= parse_version("0.7.0")
 
 
@@ -184,8 +183,6 @@ class BaseMainWindow(QMainWindow):
         self.console_dock.setAllowedAreas(Qt.LeftDockWidgetArea | Qt.BottomDockWidgetArea)
         self.console_dock.hide()
         self.addDockWidget(Qt.BottomDockWidgetArea, self.console_dock)
-
-        self._scale_bar_warning = True  # remove after drop napari 0.4.16
 
     def _toggle_console(self):
         if self.console is None:
@@ -389,9 +386,4 @@ class BaseMainWindow(QMainWindow):
         super().deleteLater()
 
     def _toggle_scale_bar(self):
-        """Remove after drop napari 0.4.16"""
-        if NAPARI_LE_4_16 and self._scale_bar_warning and self.settings.theme_name == "light":  # pragma: no cover
-            QMessageBox.warning(
-                self, "Not supported", "Scale bar is not supported for light theme and napari below 0.4.17"
-            )
-            self._scale_bar_warning = False
+        """Hook for subclasses to toggle scale bar visibility."""

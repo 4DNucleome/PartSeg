@@ -30,6 +30,7 @@ from PartSegCore.io_utils import (
     check_segmentation_type,
     get_tarinfo,
     load_metadata_base,
+    load_metadata_from_string,
     open_tar_file,
     proxy_callback,
     tar_to_buff,
@@ -240,7 +241,7 @@ def load_stack_segmentation_from_tar(tar_file: tarfile.TarFile, file_path: str, 
         raise WrongFileTypeException  # pragma: no cover
     files = tar_file.getnames()
     step_changed(1)
-    metadata = load_metadata(tar_file.extractfile(IO_MASK_METADATA_FILE).read().decode("utf8"))
+    metadata = load_metadata_from_string(tar_file.extractfile(IO_MASK_METADATA_FILE).read())
     step_changed(2)
     if "segmentation.npy" in files:
         segmentation_file_name = "segmentation.npy"
@@ -275,7 +276,7 @@ def load_stack_segmentation_from_tar(tar_file: tarfile.TarFile, file_path: str, 
     history = []
     with suppress(KeyError):
         history_buff = tar_file.extractfile(tar_file.getmember("history/history.json")).read()
-        history_json = load_metadata(history_buff)
+        history_json = load_metadata_from_string(history_buff)
         for el in history_json:
             history_buffer = BytesIO()
             history_buffer.write(tar_file.extractfile(f"history/arrays_{el['index']}.npz").read())
@@ -394,7 +395,7 @@ class LoadROIParameters(LoadBase):
 
         tar_file, _ = open_tar_file(file_data)
         try:
-            project_metadata = load_metadata(tar_file.extractfile(IO_MASK_METADATA_FILE).read().decode("utf8"))
+            project_metadata = load_metadata_from_string(tar_file.extractfile(IO_MASK_METADATA_FILE).read())
             parameters = defaultdict(
                 lambda: None,
                 [(int(k), v) for k, v in project_metadata["parameters"].items()],
