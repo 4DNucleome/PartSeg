@@ -9,8 +9,6 @@ on:
       - synchronize
       - labeled
       - unlabeled
-  pull_request:
-    paths:
 
 jobs:
   main:
