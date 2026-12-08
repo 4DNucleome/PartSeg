@@ -3,13 +3,24 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
-from qtpy.QtCore import QEvent
-from qtpy.QtWidgets import QApplication, QCheckBox
+from qtpy.QtCore import QEvent, Qt
+from qtpy.QtWidgets import QApplication, QCheckBox, QTableWidget, QTableWidgetItem, QTableWidgetSelectionRange
 
 from PartSeg._roi_analysis.measurement_widget import MeasurementsStorage, MeasurementWidget
 from PartSeg._roi_mask.simple_measurements import SimpleMeasurements
 from PartSegCore.analysis.measurement_base import AreaType, PerComponent
 from PartSegCore.analysis.measurement_calculation import ComponentsInfo, MeasurementResult
+
+
+def _fill_table_with_gap(table: QTableWidget):
+    """Fill 2x2 table leaving cell (1, 0) without item."""
+    table.clear()
+    table.setRowCount(2)
+    table.setColumnCount(2)
+    table.setItem(0, 0, QTableWidgetItem("a"))
+    table.setItem(0, 1, QTableWidgetItem("b"))
+    table.setItem(1, 1, QTableWidgetItem("d"))
+    table.setRangeSelected(QTableWidgetSelectionRange(0, 0, 1, 1), True)
 
 
 class TestMeasurementWidget:
@@ -81,6 +92,20 @@ class TestMeasurementWidget:
         assert widget.info_field.columnCount() == 4
         assert widget.info_field.rowCount() == 2
 
+    def test_copy_to_clipboard_empty_cell(self, qtbot, part_settings):
+        widget = MeasurementWidget(part_settings)
+        qtbot.addWidget(widget)
+        _fill_table_with_gap(widget.info_field)
+        widget.copy_to_clipboard()
+        assert QApplication.clipboard().text() == "a\tb\n\td\n"
+
+    def test_ctrl_c_empty_cell(self, qtbot, part_settings):
+        widget = MeasurementWidget(part_settings)
+        qtbot.addWidget(widget)
+        _fill_table_with_gap(widget.info_field)
+        qtbot.keyClick(widget, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
+        assert QApplication.clipboard().text() == "a\tb\n\td\n"
+
 
 class TestSimpleMeasurementsWidget:
     @pytest.mark.enablethread
@@ -100,6 +125,13 @@ class TestSimpleMeasurementsWidget:
         widget.calculate()
         assert widget.result_view.rowCount() == widget.measurement_layout.count() - 1
         assert widget.result_view.columnCount() == len(stack_settings.roi_info.bound_info) + 1
+
+    def test_ctrl_c_empty_cell(self, stack_settings, qtbot):
+        widget = SimpleMeasurements(stack_settings)
+        qtbot.addWidget(widget)
+        _fill_table_with_gap(widget.result_view)
+        qtbot.keyClick(widget, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
+        assert QApplication.clipboard().text() == "a\tb\n\td\n"
 
 
 class TestMeasurementsStorage:

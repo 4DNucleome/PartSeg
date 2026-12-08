@@ -152,7 +152,7 @@ class SimpleMeasurements(QWidget):
                 for c in range(selected[0].leftColumn(), selected[0].rightColumn() + 1):
                     try:
                         s += str(self.result_view.item(r, c).text()) + "\t"
-                    except AttributeError:  # noqa: PERF203
+                    except AttributeError:
                         s += "\t"
                 s = s[:-1] + "\n"  # eliminate last '\t'
             QApplication.clipboard().setText(s)

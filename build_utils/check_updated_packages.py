@@ -3,7 +3,6 @@ import re
 import subprocess  # nosec
 import sys
 from pathlib import Path
-
 from tomllib import loads
 
 name_re = re.compile(r"[\w-]+")
