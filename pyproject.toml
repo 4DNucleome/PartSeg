@@ -43,7 +43,7 @@ dependencies = [
     "PartSegCore-compiled-backend>=0.13.11,<0.16.0",
     "PartSegData==0.10.0",
     "QtAwesome!=1.2.0,>=1.0.3",
-    "QtPy>=2.3.1",
+    "QtPy>=2.4.0",
     "SimpleITK>=2.2.0",
     "platformdirs>=4.3.0",
     "czifile>=2019.5.22",
@@ -56,26 +56,25 @@ dependencies = [
     "local-migrator>=0.1.10",
     "magicgui>=0.7.0",
     "mahotas>=1.4.13",
-    "napari>=0.6.2 ; python_version < '3.14'",
-    "napari >= 0.7.0 ; python_version >= '3.14'",
+    "napari>=0.7.0",
     "numpy>=1.24.2",
     "oiffile>=2020.1.18",
     "openpyxl>=3.0.7",
     "packaging>=22.0",
     "pandas>=1.4.0",
-    "psygnal>=0.10.0",
-    "pydantic>=2.2.0",
-    "pygments>=2.12.0",
+    "psygnal>=0.14.2",
+    "pydantic>=2.8.0",
+    "pygments>=2.13.0",
     "qtconsole>=4.7.7",
     "requests>=2.25.0",
-    "scipy>=1.10.1",
+    "scipy>=1.14.0",
     "sentry-sdk>=2.4.0",
     "six>=1.11.0",
-    "superqt>=0.7.3",
+    "superqt>=0.7.8",
     "sympy>=1.10",
     "tifffile>=2023.9.26",
     "traceback-with-variables>=2.0.4",
-    "vispy>=0.15.2",
+    "vispy>=0.16.1",
     "xlrd>=1.1.0",
     "xlsxwriter>=2.0.0",
 ]
@@ -129,11 +128,6 @@ pyqt6 = [
 ]
 pyside = [
     "PartSeg[pyside6]",
-]
-pyside2 = [
-    "PySide2!=5.15.0,>=5.12.3; python_version < '3.14'",
-    "napari[pyside]<0.7.0; python_version < '3.14'",
-    "superqt<0.8.0; python_version < '3.14'",  # superqt 0.8+ uses type annotations which are not supported in pyside2, so we need to use older version
 ]
 pyside6 = [
     "PySide6",
@@ -231,7 +225,6 @@ markers = [
     "enabledialog: Allow to use dialog in test",
     "no_patch_add_layer: Do not patch napari viewer",
     "windows_ci_skip: Skip test when running on windows CI",
-    "pyside_skip: Skip test when using pyside2 qt backend",
     "pyside6_skip: Skip test when using pyside6 qt backend"
 ]
 

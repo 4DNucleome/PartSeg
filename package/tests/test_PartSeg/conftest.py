@@ -1,9 +1,7 @@
 import contextlib
 from contextlib import suppress
-from importlib import metadata
 
 import pytest
-from packaging.version import parse as parse_version
 from qtpy.QtCore import Qt
 from qtpy.QtWidgets import QDialog, QInputDialog, QMessageBox
 
@@ -12,8 +10,6 @@ from PartSeg._roi_mask.main_window import ChosenComponents
 from PartSeg._roi_mask.stack_settings import StackSettings
 from PartSeg.common_backend.base_settings import BaseSettings
 from PartSeg.common_gui import napari_image_view
-
-NAPARI_GE_0_7_0 = parse_version(metadata.version("napari")) >= parse_version("0.7.0a0")
 
 
 @pytest.fixture
@@ -136,10 +132,7 @@ def _reset_napari_settings(monkeypatch, tmp_path):
 
     from napari import settings
 
-    if NAPARI_GE_0_7_0:
-        cp = settings.NapariSettings.model_fields["config_path"]
-    else:
-        cp = settings.NapariSettings.__private_attributes__["_config_path"]
+    cp = settings.NapariSettings.model_fields["config_path"]
     monkeypatch.setattr(cp, "default", tmp_path / "save.yaml")
     monkeypatch.setattr(settings.NapariSettings, "save", _mock_save)
     settings._SETTINGS = None

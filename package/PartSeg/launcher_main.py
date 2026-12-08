@@ -89,8 +89,8 @@ def main():  # pragma: no cover  # noqa: PLR0915
 
     from packaging.version import parse as parse_version
 
-    min_napari_version = "0.7.0" if sys.version_info >= (3, 14) else "0.6.2"
-    min_pydantic_version = "2.2.0"
+    min_napari_version = "0.7.0"
+    min_pydantic_version = "2.8.0"
     napari_version = parse_version(version("napari"))
     pydantic_version = parse_version(version("pydantic"))
     if napari_version < parse_version(min_napari_version) or pydantic_version < parse_version(min_pydantic_version):
