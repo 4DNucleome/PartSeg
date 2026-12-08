@@ -245,7 +245,6 @@ omit = [
     ".tox/*",
     "**/changelog.py",
     "**/version.py",
-    "**/PartSegCore/class_generator.py",
 ]
 parallel = true
 
@@ -342,7 +341,6 @@ max-complexity = 15
 "package/PartSegCore/sphinx/*" = ["ARG"]
 "package/tests/**.py" = ["PLR2004"]
 "package/PartSegCore/_old_json_hooks.py" = ["PLR0912", "PLR0911", "PLC0415"]
-"package/PartSegCore/class_generator.py" = ["PLR0912", "T20"]
 "build_utils/**.py" = ["S603", "S607", "T20"]
 "examples/**.py" = ["T20", "PLC0415"]
 "package/PartSeg/common_gui/show_directory_dialog.py" = ["S603", "S606", "S607"]
