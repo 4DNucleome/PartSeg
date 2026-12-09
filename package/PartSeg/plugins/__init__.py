@@ -23,7 +23,7 @@ def register_napari_plugins():  # pragma: no cover
         for el in base_path.glob("*/napari.yaml"):
             try:
                 npe2.PluginManager.instance().register(str(el))
-            except Exception:  # noqa: PERF203
+            except Exception:
                 logging.exception("Failed to register %s", el)
 
 

@@ -693,6 +693,15 @@ class TestBaseSettings:
         assert settings4.get("aaa", 15) == 15
         assert settings4.get_from_profile("bbbb", 15) == 15
 
+    def test_base_settings_dump_not_serializable(self, tmp_path):
+        settings = base_settings.BaseSettings(tmp_path)
+        settings.set("aaa", object())
+        errors = settings.dump()
+        assert len(errors) == 1
+        error, path = errors[0]
+        assert isinstance(error, TypeError)
+        assert Path(path).parent == tmp_path
+
     def test_base_settings_partial_load_dump(self, tmp_path, qtbot):
         settings = base_settings.BaseSettings(tmp_path)
         settings.set("aaa.bb.bb", 10)

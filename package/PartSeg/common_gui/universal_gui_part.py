@@ -9,7 +9,6 @@ from enum import Enum
 
 from magicgui import register_type
 from magicgui.widgets import Combobox
-from qtpy import PYSIDE2
 from qtpy.QtCore import QPointF, QRect, Qt, QTimer
 from qtpy.QtGui import QColor, QFontMetrics, QPainter, QPaintEvent, QPalette, QPolygonF
 from qtpy.QtWidgets import (
@@ -26,8 +25,6 @@ from superqt import QEnumComboBox
 
 from PartSegCore.universal_const import UNIT_SCALE, Units
 from PartSegImage import Channel
-
-enum_type = object if PYSIDE2 else Enum
 
 
 class ChannelComboBox(QComboBox):

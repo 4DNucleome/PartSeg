@@ -1,8 +1,5 @@
-import platform
-
 import numpy as np
 import pytest
-import qtpy
 from napari.layers import Labels, Points
 from qtpy.QtCore import QCoreApplication
 
@@ -13,8 +10,6 @@ from PartSeg.common_gui.napari_viewer_wrap import Viewer
 from PartSegCore.project_info import AdditionalLayerDescription
 from PartSegCore.roi_info import ROIInfo
 
-pyside_skip = pytest.mark.skipif(qtpy.API_NAME == "PySide2" and platform.system() == "Linux", reason="PySide2 problem")
-
 pytestmark = pytest.mark.filterwarnings("ignore:Public access to Window.qt_viewer")
 
 MOCK_APP_FIXTURE_NAME = "mock_app_model"
@@ -22,7 +17,6 @@ MOCK_APP_FIXTURE_NAME = "mock_app_model"
 
 class TestResultImageView:
     @pytest.mark.windows_ci_skip
-    @pyside_skip
     def test_simple(self, qtbot, part_settings, image):
         prop = ChannelProperty(part_settings, "test")
         viewer = ResultImageView(part_settings, prop, "test")
@@ -41,7 +35,6 @@ class TestResultImageView:
         viewer.hide()
 
     @pytest.mark.windows_ci_skip
-    @pyside_skip
     def test_set_roi(self, qtbot, part_settings, image):
         prop = ChannelProperty(part_settings, "test")
         viewer = ResultImageView(part_settings, prop, "test")
@@ -64,7 +57,6 @@ class TestResultImageView:
         viewer.hide()
 
 
-@pyside_skip
 @pytest.mark.windows_ci_skip
 @pytest.mark.usefixtures(MOCK_APP_FIXTURE_NAME)
 class TestNapariViewer:

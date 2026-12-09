@@ -36,7 +36,7 @@ def main():
 
 
 def process_files(args):
-    from PartSegCore.io_utils import get_tarinfo, load_metadata_base
+    from PartSegCore.io_utils import get_tarinfo, load_metadata_from_string
     from PartSegCore.json_hooks import PartSegEncoder
 
     files = list(glob(f"{args.input}/*.seg"))
@@ -49,7 +49,7 @@ def process_files(args):
         new_path = path.with_suffix(".tgz")
         shutil.move(file_path, new_path)
         with tarfile.open(new_path, "r:*") as f:
-            metadata = load_metadata_base(f.extractfile("metadata.json").read().decode("utf8"))
+            metadata = load_metadata_from_string(f.extractfile("metadata.json").read())
             segmentation_buff = io.BytesIO()
             segmentation_tar = f.extractfile("segmentation.tif")
             segmentation_buff.write(segmentation_tar.read())

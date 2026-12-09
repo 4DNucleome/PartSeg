@@ -1,6 +1,5 @@
 # pylint: disable=no-self-use
 import numpy as np
-import pytest
 
 from PartSeg._roi_mask.main_window import ImageInformation, MainWindow
 from PartSegCore.mask.io_functions import MaskProjectTuple
@@ -9,13 +8,11 @@ from PartSegCore.roi_info import ROIInfo
 
 class TestMaskMainWindow:
     # @pytest.mark.skipif((platform.system() == "Linux") and CI_BUILD, reason="vispy problem")
-    @pytest.mark.pyside_skip
     def test_opening(self, qtbot, tmpdir):
         main_window = MainWindow(tmpdir, initial_image=False)
         qtbot.addWidget(main_window)
         qtbot.wait(50)
 
-    @pytest.mark.pyside_skip
     def test_change_theme(self, qtbot, tmpdir):
         main_window = MainWindow(tmpdir, initial_image=False)
         qtbot.addWidget(main_window)
@@ -23,11 +20,9 @@ class TestMaskMainWindow:
         main_window.settings.theme_name = "dark"
         assert main_window.image_view.viewer.theme == "dark"
 
-    @pytest.mark.pyside_skip
     def test_scale_bar(self, qtbot, tmpdir):
         main_window = MainWindow(tmpdir, initial_image=False)
         qtbot.addWidget(main_window)
-        main_window._scale_bar_warning = False
         assert not main_window.image_view.viewer.scale_bar.visible
         main_window._toggle_scale_bar()
         assert main_window.image_view.viewer.scale_bar.visible
@@ -43,7 +38,6 @@ class TestMaskMainWindow:
         res = MainWindow.get_project_info(str(tmp_path / "test.tiff"), image, ROIInfo(roi))
         assert res.roi_extraction_parameters == {1: None}
 
-    @pytest.mark.pyside_skip
     def test_window_title(self, tmpdir, image, image2, qtbot):
         main_window = MainWindow(tmpdir, initial_image=False)
         qtbot.addWidget(main_window)

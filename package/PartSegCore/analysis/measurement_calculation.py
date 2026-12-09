@@ -2,7 +2,7 @@ import warnings
 from collections import OrderedDict
 from collections.abc import Callable, Generator, Iterator, MutableMapping, Sequence
 from contextlib import suppress
-from enum import Enum
+from enum import Enum, StrEnum
 from functools import reduce
 from math import pi
 from typing import (
@@ -44,14 +44,11 @@ from PartSegImage import Channel, Image
 NO_COMPONENT = -1
 
 
-class CorrelationEnum(str, Enum):
+class CorrelationEnum(StrEnum):
     pearson = "Pearson correlation coefficient"
     manders = "Mander's overlap coefficient"
     intensity = "Intensity correlation quotient"
     spearman = "Spearman rank correlation"
-
-    def __str__(self):
-        return self.value
 
 
 class ProhibitedDivision(Exception):

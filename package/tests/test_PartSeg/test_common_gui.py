@@ -2,7 +2,6 @@
 import datetime as dt
 import io
 import os
-import platform
 import subprocess  # nosec
 import sys
 import typing
@@ -14,7 +13,6 @@ from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
-import qtpy
 from local_migrator import register_class
 from magicgui import register_type
 from magicgui.widgets import Container, Widget, create_widget
@@ -132,7 +130,6 @@ from PartSegCore.utils import BaseModel
 from PartSegImage import Channel, Image, ImageWriter
 from PartSegImage.image_reader import INCOMPATIBLE_IMAGE_MASK
 
-pyside_skip = pytest.mark.skipif(qtpy.API_NAME == "PySide2" and platform.system() == "Linux", reason="PySide2 problem")
 IS_MACOS = sys.platform == "darwin"
 
 
@@ -357,7 +354,6 @@ class TestEqualColumnLayout:
         assert widget.layout().count() == 1
         assert widget.layout().takeAt(2) is None
 
-    @pyside_skip
     def test_geometry(self, qtbot):
         widget = _TestWidget()
         qtbot.addWidget(widget)
@@ -371,7 +367,6 @@ class TestEqualColumnLayout:
         assert w1.width() == 100
         widget.hide()
 
-    @pyside_skip
     def test_hidden_widget(self, qtbot):
         widget = _TestWidget()
         w1 = QWidget()

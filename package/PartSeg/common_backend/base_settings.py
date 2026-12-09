@@ -2,10 +2,8 @@ import json
 import logging
 import os
 import os.path
-import re
 import sys
 import warnings
-from argparse import Namespace
 from collections.abc import Callable, Sequence
 from contextlib import suppress
 from datetime import datetime
@@ -19,7 +17,6 @@ from napari.qt import get_stylesheet
 from napari.utils import Colormap
 from napari.utils.theme import get_theme
 from napari.utils.theme import template as napari_template
-from packaging.version import parse as parse_version
 from qtpy.QtCore import QObject, Signal
 from qtpy.QtWidgets import QMessageBox, QWidget
 
@@ -39,8 +36,6 @@ from PartSegImage import Image
 if TYPE_CHECKING:  # pragma: no cover
     from napari.settings import NapariSettings
 logger = logging.getLogger(__name__)
-
-_napari_ge_5 = parse_version(napari.__version__) >= parse_version("0.5.0a1")
 
 DIR_HISTORY = "io.dir_location_history"
 FILE_HISTORY = "io.files_open_history"
@@ -278,15 +273,7 @@ class ViewSettings(ImageSettings):
     @property
     def theme(self):
         """Theme as structure."""
-        if _napari_ge_5:
-            return get_theme(self.theme_name)
-        try:
-            return get_theme(self.theme_name, as_dict=False)
-        except TypeError:  # pragma: no cover
-            theme = get_theme(self.theme_name)
-            return Namespace(
-                **{k: Color(v) if isinstance(v, str) and v.startswith("rgb") else v for k, v in theme.items()}
-            )
+        return get_theme(self.theme_name)
 
     @property
     def style_sheet(self):
@@ -294,12 +281,7 @@ class ViewSettings(ImageSettings):
 
     def get_style_sheet(self):
         """QSS style sheet for current theme."""
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", FutureWarning)
-            if _napari_ge_5:
-                theme = get_theme(self.theme_name).to_rgb_dict()
-            else:
-                theme = get_theme(self.theme_name, as_dict=True)
+        theme = get_theme(self.theme_name).to_rgb_dict()
         # TODO understand qss overwrite mechanism
         return napari_template("\n".join(register.qss_list) + get_stylesheet() + "\n".join(register.qss_list), **theme)
 
@@ -729,7 +711,7 @@ class BaseSettings(ViewSettings):
                 dump_string = json.dumps(el.values, cls=self.json_encoder_class, indent=2)
                 with open(os.path.join(folder_path, el.file_name), "w", encoding="utf-8") as ff:
                     ff.write(dump_string)
-            except Exception as e:  # pylint: disable=broad-except   # noqa: PERF203
+            except Exception as e:  # pylint: disable=broad-except
                 errors_list.append((e, os.path.join(folder_path, el.file_name)))
         if errors_list:
             logger.error(errors_list)
@@ -816,12 +798,3 @@ class TimeAndStackException(Exception):
     Exception which inform that current image has both time
     and stack dat which is not supported
     """
-
-
-class Color:  # pragma: no cover
-    def __init__(self, text):
-        color_re = re.compile(r"rgb\((\d+), (\d+), (\d+)\)")
-        self.colors = tuple(map(int, color_re.match(text).groups()))
-
-    def as_rgb_tuple(self):
-        return self.colors

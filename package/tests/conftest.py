@@ -312,11 +312,6 @@ def pytest_collection_modifyitems(session, config, items):
 def pytest_runtest_setup(item):  # pragma: no cover
     if platform.system() == "Windows" and any(item.iter_markers(name="windows_ci_skip")):
         pytest.skip("glBindFramebuffer with no OpenGL")
-    if platform.system() == "Windows" and any(item.iter_markers(name="pyside_skip")):
-        import qtpy
-
-        if qtpy.API_NAME == "PySide2":
-            pytest.skip("PySide2 problems")
     if any(item.iter_markers(name="pyside6_skip")):
         import qtpy
 

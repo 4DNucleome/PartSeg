@@ -1,4 +1,3 @@
-import sys
 import typing
 import warnings
 from dataclasses import dataclass, field, replace
@@ -7,17 +6,12 @@ import numpy as np
 import packaging.version
 
 from PartSegCore.mask_create import MaskProperty
-from PartSegCore.project_info import AdditionalLayerDescription, HistoryElement
+from PartSegCore.project_info import AdditionalLayerDescription, HistoryElement, ProjectInfoBase
 from PartSegCore.roi_info import ROIInfo
 from PartSegCore.utils import numpy_repr
 from PartSegImage import Image
 
 project_version_info = packaging.version.Version("1.1")
-
-if sys.version_info[:3] == (3, 9, 7):
-    ProjectInfoBase = object
-else:
-    from PartSegCore.project_info import ProjectInfoBase
 
 
 @dataclass(frozen=True)

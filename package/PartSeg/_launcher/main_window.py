@@ -3,8 +3,6 @@ import os
 from functools import partial
 from typing import TYPE_CHECKING
 
-import napari
-from packaging.version import parse as parse_version
 from qtpy.QtCore import QSize, Qt, QThread, Signal
 from qtpy.QtGui import QIcon
 from qtpy.QtWidgets import QGridLayout, QMainWindow, QMessageBox, QProgressBar, QToolButton, QWidget
@@ -18,9 +16,6 @@ from PartSegImage import TiffImageReader
 
 if TYPE_CHECKING:
     from PartSeg.common_gui.main_window import BaseMainWindow
-
-
-_napari_ge_5 = parse_version(napari.__version__) >= parse_version("0.5.0a1")
 
 
 class Prepare(QThread):
@@ -146,9 +141,6 @@ class MainWindow(QMainWindow):
 
     def _update_theme(self):
         napari_settings = napari_get_settings(state_store.save_folder)
-        if _napari_ge_5:
-            theme = get_theme(napari_settings.appearance.theme).to_rgb_dict()
-        else:
-            theme = get_theme(napari_settings.appearance.theme, as_dict=True)
+        theme = get_theme(napari_settings.appearance.theme).to_rgb_dict()
         # TODO understand qss overwrite mechanism
         self.setStyleSheet(napari_template(get_stylesheet(), **theme))
