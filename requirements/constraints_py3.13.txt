@@ -37,7 +37,7 @@ czifile==2026.12.12
     # via partseg (pyproject.toml)
 dask==2026.11.0
     # via napari
-debugpy==1.8.22
+debugpy==1.8.23
     # via ipykernel
 defusedxml==0.7.1
     # via partseg (pyproject.toml)
@@ -69,7 +69,7 @@ imagecodecs==2026.11.11
     # via
     #   partseg (pyproject.toml)
     #   czifile
-imageio==2.38.2
+imageio==2.39.0
     # via
     #   -r requirements/version_denylist.txt
     #   partseg (pyproject.toml)
@@ -126,7 +126,7 @@ lxml==6.2.1
     #   partseg (pyproject.toml)
     #   lxml-html-clean
     #   napari-resources
-lxml-html-clean==0.4.7
+lxml-html-clean==0.4.8
     # via lxml
 magicgui==0.10.2
     # via
@@ -134,7 +134,7 @@ magicgui==0.10.2
     #   napari
 mahotas==1.4.19
     # via partseg (pyproject.toml)
-markdown-it-py==4.3.0
+markdown-it-py==4.4.0
     # via rich
 matplotlib-inline==0.2.2
     # via
@@ -144,7 +144,7 @@ mdurl==0.1.2
     # via markdown-it-py
 mpmath==1.3.0
     # via sympy
-napari==0.10.0
+napari==0.10.1
     # via partseg (pyproject.toml)
 napari-console==0.1.5
     # via napari
@@ -191,6 +191,7 @@ packaging==26.4
     #   partseg (pyproject.toml)
     #   build
     #   dask
+    #   imageio
     #   ipykernel
     #   lazy-loader
     #   local-migrator
@@ -223,7 +224,7 @@ pillow==13.0.0
     #   scikit-image
 pint==0.26.2
     # via napari
-platformdirs==4.15.1
+platformdirs==4.16.0
     # via
     #   partseg (pyproject.toml)
     #   jupyter-core
@@ -291,7 +292,7 @@ pyopengl==4.0.0
     # via napari
 pyproject-hooks==1.3.3
     # via build
-pyqt6==6.12.1
+pyqt6==6.12.2
     # via
     #   partseg (pyproject.toml)
     #   napari
@@ -299,19 +300,19 @@ pyqt6-qt6==6.12.1
     # via
     #   napari
     #   pyqt6
-pyqt6-sip==13.13.1
+pyqt6-sip==13.13.2
     # via pyqt6
 pyside6==6.12.1
     # via
     #   -r requirements/version_denylist.txt
     #   partseg (pyproject.toml)
-    #   napari
 pyside6-addons==6.12.1
     # via
     #   pyside6
     #   pyside6-webengine
 pyside6-essentials==6.12.1
     # via
+    #   napari
     #   pyside6
     #   pyside6-addons
     #   pyside6-pdf
@@ -394,7 +395,7 @@ shellingham==1.5.4
     # via typer
 shiboken6==6.12.1
     # via pyside6-essentials
-simpleitk==2.5.8
+simpleitk==2.6.0
     # via partseg (pyproject.toml)
 six==1.17.0
     # via partseg (pyproject.toml)
@@ -424,7 +425,7 @@ tornado==6.6.2
     # via
     #   ipykernel
     #   jupyter-client
-tqdm==4.70.1
+tqdm==4.70.2
     # via napari
 traceback-with-variables==2.2.1
     # via partseg (pyproject.toml)
@@ -436,7 +437,7 @@ traitlets==5.16.1
     #   jupyter-core
     #   matplotlib-inline
     #   qtconsole
-typer==0.29.3
+typer==0.29.5
     # via npe2
 typing-extensions==4.16.0
     # via
@@ -459,7 +460,7 @@ typing-inspection==0.4.5
     #   pydantic-settings
 tzdata==2026.6
     # via python-dateutil
-urllib3==2.8.0
+urllib3==2.8.1
     # via
     #   requests
     #   sentry-sdk
@@ -474,5 +475,5 @@ wrapt==2.5.2
     # via napari
 xlrd==2.0.2
     # via partseg (pyproject.toml)
-xlsxwriter==3.3.6
+xlsxwriter==3.3.7
     # via partseg (pyproject.toml)
