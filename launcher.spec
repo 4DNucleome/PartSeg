@@ -19,8 +19,8 @@ try:
 
     debugpy_data = [(os.path.dirname(debugpy._vendored.__file__), "debugpy/_vendored")]
 except ImportError:
-    # debugpy >= 2.0 does not vendor pydevd anymore
-    debugpy_data = collect_data_files("debugpy", include_py_files=True)
+    # debugpy >= 2.0 does not vendor pydevd, regular imports are enough
+    debugpy_data = []
 import importlib.metadata
 
 sys.setrecursionlimit(5000)
