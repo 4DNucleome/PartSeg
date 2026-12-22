@@ -33,7 +33,8 @@ def check(p1, p2, idxs):
 def create_polygon(shape, vertices):
     """
     Creates np.array with dimensions defined by shape
-    Fills polygon defined by vertices with ones, all other values zero"""
+    Fills polygon defined by vertices with ones, all other values zero
+    """
     idxs = np.indices(shape)  # Create 3D array of indices
     base_array = np.zeros(shape, dtype=float)  # Initialize your array of zeros
 

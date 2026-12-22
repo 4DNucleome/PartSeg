@@ -277,7 +277,7 @@ class ExceptionList(QListWidget):
     @staticmethod
     def item_double_clicked(el: QListWidgetItem):
         """
-        if element clicked is :py:class:`ExceptionListItem` then open
+        If element clicked is :py:class:`ExceptionListItem` then open
         :py:class:`ErrorDialog` for reporting this error.
 
         This function is connected to :py:meth:`QListWidget.itemDoubleClicked`

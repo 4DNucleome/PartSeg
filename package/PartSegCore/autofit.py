@@ -17,7 +17,6 @@ def find_density_orientation(
     Returns:
         3x3 numpy array of eigen vectors
     """
-
     points_l = np.nonzero(np.array(img > cutoff))
     weights = img[points_l]
     if len(weights) < 2:  # pragma: no cover

@@ -34,7 +34,6 @@ class CheckVersionThread(QThread):
 
     def run(self):
         """This function perform check"""
-
         # noinspection PyBroadException
         if not state_store.check_for_updates:
             return

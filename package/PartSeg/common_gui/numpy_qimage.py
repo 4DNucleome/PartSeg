@@ -26,7 +26,7 @@ class NumpyQImage(QImage):
 
 def convert_colormap_to_image(colormap: Colormap) -> NumpyQImage:
     """
-    convert colormap to image of size (512, 1)
+    Convert colormap to image of size (512, 1)
 
     :param colormap: colormap to convert
     :return: Color Bar image

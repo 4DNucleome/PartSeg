@@ -86,12 +86,12 @@ class EnumComboBox(QEnumComboBox):
         super().__init__(parent=parent, enum_class=enum)
 
     def get_value(self) -> EnumType:
-        """current value as Enum member"""
+        """Current value as Enum member"""
         return self.currentEnum()
 
     @property
     def current_choose(self):
-        """current value as Enum member"""
+        """Current value as Enum member"""
         return self.currentEnumChanged
 
     def _emit_signal(self):
@@ -309,7 +309,7 @@ class InfoLabel(QWidget):
         self.progress.set_fraction(self.time, self.delay)
 
     def enterEvent(self, _):
-        """stop timer"""
+        """Stop timer"""
         self.timer.stop()
 
     def leaveEvent(self, _):

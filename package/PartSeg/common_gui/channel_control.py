@@ -155,7 +155,7 @@ class ColorComboBox(QComboBox):
         self._update_image()
 
     def change_colors(self, colors: list[str]):
-        """change list of colormaps to choose"""
+        """Change list of colormaps to choose"""
         self.colors = colors
         current_color = self.currentText()
         prev = self.blockSignals(True)
@@ -236,46 +236,46 @@ class ColorComboBox(QComboBox):
         return QSize(size.width(), max(size.height(), self.base_height))
 
     def is_checked(self):
-        """check if checkbox on widget is checked"""
+        """Check if checkbox on widget is checked"""
         return self.check_box.isChecked()
 
     @property
     def is_lock(self):
-        """check if lock property is set"""
+        """Check if lock property is set"""
         return self.lock.isVisible
 
     @property
     def is_blur(self):
-        """check if blur property is set"""
+        """Check if blur property is set"""
         return self.blur.isVisible
 
     @property
     def set_lock(self) -> typing.Callable[[bool], None]:
-        """set lock property"""
+        """Set lock property"""
         return self.lock.setVisible
 
     @property
     def set_gamma(self) -> typing.Callable[[bool], None]:
-        """set lock property"""
+        """Set lock property"""
         return self.gamma.setVisible
 
     @property
     def set_blur(self) -> typing.Callable[[bool], None]:
-        """set blur property"""
+        """Set blur property"""
         return self.blur.setVisible
 
     @property
     def colormap_changed(self):
-        """alias for signal, return color name"""
+        """Alias for signal, return color name"""
         return self.currentTextChanged
 
     def set_selection(self, val: bool):
-        """set element selected (add frame)"""
+        """Set element selected (add frame)"""
         self.show_frame = val
         self.repaint()
 
     def set_color(self, val: str):
-        """set current colormap"""
+        """Set current colormap"""
         self.setCurrentText(val)
 
 
@@ -356,7 +356,7 @@ class ChannelProperty(QWidget):
         self.collapse_widget.add_hide_element(label4)
 
     def send_info(self):
-        """send info to"""
+        """Send info to"""
         widget = self.widget_dict[self.current_name]
         widget.parameters_changed(self.current_channel)
 
@@ -516,7 +516,7 @@ class ColorComboBoxGroup(QWidget):
             el.change_colors(colors)
 
     def update_channels(self):
-        """update number of channels base on settings"""
+        """Update number of channels base on settings"""
         self.set_channels(self.settings.channels)
 
     @property
@@ -641,7 +641,7 @@ class ColorComboBoxGroup(QWidget):
         ]
 
     def parameters_changed(self, channel):
-        """for ChannelProperty to inform about change of parameters"""
+        """For ChannelProperty to inform about change of parameters"""
         if self.layout().itemAt(channel) is None:
             return
         widget: ColorComboBox = self.layout().itemAt(channel).widget()

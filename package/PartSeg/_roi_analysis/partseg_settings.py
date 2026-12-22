@@ -54,7 +54,7 @@ class PartSettings(BaseSettings):
 
     def fix_history(self, algorithm_name, algorithm_values):
         """
-        set new algorithm parameters to
+        Set new algorithm parameters to
 
         :param str algorithm_name:
         :param dict algorithm_values:

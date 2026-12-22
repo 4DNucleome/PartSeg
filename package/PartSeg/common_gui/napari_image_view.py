@@ -939,7 +939,7 @@ class NapariQtViewer(QtViewer):
 
     def dragEnterEvent(self, event):  # pylint: disable=no-self-use
         """
-        ignore napari reading mechanism
+        Ignore napari reading mechanism
         """
         event.ignore()
 

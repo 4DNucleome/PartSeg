@@ -371,7 +371,7 @@ class MultipleFileWidget(QWidget):
         self.file_view.set_show_compare(compare)
 
     def add_states(self, states: list[ProjectInfoBase]):
-        """add multiple states to widget"""
+        """Add multiple states to widget"""
         for el in states:
             self.save_state_action(el, False)
 
