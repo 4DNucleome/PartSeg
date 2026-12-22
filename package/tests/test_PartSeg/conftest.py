@@ -86,6 +86,22 @@ def _check_opened_windows(qapp):
 
 
 @pytest.fixture(autouse=True)
+def _done_current_gl_context(qapp):
+    """Release the OpenGL context left current by a test.
+
+    Widgets registered with ``qtbot.add_widget`` are only ``deleteLater``-ed,
+    so their GL context is destroyed in some later test. On PySide6 the thread
+    may keep a dangling current context then, and the next ``QSurface``
+    destructor crashes in ``QOpenGLContext::surface()``.
+    """
+    yield
+    from qtpy.QtGui import QOpenGLContext
+
+    if (context := QOpenGLContext.currentContext()) is not None:
+        context.doneCurrent()
+
+
+@pytest.fixture(autouse=True)
 def _block_threads(monkeypatch, request):
     if "enablethread" in request.keywords:
         return
