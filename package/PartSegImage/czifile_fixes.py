@@ -26,7 +26,7 @@ if parse_version("2026.3.12") > _CZIFILE_VERSION:
         """
         ZSTD1 header structure
         based on:
-        https://github.com/ZEISS/libczi/blob/4a60e22200cbf0c8ff2a59f69a81ef1b2b89bf4f/Src/libCZI/decoder_zstd.cpp#L19
+        https://github.com/ZEISS/libczi/blob/4a60e22200cbf0c8ff2a59f69a81ef1b2b89bf4f/Src/libCZI/decoder_zstd.cpp#L19.
         """
 
         header_size: int
@@ -34,7 +34,7 @@ if parse_version("2026.3.12") > _CZIFILE_VERSION:
 
     def parse_zstd1_header(data: bytes, size: int) -> ZSTD1Header:  # pragma: no cover
         """
-        Parse ZSTD header
+        Parse ZSTD header.
 
         https://github.com/ZEISS/libczi/blob/4a60e22200cbf0c8ff2a59f69a81ef1b2b89bf4f/Src/libCZI/decoder_zstd.cpp#L84
         """
@@ -57,7 +57,7 @@ if parse_version("2026.3.12") > _CZIFILE_VERSION:
 
     def decode_zstd1(data: bytes) -> np.ndarray:
         """
-        Decode ZSTD1 data
+        Decode ZSTD1 data.
         """
         header = parse_zstd1_header(data, len(data))
         dtype = _get_dtype()
@@ -73,7 +73,7 @@ if parse_version("2026.3.12") > _CZIFILE_VERSION:
 
     def decode_zstd0(data: bytes) -> np.ndarray:
         """
-        Decode ZSTD0 data
+        Decode ZSTD0 data.
         """
         dtype = _get_dtype()
         return np.frombuffer(imagecodecs.zstd_decode(data), dtype).copy()

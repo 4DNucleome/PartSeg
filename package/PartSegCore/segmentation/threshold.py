@@ -417,7 +417,8 @@ class MaximumDistanceWatershedParams(BaseModel):
 
 class MaximumDistanceCore(BaseThreshold):
     """
-    This Is algorithm intended to bue used in "* threshold with watershed" algorithms.
+    This is algorithm intended to be used in "* threshold with watershed" algorithms.
+
     It generates array with three values:
 
      * 0 - background,

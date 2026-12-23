@@ -15,7 +15,6 @@ def get_text_char_format(style):
 
     https://pygments.org/docs/formatterdevelopment/#html-3-2-formatter
     """
-
     text_char_format = QtGui.QTextCharFormat()
     text_char_format.setFontFamilies(["monospace"])
     if style.get("color"):

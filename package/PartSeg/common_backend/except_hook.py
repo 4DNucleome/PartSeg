@@ -20,7 +20,6 @@ def my_excepthook(type_, value, trace_back):
     otherwise show dialog with information about error and ask user
     if he wants to send report using :py:func:`show_error`.
     """
-
     # log the exception here
     if state_store.show_error_dialog and not isinstance(value, KeyboardInterrupt):
         if state_store.auto_report or state_store.always_report:
@@ -82,7 +81,7 @@ def show_error(error=None):
 @ensure_main_thread
 def show_warning(header=None, text=None, exception=None):
     """
-    Show warning :py:class:`PyQt5.QtWidgets.QMessageBox`
+    Show warning :py:class:`PyQt5.QtWidgets.QMessageBox`.
 
     This function is to ensure creation warning dialog in main thread.
     """

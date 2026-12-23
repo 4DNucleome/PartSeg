@@ -23,13 +23,13 @@ from PartSegImage import Channel
 
 class AlgorithmDescribeNotFound(Exception):
     """
-    When algorithm description not found
+    When algorithm description not found.
     """
 
 
 class AlgorithmProperty:
     """
-    This class is used to verbose describe algorithm parameters
+    This class is used to verbose describe algorithm parameters.
 
     :param str name: name of parameter used in code
     :param str user_name: name presented to user in interface
@@ -136,7 +136,7 @@ class AlgorithmDescribeBase(ABC, metaclass=AlgorithmDescribeBaseMeta):
     """
     This is abstract class for all algorithm exported to user interface.
     Based on get_name and get_fields methods the interface will be generated
-    For each group of algorithm base abstract class will add additional methods
+    For each group of algorithm base abstract class will add additional methods.
     """
 
     __argument_class__: type[PydanticBaseModel] | None = None
@@ -169,7 +169,7 @@ class AlgorithmDescribeBase(ABC, metaclass=AlgorithmDescribeBaseMeta):
     @_partial_abstractmethod
     def get_fields(cls) -> list[AlgorithmProperty | str]:
         """
-        This function return list of parameters needed by algorithm. It is used for generate form in User Interface
+        This function return list of parameters needed by algorithm. It is used for generate form in User Interface.
 
         :return: list of algorithm parameters and comments
         """
@@ -227,7 +227,8 @@ AlgorithmType = typing.TypeVar("AlgorithmType", bound=type[AlgorithmDescribeBase
 class Register(dict, typing.Generic[AlgorithmType]):
     """
     Dict used for register :class:`.AlgorithmDescribeBase` classes.
-    All registers from `PartSeg.PartSegCore.register` are this
+    All registers from `PartSeg.PartSegCore.register` are this.
+
     :param class_methods: list of method which should be implemented as class method it will be checked during add
     as args or with :meth:`.Register.register`  method
     :param methods: list of method which should be instance method
@@ -277,7 +278,8 @@ class Register(dict, typing.Generic[AlgorithmType]):
 
     def register(self, value: AlgorithmType, replace: bool = False, old_names: list[str] | None = None):
         """
-        Function for registering :class:`.AlgorithmDescribeBase` based algorithms
+        Function for registering :class:`.AlgorithmDescribeBase` based algorithms.
+
         :param value: algorithm to register
         :param replace: replace existing algorithm, be patient with
         :param old_names: list of old names for registered class
@@ -421,7 +423,8 @@ class AlgorithmSelection(BaseModel, metaclass=AddRegisterMeta):  # pylint: disab
     @classmethod
     def register(cls, value: AlgorithmType, replace=False, old_names: list[str] | None = None) -> AlgorithmType:
         """
-        Function for registering :class:`.AlgorithmDescribeBase` based algorithms
+        Function for registering :class:`.AlgorithmDescribeBase` based algorithms.
+
         :param value: algorithm to register
         :param replace: replace existing algorithm, be patient with
         :param old_names: list of old names for registered class
@@ -461,6 +464,8 @@ class ROIExtractionProfileMeta(ModelMetaclass):
 
 class ROIExtractionProfile(BaseModel, metaclass=ROIExtractionProfileMeta):  # pylint: disable=E1139
     """
+    ROI extraction algorithm with its parameters.
+
     :ivar str ~.name: name for segmentation profile
     :ivar str ~.algorithm: Name of algorithm
     :ivar dict ~.values: algorithm parameters

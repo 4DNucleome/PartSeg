@@ -33,19 +33,19 @@ CZI_MAX_WORKERS = None
 
 
 def _empty(_, __):
-    """Empty function for callback"""
+    """Empty function for callback."""
 
 
 class TiffFileException(Exception):
     """
     exception raised if reading tiff file fails. Created for distinguish exceptions which should
-    reported as warning message (not for report)
+    reported as warning message (not for report).
     """
 
 
 class BaseImageReader:
     """
-    Base class for reading image using Christopher Gholike libraries
+    Base class for reading image using Christopher Gholike libraries.
 
     :cvar typing.Type[Image] ~.image_class: image class to return
     """
@@ -56,7 +56,7 @@ class BaseImageReader:
     def return_order(cls) -> str:
         """
         Order to which image axes should be rearranged before pass to :py:attr:`image_class` constructor.
-        Default is :py:attr:`image_class.return_order`
+        Default is :py:attr:`image_class.return_order`.
         """
         return cls.image_class.axis_order
 
@@ -91,7 +91,7 @@ class BaseImageReader:
     def read(self, image_path: str | Path, mask_path=None, ext=None) -> Image:
         """
         Main function to read image. If ext is not set then it may be deduced from path to file.
-        If BytesIO is given and non default data file type is needed then ext need to be set
+        If BytesIO is given and non default data file type is needed then ext need to be set.
 
         :param image_path: path to image or buffer
         :param mask_path: path to mask or buffer
@@ -110,7 +110,7 @@ class BaseImageReader:
         default_spacing: tuple[float, float, float] | None = None,
     ) -> Image:
         """
-        read image file with optional mask file
+        Read image file with optional mask file.
 
         :param image_path: path or opened file contains image
         :param mask_path:
@@ -128,7 +128,7 @@ class BaseImageReader:
     @staticmethod
     def _reduce_obsolete_dummy_axes(array, axes) -> tuple[np.ndarray, str]:
         """
-        If there are duplicates in axes string then remove dimensions of size one
+        If there are duplicates in axes string then remove dimensions of size one.
 
         :return: reduced array and axes
         """
@@ -148,7 +148,7 @@ class BaseImageReader:
     @classmethod
     def update_array_shape(cls, array: np.ndarray, axes: str):
         """
-        Rearrange order of array axes to get proper internal axes order
+        Rearrange order of array axes to get proper internal axes order.
 
         :param array: array to reorder
         :param axes: current order of array axes as string like "TZYXC"
@@ -191,7 +191,7 @@ class BaseImageReaderBuffer(BaseImageReader):
     def read(self, image_path: str | Path | BytesIO, mask_path=None, ext=None) -> Image:
         """
         Main function to read image. If ext is not set then it may be deduced from path to file.
-        If BytesIO is given and non default data file type is needed then ext need to be set
+        If BytesIO is given and non default data file type is needed then ext need to be set.
 
         :param image_path: path to image or buffer
         :param mask_path: path to mask or buffer
@@ -210,7 +210,7 @@ class BaseImageReaderBuffer(BaseImageReader):
         default_spacing: tuple[float, float, float] | None = None,
     ) -> Image:
         """
-        read image file with optional mask file
+        Read image file with optional mask file.
 
         :param image_path: path or opened file contains image
         :param mask_path:
@@ -227,7 +227,7 @@ class BaseImageReaderBuffer(BaseImageReader):
 
 
 class GenericImageReader(BaseImageReaderBuffer):
-    """This class try to decide which method use base on path"""
+    """This class try to decide which method use base on path."""
 
     def read(self, image_path: str | BytesIO | Path, mask_path=None, ext=None) -> Image:
         if ext is None:
@@ -405,7 +405,7 @@ class ObsepImageReader(BaseImageReader):
 
 class TiffImageReader(BaseImageReaderBuffer):
     """
-    TIFF/LSM files reader. Base reading with :py:meth:`BaseImageReader.read_image`
+    TIFF/LSM files reader. Base reading with :py:meth:`BaseImageReader.read_image`.
 
     image_file: tifffile.TiffFile
     mask_file: tifffile.TiffFile
@@ -419,7 +419,7 @@ class TiffImageReader(BaseImageReaderBuffer):
 
     def read(self, image_path: str | BytesIO | Path, mask_path=None, ext=None) -> Image:
         """
-        Read tiff image from tiff_file
+        Read tiff image from tiff_file.
         """
         self.spacing, self.colors, self.channel_names, self.ranges = self.default_spacing, [], [], []
         with tifffile.TiffFile(image_path) as image_file:
@@ -491,7 +491,8 @@ class TiffImageReader(BaseImageReaderBuffer):
     @staticmethod
     def verify_mask(mask_file, image_file):
         """
-        verify if mask fit to image. Raise ValueError exception on error
+        Verify if mask fit to image. Raise ValueError exception on error.
+
         :return:
         """
         if mask_file is None:  # pragma: no cover
@@ -513,7 +514,7 @@ class TiffImageReader(BaseImageReaderBuffer):
     @staticmethod
     def decode_int(val: int):
         """
-        This function split 32 bits int on 4 8-bits ints
+        This function split 32 bits int on 4 8-bits ints.
 
         :param val: value to decode
         :return: list of four numbers with values from [0, 255]
@@ -545,7 +546,7 @@ class TiffImageReader(BaseImageReaderBuffer):
         image_file: tifffile.TiffFile,
     ) -> list[np.ndarray[tuple[int, int], np.dtype[np.uint8]]]:
         """
-        Read colors from ImageJ metadata
+        Read colors from ImageJ metadata.
 
         :param image_file: tiff file to read
         :return: list of colors or empty list if no colors

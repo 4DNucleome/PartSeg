@@ -2,7 +2,7 @@ from qtpy.QtWidgets import QComboBox, QStackedWidget, QWidget
 
 
 class StackedWidgetWithSelector(QStackedWidget):
-    """Stacked widget with selector which can be putted somewhere. Check show and hide event before usage"""
+    """Stacked widget with selector which can be putted somewhere. Check show and hide event before usage."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -11,7 +11,7 @@ class StackedWidgetWithSelector(QStackedWidget):
 
     # noinspection PyMethodOverriding
     def addWidget(self, widget: QWidget, name: str):
-        """register widget"""
+        """Register widget."""
         super().addWidget(widget)
         self.selector.addItem(name)
 

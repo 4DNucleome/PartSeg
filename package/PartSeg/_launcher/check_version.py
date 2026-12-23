@@ -19,7 +19,7 @@ IGNORE_FILE = "ignore.txt"
 
 
 class CheckVersionThread(QThread):
-    """Thread to check if there is new PartSeg release. Checks base on newest version available on pypi_
+    """Thread to check if there is new PartSeg release. Checks base on newest version available on pypi_.
 
     .. _PYPI: https://pypi.org/project/PartSeg/
     """
@@ -33,8 +33,7 @@ class CheckVersionThread(QThread):
         self.finished.connect(self.show_version_info)
 
     def run(self):
-        """This function perform check"""
-
+        """This function perform check."""
         # noinspection PyBroadException
         if not state_store.check_for_updates:
             return

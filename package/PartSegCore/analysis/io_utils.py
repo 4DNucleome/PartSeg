@@ -57,7 +57,7 @@ class ProjectTuple(ProjectInfoBase):
 
 class MaskInfo(typing.NamedTuple):
     """
-    Structure representing mask data
+    Structure representing mask data.
 
     :param str file_path: path to file with mask
     :param np.ndarray mask_array: numpy array with mask information

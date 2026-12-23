@@ -12,7 +12,7 @@ from PartSegImage.image import minimal_dtype
 @register_class(old_paths=["PartSeg.utils.mask_create.MaskProperty"])
 class MaskProperty(BaseModel):
     """
-    Description of creation mask from segmentation
+    Description of creation mask from segmentation.
 
     :ivar RadiusType ~.dilate: Select dilation mode.
     :ivar int ~.dilate_radius: Radius of dilation calculate with respect of image spacing.
@@ -66,7 +66,7 @@ class MaskProperty(BaseModel):
     @classmethod
     def simple_mask(cls) -> "MaskProperty":
         """
-        Create MaskProperty which describe simple conversion segmentation to mask
+        Create MaskProperty which describe simple conversion segmentation to mask.
 
         :rtype: MaskProperty
         """
@@ -81,7 +81,7 @@ class MaskProperty(BaseModel):
 
 
 def mp_eq(self: MaskProperty, other: MaskProperty):
-    """Compare two :class:`MaskProperty`"""
+    """Compare two :class:`MaskProperty`."""
     return (
         self.__class__ == other.__class__
         and self.dilate == other.dilate
@@ -108,7 +108,7 @@ def calculate_mask(
     """
     Function for calculate mask base on MaskProperty.
     If dilate_radius is negative then holes closing is done before erode,
-    otherwise it is done after dilate
+    otherwise it is done after dilate.
 
     :param MaskProperty mask_description: information how calculate mask
     :param np.ndarray roi: array on which mask is calculated
@@ -219,7 +219,7 @@ def _fill_holes(mask_description: MaskProperty, mask: np.ndarray) -> np.ndarray:
 
 def fill_holes_in_mask(mask: np.ndarray, volume: int) -> np.ndarray:
     """
-    Fil holes in mask. If volume has positive Value then fill holes only smaller than this value
+    Fil holes in mask. If volume has positive Value then fill holes only smaller than this value.
 
     :param mask: mask to be modified
     :param volume: maximum volume of holes which will be filled
@@ -251,7 +251,7 @@ def fill_holes_in_mask(mask: np.ndarray, volume: int) -> np.ndarray:
 
 def fill_2d_holes_in_mask(mask: np.ndarray, volume: int) -> np.ndarray:
     """
-    fill holes in each 2d layer separately
+    Fill holes in each 2d layer separately.
 
     :param mask: mask to fill holes
     :param volume: minimum volume

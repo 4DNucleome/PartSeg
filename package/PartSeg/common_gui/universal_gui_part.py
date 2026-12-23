@@ -1,5 +1,5 @@
 """
-This module contains simple, useful widgets which implementation is too short to create separated files for them
+This module contains simple, useful widgets which implementation is too short to create separated files for them.
 """
 
 import math
@@ -29,21 +29,21 @@ from PartSegImage import Channel
 
 
 class ChannelComboBox(QComboBox):
-    """Combobox for selecting channel index. Channel numeration starts from 1 for user and from 0 for developer"""
+    """Combobox for selecting channel index. Channel numeration starts from 1 for user and from 0 for developer."""
 
     def get_value(self) -> Channel:
-        """Return current channel. Starting from 0"""
+        """Return current channel. Starting from 0."""
         return Channel(self.currentIndex())
 
     def set_value(self, val: Channel | int):
-        """Set current channel . Starting from 0"""
+        """Set current channel . Starting from 0."""
         if isinstance(val, Channel):
             self.setCurrentIndex(val.value)
             return
         self.setCurrentIndex(val)
 
     def change_channels_num(self, num: int):
-        """Change number of channels"""
+        """Change number of channels."""
         block = self.blockSignals(True)
         index = self.currentIndex()
         self.clear()
@@ -55,10 +55,10 @@ class ChannelComboBox(QComboBox):
 
 
 class MguiChannelComboBox(Combobox):
-    """Combobox for selecting channel index. Channel numeration starts from 1 for user and from 0 for developer"""
+    """Combobox for selecting channel index. Channel numeration starts from 1 for user and from 0 for developer."""
 
     def change_channels_num(self, num: int):
-        """Change number of channels"""
+        """Change number of channels."""
         self.choices = [Channel(i) for i in range(num)]  # pylint: disable=attribute-defined-outside-init
         # TODO understand why pylint do not se choices property in magicgui
 
@@ -75,7 +75,7 @@ EnumType = typing.TypeVar("EnumType", bound=Enum)
 @deprecated("EnumComboBox is deprecated, use superqt.QEnumComboBox instead")
 class EnumComboBox(QEnumComboBox):
     """
-    Combobox for choose :py:class:`enum.Enum` values
+    Combobox for choose :py:class:`enum.Enum` values.
 
     :param enum: Enum on which base combo box should be created.
         For proper showing labels overload the ``__str__`` function of given :py:class:`enum.Enum`
@@ -85,19 +85,19 @@ class EnumComboBox(QEnumComboBox):
         super().__init__(parent=parent, enum_class=enum)
 
     def get_value(self) -> EnumType:
-        """current value as Enum member"""
+        """Current value as Enum member."""
         return self.currentEnum()
 
     @property
     def current_choose(self):
-        """current value as Enum member"""
+        """Current value as Enum member."""
         return self.currentEnumChanged
 
     def _emit_signal(self):
         self.current_choose.emit(self.get_value())
 
     def set_value(self, value: EnumType | int):
-        """Set value with Eunum or int"""
+        """Set value with Eunum or int."""
         if isinstance(value, int):
             self.setCurrentIndex(value)
         else:
@@ -173,7 +173,7 @@ def right_label(text):
 
 class CustomSpinBox(QSpinBox):
     """
-    Spin box for integer with dynamic single steep
+    Spin box for integer with dynamic single steep.
 
     :param bounds: Bounds for changing single step. Default value:
         ``((300, 1), (1000, 10), (10000, 100)), 1000``
@@ -192,7 +192,7 @@ class CustomSpinBox(QSpinBox):
 
 class CustomDoubleSpinBox(QDoubleSpinBox):
     """
-    Spin box for float with dynamic single steep
+    Spin box for float with dynamic single steep.
 
     :param bounds: Bounds for changing single step. Default value:
         ``((0.2, 0.01), (2, 0.1), (300, 1), (1000, 10), (10000, 100)), 1000``
@@ -211,7 +211,7 @@ class CustomDoubleSpinBox(QDoubleSpinBox):
 
 class ProgressCircle(QWidget):
     """
-    This is widget for generating circuital progress bar
+    This is widget for generating circuital progress bar.
 
     :param background: color of background circle, need to be acceptable by :py:class:`PyQt5.QtGui.QColor` constructor.
     :param main_color: color of progress marking, need to be acceptable by :py:class:`PyQt5.QtGui.QColor` constructor.
@@ -302,25 +302,25 @@ class InfoLabel(QWidget):
         self.change_text()
 
     def mouseDoubleClickEvent(self, _):
-        """Force change text"""
+        """Force change text."""
         self.change_text()
         self.time = 0
         self.progress.set_fraction(self.time, self.delay)
 
     def enterEvent(self, _):
-        """stop timer"""
+        """Stop timer."""
         self.timer.stop()
 
     def leaveEvent(self, _):
-        """Start timer"""
+        """Start timer."""
         self.timer.start()
 
     def showEvent(self, _):
-        """Start timer"""
+        """Start timer."""
         self.timer.start()
 
     def hideEvent(self, _):
-        """Stop timer"""
+        """Stop timer."""
         self.timer.stop()
 
     def one_step(self):
@@ -331,7 +331,7 @@ class InfoLabel(QWidget):
         self.progress.set_fraction(self.time, self.delay)
 
     def change_text(self):
-        """Change text in cyclic mode"""
+        """Change text in cyclic mode."""
         self.label.setText(self.text_list[self.index])
         self.index = (self.index + 1) % len(self.text_list)
 
@@ -364,7 +364,7 @@ class TextShow(QTextEdit):
 
 
 class Hline(QWidget):
-    """Horizontal line"""
+    """Horizontal line."""
 
     def __init__(self, parent=None):
         super().__init__(parent)

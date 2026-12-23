@@ -46,7 +46,7 @@ def part_hook(dkt):
 
 def profile_hook(dkt):
     """
-    hook for json loading
+    Hook for json loading.
 
     >>> import json
     >>> with open("some_file", 'r') as fp:

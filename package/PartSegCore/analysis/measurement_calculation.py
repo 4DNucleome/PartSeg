@@ -65,7 +65,7 @@ class SettingsValue(NamedTuple):
 
 class ComponentsInfo(NamedTuple):
     """
-    Class for storage information about relation between roi components and mask components
+    Class for storage information about relation between roi components and mask components.
 
     :ivar numpy.ndarray roi_components: list of roi components
     :ivar numpy.ndarray mask_components: list of mask components
@@ -168,9 +168,8 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
         """
         If expand is false return list of keys of this storage.
         Otherwise return  labels for measurement. Base are keys of this storage.
-        If has mask components, or has segmentation_components then add this labels
+        If has mask components, or has segmentation_components then add this labels.
         """
-
         if not expand:
             return list(self.keys())
         mask_components, roi_components = self.get_component_info(all_components)
@@ -186,12 +185,12 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
         return [self._units_dict[x] for x in self.get_labels(all_components=all_components)]
 
     def get_global_names(self):
-        """Get names for only parameters which are not 'PerComponent.Yes'"""
+        """Get names for only parameters which are not 'PerComponent.Yes'."""
         labels = list(self._data_dict.keys())
         return [x for x in labels if self._type_dict[x][0] != PerComponent.Yes]
 
     def get_global_parameters(self):
-        """Get only parameters which are not 'PerComponent.Yes'"""
+        """Get only parameters which are not 'PerComponent.Yes'."""
         if FILE_NAME_STR in self._data_dict:
             name = self._data_dict[FILE_NAME_STR]
             res = [name]
@@ -229,7 +228,7 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
         return res, iterator
 
     def get_separated(self, all_components=False) -> list[list[MeasurementValueType]]:
-        """Get measurements separated for each component"""
+        """Get measurements separated for each component."""
         mask_components, roi_components = self.get_component_info(all_components)
         if not mask_components and not roi_components:
             return [list(self._data_dict.values())]
@@ -476,7 +475,7 @@ class MeasurementProfile(BaseModel):
         self, node: Node | Leaf, segmentation_mask_map: ComponentsInfo, help_dict: dict, kwargs: dict
     ) -> tuple[float | np.ndarray, symbols, AreaType]:
         """
-        Main function for calculation tree of measurements. It is executed recursively
+        Main function for calculation tree of measurements. It is executed recursively.
 
         :param node: measurement to calculate
         :param segmentation_mask_map: map from mask segmentation components to mask components. Needed for division
@@ -493,7 +492,7 @@ class MeasurementProfile(BaseModel):
     @staticmethod
     def get_segmentation_to_mask_component(segmentation: np.ndarray, mask: np.ndarray | None) -> ComponentsInfo:
         """
-        Calculate map from segmentation component num to mask component num
+        Calculate map from segmentation component num to mask component num.
 
         :param segmentation: numpy array with segmentation labeled as positive integers
         :param mask: numpy array with mask labeled as positive integer
@@ -518,7 +517,7 @@ class MeasurementProfile(BaseModel):
         return ComponentsInfo(components, mask_components, res)
 
     def get_component_and_area_info(self) -> list[tuple[PerComponent, AreaType]]:
-        """For each measurement check if is per component and in which types"""
+        """For each measurement check if is per component and in which types."""
         res = []
         for el in self.chosen_fields:
             tree = el.calculation_tree
@@ -546,7 +545,7 @@ class MeasurementProfile(BaseModel):
         time: int = 0,
     ) -> MeasurementResult:
         """
-        Calculate measurements on given set of parameters
+        Calculate measurements on given set of parameters.
 
         :param image: image on which measurements should be calculated
         :param channel_num: channel number on which measurements should be calculated
@@ -557,7 +556,6 @@ class MeasurementProfile(BaseModel):
         :param time: which data point should be measured
         :return: measurements
         """
-
         segmentation_mask_map = self.get_segmentation_mask_map(image, roi, time)
         result = MeasurementResult(segmentation_mask_map)
         range_changed(0, len(self.chosen_fields))
@@ -587,7 +585,7 @@ class MeasurementProfile(BaseModel):
         time: int = 0,
     ) -> Generator[MeasurementResultInputType, None, None]:
         """
-        Calculate measurements on given set of parameters
+        Calculate measurements on given set of parameters.
 
         :param image: image on which measurements should be calculated
         :param roi: array with segmentation labeled as positive integers
@@ -815,7 +813,7 @@ class Diameter(MeasurementMethodBase):
     """
     Class for calculate diameter of ROI in fast way.
     From Malandain, G., & Boissonnat, J. (2002). Computing the diameter of a point set,
-    12(6), 489-509. https://doi.org/10.1142/S0218195902001006
+    12(6), 489-509. https://doi.org/10.1142/S0218195902001006.
 
     """
 
@@ -838,7 +836,7 @@ class Diameter(MeasurementMethodBase):
 
 class DiameterOld(MeasurementMethodBase):  # pragma: no cover
     """
-    n**2 calculate diameter of ROI
+    n**2 calculate diameter of ROI.
     """
 
     text_info = "Diameter old", "Diameter of area (Very slow)"

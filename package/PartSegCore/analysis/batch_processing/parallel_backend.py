@@ -1,7 +1,7 @@
 """
 This module contains utils for parallel batch calculation.
 Main class is :py:class:`BatchManager` which is used to manage
-parallel calculation
+parallel calculation.
 
 Main workflow is to add work with :py:meth:`BatchManager.add_work`
 and consume results (:py:meth:`BatchManager.get_result`) until
@@ -36,7 +36,7 @@ from PartSegCore.utils import prepare_error_data
 
 class SubprocessOrder(Enum):
     """
-    Commands for process to put in queue
+    Commands for process to put in queue.
     """
 
     kill = 1
@@ -72,7 +72,7 @@ class BatchManager:
 
     def get_result(self) -> list[tuple[uuid.UUID, Any]]:
         """
-        Clean result queue and return it as list
+        Clean result queue and return it as list.
 
         :return: List of results as tuple where first element is uuid of job and second is
             function result or tuple with exception as first argument and second is traceback
@@ -89,7 +89,7 @@ class BatchManager:
     def add_work(self, individual_parameters_list: list, global_parameters, fun: Callable[[Any, Any], Any]) -> str:
         """
         This function add next works to internal structures.
-        Number of works is length of ``individual_parameters_list``
+        Number of works is length of ``individual_parameters_list``.
 
         :param individual_parameters_list: list of individual parameters for fun.
             For each element ``fun`` will be called with element as first argument
@@ -124,7 +124,7 @@ class BatchManager:
 
     @property
     def has_work(self) -> bool:
-        """Check if Manager has pending or processed work and if all results are consumed"""
+        """Check if Manager has pending or processed work and if all results are consumed."""
         return self.work_task > 0 or (not self.result_queue.empty())
 
     def kill_jobs(self):
@@ -133,7 +133,7 @@ class BatchManager:
 
     def set_number_of_process(self, num: int):
         """
-        Change number of workers which should be used for calculation
+        Change number of workers which should be used for calculation.
 
         :param num: target number of process
         """
@@ -189,14 +189,14 @@ class BatchManager:
 
     @property
     def finished(self):
-        """Check if any process is running"""
+        """Check if any process is running."""
         logging.debug(self.process_list)
         return len(self.process_list) == 0
 
 
 class BatchWorker:
     """
-    Worker spawned by :py:class:`BatchManager` instance
+    Worker spawned by :py:class:`BatchManager` instance.
 
     :param task_queue: Queue with task data
     :param order_queue: Queue with additional orders (like kill)
@@ -221,7 +221,7 @@ class BatchWorker:
         """
         Calculate single task.
         ``val`` is tuple with two elements (task_data, uuid).
-        function and global parameters are obtained from :py:attr:`.calculation_dict`
+        function and global parameters are obtained from :py:attr:`.calculation_dict`.
         """
         data, task_uuid = val
         calc = self.calculation_dict.get(task_uuid)
@@ -236,7 +236,7 @@ class BatchWorker:
             self.result_queue.put((task_uuid, (-1, [prepare_error_data(e)])))
 
     def run(self):
-        """Worker main loop"""
+        """Worker main loop."""
         logging.debug("Process started %s", os.getpid())
         while True:
             if not self.order_queue.empty():

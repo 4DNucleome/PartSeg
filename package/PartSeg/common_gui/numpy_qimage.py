@@ -10,7 +10,7 @@ ColorMapDict = typing.MutableMapping[str, tuple[Colormap, bool]]
 
 class NumpyQImage(QImage):
     """
-    Class for fix problem with PySide2 QImage implementation (non copied buffer)
+    Class for fix problem with PySide2 QImage implementation (non copied buffer).
     """
 
     def __init__(self, image: np.ndarray):
@@ -26,7 +26,7 @@ class NumpyQImage(QImage):
 
 def convert_colormap_to_image(colormap: Colormap) -> NumpyQImage:
     """
-    convert colormap to image of size (512, 1)
+    Convert colormap to image of size (512, 1).
 
     :param colormap: colormap to convert
     :return: Color Bar image
@@ -36,7 +36,7 @@ def convert_colormap_to_image(colormap: Colormap) -> NumpyQImage:
 
 def create_colormap_image(colormap: str, color_dict: ColorMapDict) -> NumpyQImage:
     """
-    Convert named colormap to image of size (512, 1)
+    Convert named colormap to image of size (512, 1).
 
     :param colormap: must be key in color_dict
     :param color_dict: dict mapping name to definition of colormap

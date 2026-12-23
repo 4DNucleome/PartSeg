@@ -158,7 +158,7 @@ class TwoMaskDialog(QDialog):
 
 class FileMaskType(Enum):
     """
-    Enum for file mask types
+    Enum for file mask types.
     """
 
     Suffix = 0
@@ -202,7 +202,7 @@ class FileMask(QWidget):
         self.select_file_btn.clicked.connect(self.select_file)
 
     def _value_change_wrap(self, _val=None):
-        """Pyside bug workaround"""
+        """Pyside bug workaround."""
         self.value_changed.emit()
 
     def change_type(self, index: FileMaskType):
@@ -1072,7 +1072,8 @@ class PlanPreview(QTreeWidget):
 
 class CalculateInfo(QWidget):
     """
-    "widget to show information about plans and allow to se plan details
+    Widget to show information about plans and allow to see plan details.
+
     :type settings: Settings
     """
 

@@ -6,7 +6,7 @@ from qtpy.QtWidgets import QComboBox, QCompleter
 
 class SearchComboBox(QComboBox):
     """
-    ComboCox with completer for fast search in multiple options
+    ComboCox with completer for fast search in multiple options.
     """
 
     if parse(QT_VERSION) < parse("5.14.0"):

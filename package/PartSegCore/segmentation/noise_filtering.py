@@ -23,12 +23,12 @@ class DimensionType(Enum):
 
 
 class NoiseFilteringBase(AlgorithmDescribeBase, ABC):
-    """Base class for noise filtering operations"""
+    """Base class for noise filtering operations."""
 
     @classmethod
     def noise_filter(cls, channel: np.ndarray, spacing: typing.Iterable[float], arguments: dict) -> np.ndarray:
         """
-        This function need be overloaded in implementation
+        This function need be overloaded in implementation.
 
         :param channel: single channel ad 2d or 3d array
         :param spacing: image spacing

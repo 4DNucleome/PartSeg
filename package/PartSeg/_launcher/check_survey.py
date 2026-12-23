@@ -52,7 +52,7 @@ class SurveyMessageBox(QMessageBox):
 
 
 class CheckSurveyThread(QThread):
-    """Thread to check if there is new PartSeg release. Checks base on newest version available on pypi_
+    """Thread to check if there is new PartSeg release. Checks base on newest version available on pypi_.
 
     .. _PYPI: https://pypi.org/project/PartSeg/
     """

@@ -127,7 +127,7 @@ class QtAlgorithmProperty(AlgorithmProperty):
         return self.get_value()
 
     def set_value(self, val):
-        """set value of widget"""
+        """Set value of widget."""
         try:
             return self._setter(self._widget, val)
         except (TypeError, ValueError) as e:
@@ -135,7 +135,8 @@ class QtAlgorithmProperty(AlgorithmProperty):
 
     def get_field(self) -> QWidget:
         """
-        Get representing widget
+        Get representing widget.
+
         :return:
         :rtype:
         """
@@ -146,7 +147,7 @@ class QtAlgorithmProperty(AlgorithmProperty):
         """
         Create class instance base on :py:class:`.AlgorithmProperty` instance
         If ob is string equal to `hline` or that contains only
-        `-` of length at least 5 then return :py:class:`.HLine`
+        `-` of length at least 5 then return :py:class:`.HLine`.
 
         :type ob: AlgorithmProperty | str
         :param ob: AlgorithmProperty object or label
@@ -290,7 +291,7 @@ class QtAlgorithmProperty(AlgorithmProperty):
         typing.Callable[[QWidget | Widget, typing.Any], None],
     ]:
         """
-        For each widget type return proper functions. This functions need instance as first argument
+        For each widget type return proper functions. This functions need instance as first argument.
 
         :return: (getter, setter)
         """
@@ -614,7 +615,7 @@ class BaseAlgorithmSettingsWidget(QScrollArea):
 
     def __init__(self, settings: BaseSettings, algorithm: type[ROIExtractionAlgorithm], parent=None):
         """
-        For algorithm which works on one channel
+        For algorithm which works on one channel.
         """
         super().__init__(parent=parent)
         self.settings = settings

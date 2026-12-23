@@ -88,7 +88,7 @@ class StackSettings(BaseSettings):
     def chosen_components(self) -> list[int]:
         """
         Needs instance of :py:class:`PartSeg.segmentation_mask.main_window.ChosenComponents` on variable
-        Py:attr:`chosen_components_widget` (or something implementing its interface)
+        :py:attr:`chosen_components_widget` (or something implementing its interface).
 
         :return: list of chosen components
         """
@@ -100,7 +100,7 @@ class StackSettings(BaseSettings):
     def component_is_chosen(self, val: int) -> bool:
         """
         Needs instance of :py:class:`PartSeg.segmentation_mask.main_window.ChosenComponents` on variable
-        Py:attr:`chosen_components_widget` (or something implementing its interface)
+        :py:attr:`chosen_components_widget` (or something implementing its interface).
 
         :return: if given component is selected
         """
@@ -112,7 +112,7 @@ class StackSettings(BaseSettings):
     def components_mask(self) -> np.ndarray:
         """
         Needs instance of :py:class:`PartSeg.segmentation_mask.main_window.ChosenComponents` on variable
-        Py:attr:`chosen_components_widget` (or something implementing its interface)
+        :py:attr:`chosen_components_widget` (or something implementing its interface).
 
         :return: boolean mask if component is selected
         """
@@ -123,7 +123,7 @@ class StackSettings(BaseSettings):
 
     def get_project_info(self) -> MaskProjectTuple:
         """
-        Get all information about current project
+        Get all information about current project.
 
         :return: object with all project details.
         :rtype: MaskProjectTuple
@@ -140,10 +140,7 @@ class StackSettings(BaseSettings):
         )
 
     def set_project_info(self, data: MaskProjectTuple | PointsInfo):
-        """signals = self.signalsBlocked()
-        if data.segmentation is not None:
-            self.blockSignals(True)"""
-
+        """Set state from loaded mask project or points."""
         if isinstance(data, PointsInfo):
             self.points = data.points
             return
@@ -183,7 +180,7 @@ class StackSettings(BaseSettings):
     @staticmethod
     def _clip_data_array(mask_array: np.ndarray, data_array: np.ndarray) -> np.ndarray:
         """
-        From `data_array` fet only information masked with `mask_array`
+        From `data_array` fet only information masked with `mask_array`.
 
         :param np.ndarray mask_array: masking array
         :param np.ndarray data_array: data array
@@ -213,7 +210,6 @@ class StackSettings(BaseSettings):
         :param bool save_chosen: if save currently selected components
         :return: new state
         """
-
         # TODO Refactor
         new_roi_info = new_roi_info.fit_to_image(state.image)
         if not save_chosen or state.roi_info.roi is None or len(state.selected_components) == 0:
