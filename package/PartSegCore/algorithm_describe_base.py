@@ -169,7 +169,7 @@ class AlgorithmDescribeBase(ABC, metaclass=AlgorithmDescribeBaseMeta):
     @_partial_abstractmethod
     def get_fields(cls) -> list[AlgorithmProperty | str]:
         """
-        This function return list of parameters needed by algorithm. It is used for generate form in User Interface.
+        Return list of parameters needed by algorithm. It is used for generate form in User Interface.
 
         :return: list of algorithm parameters and comments
         """
@@ -278,7 +278,7 @@ class Register(dict, typing.Generic[AlgorithmType]):
 
     def register(self, value: AlgorithmType, replace: bool = False, old_names: list[str] | None = None):
         """
-        Function for registering :class:`.AlgorithmDescribeBase` based algorithms.
+        Register :class:`.AlgorithmDescribeBase` based algorithms.
 
         :param value: algorithm to register
         :param replace: replace existing algorithm, be patient with
@@ -423,7 +423,7 @@ class AlgorithmSelection(BaseModel, metaclass=AddRegisterMeta):  # pylint: disab
     @classmethod
     def register(cls, value: AlgorithmType, replace=False, old_names: list[str] | None = None) -> AlgorithmType:
         """
-        Function for registering :class:`.AlgorithmDescribeBase` based algorithms.
+        Register :class:`.AlgorithmDescribeBase` based algorithms.
 
         :param value: algorithm to register
         :param replace: replace existing algorithm, be patient with

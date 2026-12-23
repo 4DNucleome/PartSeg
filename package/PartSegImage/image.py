@@ -958,7 +958,7 @@ class Image:
         return res
 
     def get_ome_colors(self) -> list[int]:
-        """The ome stores colors as single integer encoding RGB value.
+        """Get colors in format used by OME, a single integer encoding RGB value.
 
         :returns: list of integers representing colors
         """

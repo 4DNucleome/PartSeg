@@ -147,7 +147,7 @@ class LoadBase(_IOBase, ABC):
         metadata: dict | None = None,
     ) -> ProjectInfoBase | list[ProjectInfoBase]:
         """
-        Function for load data.
+        Load data.
 
         :param load_locations: list of files to load
         :param range_changed: callback function for inform about number of steps to be done
@@ -163,7 +163,7 @@ class LoadBase(_IOBase, ABC):
 
     @classmethod
     def number_of_files(cls):
-        """Number of files required for load method."""
+        """Return number of files required for load method."""
         return 1
 
     @classmethod

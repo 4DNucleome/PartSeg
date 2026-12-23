@@ -100,7 +100,7 @@ def density_mass_center(image, voxel_size=(1.0, 1.0, 1.0)):
 
 
 def calculate_density_momentum(image: np.ndarray, voxel_size=None, mass_center=None):
-    """Calculates image momentum."""
+    """Calculate image momentum."""
     if voxel_size is None:
         voxel_size = np.array([1.0, 1.0, 1.0])
     image = image.squeeze()

@@ -13,7 +13,7 @@ from PartSegImage import TiffFileException
 
 def my_excepthook(type_, value, trace_back):
     """
-    Custom excepthook.
+    Handle uncaught exceptions (custom excepthook).
     Close application on :py:class:`KeyboardInterrupt`.
 
     If :py:data:`PartSeg.state_store.always_report` is set then just sent report using sentry.
