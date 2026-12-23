@@ -406,7 +406,7 @@ class MeasurementMethodBase(AlgorithmDescribeBase, ABC):
 
     @classmethod
     def need_channel(cls):
-        """If need image data"""
+        """If need image data."""
         return False
 
     @staticmethod

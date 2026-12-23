@@ -45,7 +45,7 @@ class SegmentationThread(QThread):
         self.progress_signal.emit(text, num)
 
     def run(self):
-        """The calculation are done here"""
+        """The calculation are done here."""
         if self.algorithm.image is None:
             # assertion for running algorithm without image
             logging.error(

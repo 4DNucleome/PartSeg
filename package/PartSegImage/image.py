@@ -458,7 +458,7 @@ class Image:
 
     @property
     def dtype(self) -> np.dtype:
-        """Dtype of image array"""
+        """Dtype of image array."""
         return self._channel_arrays[0].dtype
 
     @staticmethod
@@ -486,7 +486,7 @@ class Image:
         return cls._reorder_axes(array, axes, cls.array_axis_order)
 
     def get_dimension_number(self) -> int:
-        """Return number of nontrivial dimensions"""
+        """Return number of nontrivial dimensions."""
         return np.squeeze(self._channel_arrays[0]).ndim
 
     def get_dimension_letters(self) -> str:
@@ -560,7 +560,7 @@ class Image:
 
     @staticmethod
     def _fit_array_to_image(base_shape, array: np.ndarray) -> np.ndarray:
-        """Change shape of array with inserting single dimensional entries"""
+        """Change shape of array with inserting single dimensional entries."""
         shape = list(array.shape)
         for i, el in enumerate(base_shape):
             if el == 1 and el != shape[i]:
@@ -621,22 +621,22 @@ class Image:
 
     @property
     def has_mask(self) -> bool:
-        """Check if image is masked"""
+        """Check if image is masked."""
         return self._mask_array is not None
 
     @property
     def is_time(self) -> bool:
-        """Check if image contains time data"""
+        """Check if image contains time data."""
         return self.times > 1
 
     @property
     def is_stack(self) -> bool:
-        """Check if image contain 3d data"""
+        """Check if image contain 3d data."""
         return self.layers > 1
 
     @property
     def channels(self) -> int:
-        """Number of image channels"""
+        """Number of image channels."""
         return len(self._channel_arrays)
 
     @property
@@ -646,7 +646,7 @@ class Image:
 
     @property
     def times(self) -> int:
-        """Number of time frames"""
+        """Number of time frames."""
         return self._channel_arrays[0].shape[self.time_pos]
 
     @property
@@ -775,17 +775,17 @@ class Image:
 
     @property
     def spacing(self) -> Spacing:
-        """Image spacing"""
+        """Image spacing."""
         return tuple(self._image_spacing[1:]) if self.is_2d else self._image_spacing
 
     @property
     def time_increment(self) -> float:
-        """Time spacing in seconds"""
+        """Time spacing in seconds."""
         return self._time_increment
 
     @time_increment.setter
     def time_increment(self, value: float):
-        """Set time spacing in seconds"""
+        """Set time spacing in seconds."""
         if value <= 0:
             raise ValueError("Time increment must be positive")
         self._time_increment = value
@@ -801,11 +801,11 @@ class Image:
 
     @property
     def voxel_size(self) -> Spacing:
-        """Alias for spacing"""
+        """Alias for spacing."""
         return self.spacing
 
     def set_spacing(self, value: Spacing):
-        """Set image spacing"""
+        """Set image spacing."""
         if 0 in value:
             return
         if self.is_2d and len(value) + 1 == len(self._image_spacing):
@@ -993,15 +993,15 @@ class Image:
         return res
 
     def get_um_spacing(self) -> Spacing:
-        """Image spacing in micrometers"""
+        """Image spacing in micrometers."""
         return tuple(float(x * 10**6) for x in self.spacing)
 
     def get_um_shift(self) -> Spacing:
-        """Image spacing in micrometers"""
+        """Image spacing in micrometers."""
         return tuple(float(x * 10**6) for x in self.shift)
 
     def get_ranges(self) -> list[tuple[float, float]]:
-        """Image brightness ranges for each channel"""
+        """Image brightness ranges for each channel."""
         return self.ranges[:]
 
     def __str__(self):

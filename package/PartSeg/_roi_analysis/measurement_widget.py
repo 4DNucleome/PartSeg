@@ -51,7 +51,7 @@ class MeasurementsStorage:
         self.show_units = False
 
     def clear(self):
-        """Clear storage"""
+        """Clear storage."""
         self.header = []
         self.max_rows = 0
         self.content = []
@@ -104,7 +104,7 @@ class MeasurementsStorage:
         self.refresh()
 
     def get_val_as_str(self, x: int, y: int, save_orientation: bool) -> str:
-        """Get value from given index"""
+        """Get value from given index."""
         if not save_orientation:
             x, y = y, x
         if len(self.content) <= x:

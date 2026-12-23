@@ -77,7 +77,7 @@ def get_two_parts_side_reversed():
 
 
 def empty(_s: str, _i: int):
-    """Mock function for callback"""
+    """Mock function for callback."""
 
 
 @pytest.mark.parametrize("algorithm_name", AnalysisAlgorithmSelection.__register__.keys())

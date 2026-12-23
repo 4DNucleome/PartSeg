@@ -648,7 +648,7 @@ class FileData:
         self.add_data_part(calculation)
 
     def finished(self):
-        """Check if any data wait on write to disc"""
+        """Check if any data wait on write to disc."""
         return not self.writing and self.wrote_queue.empty()
 
     def good_sheet_name(self, name: str) -> tuple[bool, str]:
@@ -939,11 +939,11 @@ class DataWriter:
         file_writer.wrote_errors(file_path, error)
 
     def writing_finished(self) -> bool:
-        """Check if all data are written to disc"""
+        """Check if all data are written to disc."""
         return all(x.finished() for x in self.file_dict.values())
 
     def finish(self):
-        """Close all files"""
+        """Close all files."""
         for file_data in self.file_dict.values():
             file_data.finish()
 

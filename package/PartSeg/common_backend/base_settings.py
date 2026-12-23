@@ -117,7 +117,7 @@ class ImageSettings(QObject):
 
     @property
     def segmentation(self) -> np.ndarray:  # pragma: no cover
-        """Current roi"""
+        """Current roi."""
         warnings.warn("segmentation parameter is renamed to roi", DeprecationWarning, stacklevel=2)
         return self.roi
 
@@ -132,7 +132,7 @@ class ImageSettings(QObject):
 
     @property
     def roi(self) -> np.ndarray:
-        """Current roi"""
+        """Current roi."""
         return self._roi_info.roi
 
     @roi.setter
@@ -155,7 +155,7 @@ class ImageSettings(QObject):
         self.roi_changed.emit(self._roi_info)
 
     def post_roi_set(self) -> None:
-        """Called after roi is set, for subclasses to override"""
+        """Called after roi is set, for subclasses to override."""
 
     @property
     def sizes(self):

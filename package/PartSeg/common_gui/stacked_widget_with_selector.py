@@ -11,7 +11,7 @@ class StackedWidgetWithSelector(QStackedWidget):
 
     # noinspection PyMethodOverriding
     def addWidget(self, widget: QWidget, name: str):
-        """Register widget"""
+        """Register widget."""
         super().addWidget(widget)
         self.selector.addItem(name)
 

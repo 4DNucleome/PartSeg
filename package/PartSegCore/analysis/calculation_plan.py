@@ -132,7 +132,7 @@ class MeasurementCalculate(BaseModel):
 
     @property
     def name(self):
-        """Name of used MeasurementProfile"""
+        """Name of used MeasurementProfile."""
         return self.measurement_profile.name
 
     def __str__(self):
@@ -462,32 +462,32 @@ class FileCalculation:
 
     @property
     def base_prefix(self):
-        """Path prefix which should be used to calculate relative path of processed files"""
+        """Path prefix which should be used to calculate relative path of processed files."""
         return self.calculation.base_prefix
 
     @property
     def result_prefix(self):
-        """Path prefix for saving structure"""
+        """Path prefix for saving structure."""
         return self.calculation.result_prefix
 
     @property
     def calculation_plan(self):
-        """Plan of calculation"""
+        """Plan of calculation."""
         return self.calculation.calculation_plan
 
     @property
     def uuid(self):
-        """Uuid of whole calculation"""
+        """Uuid of whole calculation."""
         return self.calculation.uuid
 
     @property
     def voxel_size(self):
-        """Default voxel size (for files which do not contains this information in metadata"""
+        """Default voxel size (for files which do not contains this information in metadata)."""
         return self.calculation.voxel_size
 
     @property
     def overwrite_voxel_size(self):
-        """Overwrite voxel size"""
+        """Overwrite voxel size."""
         return self.calculation.overwrite_voxel_size
 
     def __repr__(self):
