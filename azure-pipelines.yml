@@ -68,10 +68,10 @@ stages:
         variables:
           pip_cache_dir: $(Pipeline.Workspace)/.pip
         steps:
-          - {task: UsePythonVersion@0, inputs: {versionSpec: '3.12', architecture: x64}}
+          - {task: UsePythonVersion@0, inputs: {versionSpec: '3.13', architecture: x64}}
           - template: .azure-pipelines/pip_cache.yaml
             parameters:
-              key: doc | requirements/constraints_py3.12_docs.txt | "$(PY)"
+              key: doc | requirements/constraints_py3.13_docs.txt | "$(PY)"
               path: $(pip_cache_dir)
           - bash: |
               python -m pip install tox
