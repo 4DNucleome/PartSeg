@@ -11,8 +11,17 @@ from packaging.version import parse as parse_version
 import platform
 import zmq
 import itertools
-import debugpy._vendored
 import importlib.metadata
+
+# use .major, as parse_version("2.0.0a1") < parse_version("2.0")
+if parse_version(importlib.metadata.version("debugpy")).major < 2:
+    # debugpy < 2.0 loads vendored pydevd from disk at runtime
+    import debugpy._vendored
+
+    debugpy_data = [(os.path.dirname(debugpy._vendored.__file__), "debugpy/_vendored")]
+else:
+    # debugpy >= 2.0 does not vendor pydevd, regular imports are enough
+    debugpy_data = []
 
 sys.setrecursionlimit(5000)
 sys.path.append(os.path.abspath("__file__"))
@@ -200,7 +209,7 @@ a = Analysis(
     + pyzmq_data
     + plugins_data
     + skimage2_data
-    + [(os.path.dirname(debugpy._vendored.__file__), "debugpy/_vendored")]
+    + debugpy_data
     + copy_metadata("PartSeg", recursive=True),
     hiddenimports=hiddenimports,
     # + ["plugins." + x.name for x in plugins.get_plugins()],
