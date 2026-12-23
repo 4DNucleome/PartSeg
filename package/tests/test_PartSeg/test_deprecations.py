@@ -7,10 +7,10 @@ from PartSegCore.universal_const import Units
 
 def test_settings_segmentation_deprecated(base_settings):
     with pytest.deprecated_call(match="segmentation parameter is renamed to roi") as record:
-        base_settings.segmentation  # noqa: B018
+        _ = base_settings.segmentation
     assert record[0].filename == __file__
     with pytest.deprecated_call(match="segmentation info parameter is renamed to roi") as record:
-        base_settings.segmentation_info  # noqa: B018
+        _ = base_settings.segmentation_info
     assert record[0].filename == __file__
 
 
