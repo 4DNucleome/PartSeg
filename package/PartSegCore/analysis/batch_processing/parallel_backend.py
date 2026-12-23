@@ -88,7 +88,7 @@ class BatchManager:
 
     def add_work(self, individual_parameters_list: list, global_parameters, fun: Callable[[Any, Any], Any]) -> str:
         """
-        This function add next works to internal structures.
+        Add next works to internal structures.
         Number of works is length of ``individual_parameters_list``.
 
         :param individual_parameters_list: list of individual parameters for fun.
@@ -263,7 +263,7 @@ class BatchWorker:
 
 def spawn_worker(task_queue: Queue, order_queue: Queue, result_queue: Queue, calculation_dict: dict[uuid.UUID, Any]):
     """
-    Function for spawning worker. Designed as argument for :py:meth:`multiprocessing.Process`.
+    Spawn worker. Designed as argument for :py:meth:`multiprocessing.Process`.
 
     :param task_queue: Queue with tasks
     :param order_queue: Queue with additional orders (like kill)

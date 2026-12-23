@@ -112,7 +112,7 @@ reload_module_list = [
 
 def register(target: type[AlgorithmDescribeBase], target_type: RegisterEnum, replace=False, old_names=None):
     """
-    Function for registering new operations in PartSeg inner structures.
+    Register new operations in PartSeg inner structures.
 
     :param target: operation to register in PartSeg inner structures
     :param target_type: Which type of operation.
