@@ -340,9 +340,20 @@ class TestImageBase:
         image = self.image_class(
             np.zeros((1, 10, 20, 30, 3), np.uint8), spacing=(1, 1, 1), file_path="", axes_order="TZYXC"
         )
-        with pytest.deprecated_call():
+        with pytest.deprecated_call(match="Image.get_layer is deprecated") as record:
             layer = image.get_layer(0, 5)
+        assert record[0].filename == __file__
         assert layer.shape == self.needed_layer_shape((20, 30, 3), "YXC", "TZ")
+
+    def test_channel_pos_deprecated(self):
+        image = self.image_class(
+            np.zeros((1, 10, 20, 30, 3), np.uint8), spacing=(1, 1, 1), file_path="", axes_order="TZYXC"
+        )
+        if "C" not in image.axis_order:
+            pytest.skip("image class without channel axis")
+        with pytest.warns(FutureWarning, match="channel_pos is deprecated") as record:
+            assert image.channel_pos == image.axis_order.index("C")
+        assert record[0].filename == __file__
 
     def test_spacing(self):
         image = self.image_class(

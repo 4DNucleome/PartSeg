@@ -1,9 +1,9 @@
 import typing
-import warnings
 from dataclasses import dataclass, field, replace
 
 import numpy as np
 import packaging.version
+from typing_extensions import deprecated
 
 from PartSegCore.mask_create import MaskProperty
 from PartSegCore.project_info import AdditionalLayerDescription, HistoryElement, ProjectInfoBase
@@ -50,8 +50,8 @@ class ProjectTuple(ProjectInfoBase):
         )
 
     @property
+    @deprecated("roi is deprecated")
     def roi(self):
-        warnings.warn("roi is deprecated", DeprecationWarning, stacklevel=2)
         return self.roi_info.roi
 
 

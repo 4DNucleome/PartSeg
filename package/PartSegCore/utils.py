@@ -17,6 +17,7 @@ from local_migrator import register_class
 from psygnal import Signal
 from pydantic import BaseModel as PydanticBaseModel
 from sentry_sdk.utils import safe_repr as _safe_repr
+from typing_extensions import deprecated
 
 ErrorInfo = tuple[Exception, StackSummary | tuple[dict, StackSummary]]
 
@@ -410,8 +411,8 @@ class ProfileDict:
         """
         return check_loaded_dict(self.my_dict)
 
+    @deprecated("Deprecated, use pop errors instead", category=FutureWarning)
     def filter_data(self):  # pragma: no cover
-        warnings.warn("Deprecated, use pop errors instead", FutureWarning, stacklevel=2)
         self.pop_errors()
 
     def pop_errors(self) -> list[tuple[str, dict]]:
