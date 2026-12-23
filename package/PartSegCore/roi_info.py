@@ -10,14 +10,14 @@ from PartSegImage.image import Image, minimal_dtype
 
 class BoundInfo(NamedTuple):
     """
-    Information about bounding box
+    Information about bounding box.
     """
 
     lower: np.ndarray
     upper: np.ndarray
 
     def box_size(self) -> np.ndarray:
-        """Size of bounding box"""
+        """Size of bounding box."""
         return self.upper - self.lower + 1
 
     def get_slices(self, margin=0) -> list[slice]:
@@ -97,7 +97,7 @@ class ROIInfo:
     @staticmethod
     def calc_bounds(roi: np.ndarray) -> dict[int, BoundInfo]:
         """
-        Calculate bounding boxes components
+        Calculate bounding boxes components.
 
         :param np.ndarray roi: array for which bounds boxes should be calculated
         :return: mapping component number to bounding box

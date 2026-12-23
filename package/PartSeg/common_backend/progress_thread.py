@@ -16,7 +16,7 @@ class ProgressTread(QThread):
 
 
 class ExecuteFunctionThread(ProgressTread):
-    """Generic Thread to execute"""
+    """Generic Thread to execute."""
 
     def __init__(self, fun, args: list | tuple | None = None, kwargs: dict | None = None):
         """

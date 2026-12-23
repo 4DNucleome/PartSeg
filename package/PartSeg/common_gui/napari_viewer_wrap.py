@@ -126,7 +126,7 @@ class SynchronizeWidget(QWidget):
 
     def sync_image(self):
         """
-        Sync image and mask from PartSeg
+        Sync image and mask from PartSeg.
         """
         image_layers = set(self.layer_name_dict.get("image", []))
         image = self.settings.image
@@ -151,7 +151,7 @@ class SynchronizeWidget(QWidget):
 
     def sync_roi(self):
         """
-        Sync ROI and alternative representation form PartSeg
+        Sync ROI and alternative representation form PartSeg.
         """
         roi_layers = set(self.layer_name_dict.get("roi", []))
         roi_info = self.settings.roi_info
@@ -174,7 +174,8 @@ class SynchronizeWidget(QWidget):
 
     def sync_additional(self):
         """
-        Sync additional layers from PartSeg
+        Sync additional layers from PartSeg.
+
         :return:
         """
         additional_layers = set(self.layer_name_dict.get("additional", []))
@@ -227,7 +228,7 @@ class Viewer(NViewer):
         self, image: bool = True, roi: bool = True, additional_layers: bool = False, points: bool = True
     ):
         """
-        Synchronize give set of layers
+        Synchronize give set of layers.
 
         :param bool image: synchronize image and mask layers
         :param bool roi: synchronize roi with alternative representation

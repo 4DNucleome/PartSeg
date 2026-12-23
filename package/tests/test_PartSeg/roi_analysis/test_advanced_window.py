@@ -199,5 +199,5 @@ def check_text(expected, to_return):
 def _empty():
     """
     Empty function for monkeypatching to prevent recursive call
-    in `test_rename_profile` test
+    in `test_rename_profile` test.
     """

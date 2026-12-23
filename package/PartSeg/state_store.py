@@ -1,5 +1,5 @@
 """
-Module with default values of application state
+Module with default values of application state.
 """
 
 import os

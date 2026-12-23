@@ -82,7 +82,7 @@ class RestartableAlgorithm(ROIExtractionAlgorithm, ABC):
 
     @abstractmethod
     def calculation_run(self, report_fun: typing.Callable[[str, int], None]) -> ROIExtractionResult | None:
-        """Restartable calculation may return None if there is no need to recalculate"""
+        """Restartable calculation may return None if there is no need to recalculate."""
         raise NotImplementedError
 
 
@@ -95,7 +95,7 @@ class BorderRimParameters(BorderRimBase.__argument_class__):
 class BorderRim(RestartableAlgorithm):
     """
     This class wrap the :py:class:`PartSegCore.mask_partition_utils.BorderRim``
-    class in segmentation algorithm interface. It allow user to check how rim look with given set of parameters
+    class in segmentation algorithm interface. It allow user to check how rim look with given set of parameters.
     """
 
     __argument_class__ = BorderRimParameters
@@ -130,7 +130,7 @@ class MaskDistanceSplitParameters(MaskDistanceSplitBase.__argument_class__):
 class MaskDistanceSplit(RestartableAlgorithm):
     """
     This class wrap the :py:class:`PartSegCore.mask_partition_utils.SplitMaskOnPart`
-    class in segmentation algorithm interface. It allow user to check how split look with given set of parameters
+    class in segmentation algorithm interface. It allow user to check how split look with given set of parameters.
     """
 
     __argument_class__ = MaskDistanceSplitParameters
@@ -247,7 +247,7 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
         return dataclasses.replace(res, info_text=info_text)
 
     def _get_channel(self) -> bool:
-        """Get channel from image if number of channel is changed from previous run, or image is changed"""
+        """Get channel from image if number of channel is changed from previous run, or image is changed."""
         if self.channel is None or self.parameters["channel"] != self.new_parameters.channel:
             self.parameters["channel"] = self.new_parameters.channel
             self.channel = self.get_channel(self.new_parameters.channel)
@@ -255,7 +255,7 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
         return False
 
     def _update_cleaned_image(self, restarted: bool) -> bool:
-        """Update cleaned image if selected channel or or noise filter is changed"""
+        """Update cleaned image if selected channel or or noise filter is changed."""
         if restarted or self.parameters["noise_filtering"] != self.new_parameters.noise_filtering:
             self.parameters["noise_filtering"] = deepcopy(self.new_parameters.noise_filtering)
             noise_filtering_parameters = self.new_parameters.noise_filtering
@@ -266,7 +266,7 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
         return False
 
     def _calculate_threshold(self, restarted: bool):
-        """Calculate threshold if cleaned image is changed"""
+        """Calculate threshold if cleaned image is changed."""
         if restarted or self.new_parameters.threshold != self.parameters["threshold"]:
             self.parameters["threshold"] = deepcopy(self.new_parameters.threshold)
             self.threshold_image = self._threshold(self.cleaned_image)
@@ -274,7 +274,7 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
         return False
 
     def _calculate_components(self, restarted: bool):
-        """Calculate components if threshold image is changed"""
+        """Calculate components if threshold image is changed."""
         if restarted or self.new_parameters.side_connection != self.parameters["side_connection"]:
             self.parameters["side_connection"] = self.new_parameters.side_connection
             connect = SimpleITK.ConnectedComponent(
@@ -286,7 +286,7 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
         return False
 
     def _filter_by_size(self, restarted: bool) -> np.ndarray | None:
-        """Filter components by size if size filter is changed"""
+        """Filter components by size if size filter is changed."""
         if restarted or self.new_parameters.minimum_size != self.parameters["size_filter"]:
             self.parameters["minimum_size"] = self.new_parameters.minimum_size
             minimum_size = self.new_parameters.minimum_size
@@ -299,7 +299,7 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
 
     def calculation_run(self, report_fun: typing.Callable[[str, int], typing.Any]) -> ROIExtractionResult | None:
         """
-        Main calculation function
+        Main calculation function.
 
         :param report_fun: function used to trace progress
         """
@@ -359,7 +359,7 @@ class LowerThresholdAlgorithm(OneThresholdAlgorithm):
     """
     Implementation of lower threshold algorithm.
     It has same flow like :py:class:`ThresholdBaseAlgorithm`.
-    The area of interest are voxels from filtered channel with value above the given threshold
+    The area of interest are voxels from filtered channel with value above the given threshold.
     """
 
     threshold_operator = staticmethod(operator.gt)
@@ -373,7 +373,7 @@ class UpperThresholdAlgorithm(OneThresholdAlgorithm):
     """
     Implementation of upper threshold algorithm.
     It has same flow like :py:class:`ThresholdBaseAlgorithm`.
-    The area of interest are voxels from filtered channel with value below the given threshold
+    The area of interest are voxels from filtered channel with value below the given threshold.
     """
 
     threshold_operator = staticmethod(operator.lt)
@@ -435,7 +435,7 @@ class RangeThresholdAlgorithm(ThresholdBaseAlgorithm):
     """
     Implementation of upper threshold algorithm.
     It has same flow like :py:class:`ThresholdBaseAlgorithm`.
-    The area of interest are voxels from filtered channel with value between the lower and upper threshold
+    The area of interest are voxels from filtered channel with value between the lower and upper threshold.
     """
 
     __argument_class__ = RangeThresholdAlgorithmParameters

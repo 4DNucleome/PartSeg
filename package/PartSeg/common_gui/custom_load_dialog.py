@@ -61,7 +61,7 @@ class IOMethodMock:
 
     @staticmethod
     def save(*args, **kwargs):
-        """For keep compatibility with SaveBase"""
+        """For keep compatibility with SaveBase."""
 
 
 class LoadRegisterFileDialog(QFileDialog):

@@ -69,7 +69,7 @@ class LoadPartSegOld(LoadBase):
         step_changed: typing.Callable[[int], typing.Any] | None = None,
         metadata: dict | None = None,
     ):
-        """Load project from archive old format"""
+        """Load project from archive old format."""
         file_ob: str | tarfile.TarFile | TextIOBase | BufferedIOBase | RawIOBase | IOBase = load_locations[0]
         if isinstance(file_ob, tarfile.TarFile):
             res = cls._load(file_ob, "")

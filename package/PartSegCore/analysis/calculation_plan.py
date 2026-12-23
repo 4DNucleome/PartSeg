@@ -30,7 +30,7 @@ class MaskBase(BaseModel):
 
 
 class RootType(Enum):
-    """Defines root type which changes of data available on begin of calculation"""
+    """Defines root type which changes of data available on begin of calculation."""
 
     Image = 0  #: raw image
     Project = 1  #: PartSeg project with defined segmentation
@@ -59,14 +59,14 @@ class MaskCreate(MaskBase):
 class MaskUse(MaskBase):
     """
     Reuse of already defined mask
-    Will be deprecated in short time
+    Will be deprecated in short time.
     """
 
 
 @register_class(old_paths=["PartSeg.utils.analysis.calculation_plan.MaskSum"])
 class MaskSum(MaskBase):
     """
-    Description of OR operation on mask
+    Description of OR operation on mask.
 
     :ivar str ~.name: name of mask
     :ivar str ~.mask1: first mask name
@@ -80,7 +80,7 @@ class MaskSum(MaskBase):
 @register_class(old_paths=["PartSeg.utils.analysis.calculation_plan.MaskIntersection"])
 class MaskIntersection(MaskBase):
     """
-    Description of AND operation on mask
+    Description of AND operation on mask.
 
     :ivar str ~.name: name of mask
     :ivar str ~.mask1: first mask name
@@ -94,7 +94,7 @@ class MaskIntersection(MaskBase):
 @register_class(old_paths=["PartSeg.utils.analysis.calculation_plan.Save"])
 class Save(BaseModel):
     """
-    Save operation description
+    Save operation description.
 
     :ivar str ~.suffix: suffix for saved file
     :ivar str ~.directory: name of subdirectory to save
@@ -117,7 +117,7 @@ class Save(BaseModel):
 )
 class MeasurementCalculate(BaseModel):
     """
-    Measurement calculation description
+    Measurement calculation description.
 
     :ivar int ~.channel: on which channel measurements should be calculated
     :ivar Units ~.units: Type of units in which results of measurements should be represented
@@ -144,7 +144,7 @@ class MeasurementCalculate(BaseModel):
 def get_save_path(op: Save, calculation: "FileCalculation") -> str:
     """
     Calculate save path base on proceeded file path and save operation parameters.
-    It assume that save algorithm is registered in :py:data:`PartSegCore.analysis.save_functions.save_dict`
+    It assume that save algorithm is registered in :py:data:`PartSegCore.analysis.save_functions.save_dict`.
 
     :param op: operation to do
     :param calculation: information about calculation
@@ -165,7 +165,7 @@ def get_save_path(op: Save, calculation: "FileCalculation") -> str:
 @register_class(old_paths=["PartSeg.utils.analysis.calculation_plan.MaskMapper"])
 class MaskMapper(BaseModel):
     """
-    Base class for obtaining mask from computer disc
+    Base class for obtaining mask from computer disc.
 
     :ivar ~.name: mask name
     """
@@ -175,25 +175,25 @@ class MaskMapper(BaseModel):
     @abstractmethod
     def get_mask_path(self, file_path: str) -> str:
         """
-        Calculate mask path based od file_path
+        Calculate mask path based od file_path.
 
         :param file_path: path to proceeded file
         """
 
     @abstractmethod
     def get_parameters(self):
-        """Parameters for serialize"""
+        """Parameters for serialize."""
 
     @staticmethod
     def is_ready() -> bool:
-        """Check if this mask mapper can be used"""
+        """Check if this mask mapper can be used."""
         return True
 
 
 @register_class(old_paths=["PartSeg.utils.analysis.calculation_plan.MaskSuffix"])
 class MaskSuffix(MaskMapper):
     """
-    Description of mask form file obtained by adding suffix to image file path
+    Description of mask form file obtained by adding suffix to image file path.
 
     :ivar str ~.name: mask name
     :ivar str ~.suffix: mask file path suffix
@@ -212,7 +212,7 @@ class MaskSuffix(MaskMapper):
 @register_class(old_paths=["PartSeg.utils.analysis.calculation_plan.MaskSub"])
 class MaskSub(MaskMapper):
     """
-    Description of mask form file obtained by substitution
+    Description of mask form file obtained by substitution.
 
     :ivar str ~.name: mask name
     :ivar str ~.base: string to be searched
@@ -279,13 +279,13 @@ class MaskFile(MaskMapper):
 
 
 class Operations(Enum):
-    """Global operations"""
+    """Global operations."""
 
     reset_to_base = 1
 
 
 class PlanChanges(Enum):
-    """History elements"""
+    """History elements."""
 
     add_node = 1  #:
     remove_node = 2  #:
@@ -295,7 +295,7 @@ class PlanChanges(Enum):
 @register_class(old_paths=["PartSeg.utils.analysis.calculation_plan.CalculationTree"], allow_errors_in_values=True)
 class CalculationTree:
     """
-    Structure for describe calculation structure
+    Structure for describe calculation structure.
     """
 
     def __init__(
@@ -344,7 +344,7 @@ class CalculationTree:
 
 
 class NodeType(Enum):
-    """Type of node in calculation"""
+    """Type of node in calculation."""
 
     segment = 1  #: segmentation
     mask = 2  #: mask creation
@@ -357,7 +357,7 @@ class NodeType(Enum):
 
 class BaseCalculation:
     """
-    Base description of calculation needed for single file
+    Base description of calculation needed for single file.
 
     :ivar str ~.base_prefix: path prefix which should be used to calculate relative path of processed files
     :ivar str ~.result_prefix: path prefix for saving structure
@@ -398,7 +398,7 @@ class BaseCalculation:
 
 class Calculation(BaseCalculation):
     """
-    Description of whole calculation. Extended with list of all files to proceed
+    Description of whole calculation. Extended with list of all files to proceed.
 
     :ivar str ~.base_prefix: path prefix which should be used to calculate relative path of processed files
     :ivar str ~.result_prefix: path prefix for saving structure
@@ -453,7 +453,7 @@ class Calculation(BaseCalculation):
 
 class FileCalculation:
     """
-    Description of single file calculation
+    Description of single file calculation.
     """
 
     def __init__(self, file_path: str, calculation: BaseCalculation):
@@ -560,7 +560,7 @@ class CalculationPlan:
 
     def get_measurements(self, node: CalculationTree | None = None) -> list[MeasurementCalculate]:
         """
-        Get all measurement Calculation below given node
+        Get all measurement Calculation below given node.
 
         :param node: Node for start, if absent then start from plan root
         :return: list of measurements

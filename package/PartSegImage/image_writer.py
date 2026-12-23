@@ -23,7 +23,7 @@ class BaseImageWriter(ABC):
 
 
 class ImageWriter(BaseImageWriter):
-    """class for saving TIFF images"""
+    """class for saving TIFF images."""
 
     @classmethod
     def prepare_metadata(cls, image: Image, channels: int) -> dict:
@@ -66,7 +66,7 @@ class ImageWriter(BaseImageWriter):
     @classmethod
     def save(cls, image: Image, save_path: str | BytesIO | Path, compression="ADOBE_DEFLATE"):
         """
-        Save image as tiff to path or buffer
+        Save image as tiff to path or buffer.
 
         :param image: image for save
         :param save_path: save location
@@ -85,7 +85,7 @@ class ImageWriter(BaseImageWriter):
     @classmethod
     def save_mask(cls, image: Image, save_path: str | Path, compression="ADOBE_DEFLATE"):
         """
-        Save mask connected to image as tiff to path or buffer
+        Save mask connected to image as tiff to path or buffer.
 
         :param image: mast is obtain with :py:meth:`.Image.get_mask_for_save`
         :param save_path: save location
@@ -116,12 +116,13 @@ class ImageWriter(BaseImageWriter):
 
 
 class IMAGEJImageWriter(BaseImageWriter):
-    """class for saving TIFF images"""
+    """class for saving TIFF images."""
 
     @classmethod
     def save(cls, image: Image, save_path: str | BytesIO | Path, compression=""):
         """
-        Save image as tiff to path or buffer
+        Save image as tiff to path or buffer.
+
         :param image: image for save
         :param save_path: save location
         """
@@ -148,7 +149,8 @@ class IMAGEJImageWriter(BaseImageWriter):
     @classmethod
     def save_mask(cls, image: Image, save_path: str | Path, compression=""):
         """
-        Save mask connected to image as tiff to path or buffer
+        Save mask connected to image as tiff to path or buffer.
+
         :param image: mast is obtain with :py:meth:`.Image.get_mask_for_save`
         :param save_path: save location
         """

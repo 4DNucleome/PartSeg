@@ -1,5 +1,5 @@
 """
-Implement dictionary viewer widget
+Implement dictionary viewer widget.
 """
 
 from __future__ import annotations

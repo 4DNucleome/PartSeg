@@ -1,6 +1,6 @@
 """
 This module contains base for the advanced window for PartSeg.
-At this moment controlling colormaps tabs and developer PartSegCore
+At this moment controlling colormaps tabs and developer PartSegCore.
 """
 
 import importlib
@@ -41,7 +41,7 @@ SEARCH_ZOOM_FACTOR_STR = "search_zoom_factor"
 
 class DevelopTab(QWidget):
     """
-    Widget for developer utilities. Currently only contains button for reload algorithms and
+    Widget for developer utilities. Currently only contains button for reload algorithms and.
 
     To enable it run program with a `--develop` flag.
 
@@ -65,7 +65,7 @@ class DevelopTab(QWidget):
         self.setLayout(layout)
 
     def reload_algorithm_action(self):
-        """Function for reload plugins and algorithms"""
+        """Function for reload plugins and algorithms."""
         msg = "Reloading %s"
         for val in register.reload_module_list:
             logging.info(msg, val.__name__)

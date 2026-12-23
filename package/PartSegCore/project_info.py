@@ -13,7 +13,7 @@ from PartSegImage import Image
 @dataclass
 class AdditionalLayerDescription:
     """
-    Dataclass
+    Dataclass.
 
     :ivar numpy.ndarray data: layer data
     :ivar str layer_type: napari layer type
@@ -100,7 +100,7 @@ class ProjectInfoBase(Protocol):
 
     def get_raw_copy(self):
         """
-        Create copy with only image
+        Create copy with only image.
         """
         raise NotImplementedError
 

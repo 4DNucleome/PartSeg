@@ -98,11 +98,11 @@ class ImageSettings(QObject):
 
     @property
     def image_spacing(self):
-        """:py:meth:`Image.spacing` proxy"""
+        """:py:meth:`Image.spacing` proxy."""
         return self._image.spacing if self._image is not None else ()
 
     def is_image_2d(self):
-        """:py:meth:`Image.is_2d` proxy"""
+        """:py:meth:`Image.is_2d` proxy."""
         return self._image is None or self._image.is_2d
 
     @image_spacing.setter
@@ -183,7 +183,7 @@ class ImageSettings(QObject):
         return self.channels > 1
 
     def _image_changed(self):
-        """Reimplement hook for change of main image"""
+        """Reimplement hook for change of main image."""
 
     @property
     def image_path(self):
@@ -209,7 +209,7 @@ class ImageSettings(QObject):
 
 class ColormapDict(PartiallyConstDict[Colormap]):
     """
-    Dict for mixing custom colormap with predefined ones
+    Dict for mixing custom colormap with predefined ones.
     """
 
     if os.path.basename(sys.argv[0]) in ["sphinx-build", "sphinx-build.exe"]:  # pragma: no cover
@@ -223,28 +223,28 @@ class ColormapDict(PartiallyConstDict[Colormap]):
     @property
     def colormap_removed(self):
         """
-        Signal that colormap is removed form dict
+        Signal that colormap is removed form dict.
         """
         return self.item_removed
 
     @property
     def colormap_added(self):
         """
-        Signal that colormap is added to dict
+        Signal that colormap is added to dict.
         """
         return self.item_added
 
 
 class LabelColorDict(PartiallyConstDict[list]):
     """
-    Dict for mixing custom label colors with predefined ones`
+    Dict for mixing custom label colors with predefined ones`.
     """
 
     const_item_dict = default_label_dict
     """Non removable items for this dict. Current value is :py:data:`default_label_dict`"""
 
     def get_array(self, key: str) -> np.ndarray:
-        """Get labels as numpy array"""
+        """Get labels as numpy array."""
         return np.array(self[key][0], dtype=np.uint8)
 
 
@@ -297,7 +297,7 @@ class ViewSettings(ImageSettings):
 
     @staticmethod
     def theme_list():
-        """Sequence of available themes"""
+        """Sequence of available themes."""
         try:
             return napari.utils.theme.available_themes()
         except:  # noqa: E722  # pylint: disable=bare-except  # pragma: no cover
@@ -305,7 +305,7 @@ class ViewSettings(ImageSettings):
 
     @property
     def chosen_colormap(self):
-        """Sequence of selected colormap to be available in dropdown"""
+        """Sequence of selected colormap to be available in dropdown."""
         data = self.get_from_profile("colormaps", starting_colors[:])
         res = [x for x in data if x in self.colormap_dict]
         if len(res) != data:
@@ -321,7 +321,7 @@ class ViewSettings(ImageSettings):
 
     @property
     def current_labels(self):
-        """Current labels scheme for marking ROI"""
+        """Current labels scheme for marking ROI."""
         return self.get_from_profile("labels_used", "default")
 
     @current_labels.setter
@@ -430,6 +430,8 @@ class SaveSettingsDescription(NamedTuple):
 
 class BaseSettings(ViewSettings):
     """
+    Base class for application settings.
+
     :ivar json_folder_path: default location for saving/loading settings data
     :ivar last_executed_algorithm: name of last executed algorithm.
     :cvar save_locations_keys: list of names of distinct save location.
@@ -584,7 +586,7 @@ class BaseSettings(ViewSettings):
     def get_path_history(self) -> list[str]:
         """
         Return list containing last 10 elements added with :py:meth:`.add_path_history` and
-        last opened in each category form :py:attr:`save_location_keys`
+        last opened in each category form :py:attr:`save_location_keys`.
         """
         res = self.get(DIR_HISTORY, [])[:]
         for name in self.save_locations_keys:
@@ -627,7 +629,7 @@ class BaseSettings(ViewSettings):
         self.add_path_history(os.path.dirname(file_paths[0]))
 
     def add_path_history(self, dir_path: str | Path):
-        """Save path in history of visited directories. Store only 10 last"""
+        """Save path in history of visited directories. Store only 10 last."""
         dir_path = str(dir_path)
         self.set(DIR_HISTORY, self._add_elem_to_list(self.get(DIR_HISTORY, []), dir_path))
 
@@ -735,7 +737,7 @@ class BaseSettings(ViewSettings):
 
     def load(self, folder_path: Path | str | None = None):
         """
-        Load settings state from given directory
+        Load settings state from given directory.
 
         :param folder_path: path to directory in which data should be saved.
             If is None then use :py:attr:`.json_folder_path`
@@ -769,11 +771,11 @@ class BaseSettings(ViewSettings):
         return errors_dict
 
     def get_project_info(self) -> ProjectInfoBase:
-        """Get all information needed to save project"""
+        """Get all information needed to save project."""
         raise NotImplementedError  # pragma: no cover
 
     def set_project_info(self, data: ProjectInfoBase):
-        """Set project info"""
+        """Set project info."""
         raise NotImplementedError  # pragma: no cover
 
     @staticmethod
@@ -790,12 +792,12 @@ class BaseSettings(ViewSettings):
 class SwapTimeStackException(Exception):
     """
     Exception which inform that current image shape is not supported,
-    but can be if time and stack axes were swapped
+    but can be if time and stack axes were swapped.
     """
 
 
 class TimeAndStackException(Exception):
     """
     Exception which inform that current image has both time
-    and stack dat which is not supported
+    and stack dat which is not supported.
     """

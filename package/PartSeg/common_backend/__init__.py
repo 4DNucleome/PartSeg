@@ -1,5 +1,5 @@
 """
-This module contains non gui Qt based components
+This module contains non gui Qt based components.
 """
 
 import contextlib

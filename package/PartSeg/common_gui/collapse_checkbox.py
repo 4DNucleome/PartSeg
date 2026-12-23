@@ -10,7 +10,7 @@ from qtpy.QtWidgets import QCheckBox, QWidget
 class CollapseCheckbox(QCheckBox):
     """
     Check box for hide widgets. It is painted as:
-    ▶, {info_text}, line
+    ▶, {info_text}, line.
 
     If triangle is ▶ then widgets are hidden.
     If triangle is ▼ then widgets are shown.
@@ -34,13 +34,13 @@ class CollapseCheckbox(QCheckBox):
 
     def add_hide_element(self, val: QWidget):
         """
-        Add widget which visibility should be controlled by CollapseCheckbox
+        Add widget which visibility should be controlled by CollapseCheckbox.
         """
         self.hide_list.append(val)
 
     def remove_hide_element(self, val: QWidget):
         """
-        Stop controlling widget visibility by CollapseCheckbox
+        Stop controlling widget visibility by CollapseCheckbox.
         """
         with suppress(ValueError):
             self.hide_list.remove(val)

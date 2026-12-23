@@ -19,7 +19,7 @@ max_step = log(1.2, step)
 
 class ColorBar(QLabel):
     def __init__(self, settings: ViewSettings, image_view: list[ImageView] | ImageView):
-        """Widget for color bar
+        """Widget for color bar.
 
         param settings: view settings
         param image_view: image view or list of image views

@@ -1,5 +1,5 @@
 """
-This module contains roi_extraction algorithms
+This module contains roi_extraction algorithms.
 """
 
 import os

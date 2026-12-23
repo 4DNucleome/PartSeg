@@ -28,7 +28,7 @@ from PartSegImage.image import Spacing
     ]
 )
 class PerComponent(Enum):
-    """How measurement should be calculated"""
+    """How measurement should be calculated."""
 
     No = 1
     Yes = 2
@@ -47,7 +47,7 @@ class PerComponent(Enum):
     ]
 )
 class AreaType(Enum):
-    """On which area type measurement should be calculated"""
+    """On which area type measurement should be calculated."""
 
     ROI = 1
     Mask = 2
@@ -58,7 +58,7 @@ class AreaType(Enum):
 
 
 def has_mask_components(component_and_mask_info: Iterable[tuple[PerComponent, AreaType]]) -> bool:
-    """Check if any measurement will return value per mask component"""
+    """Check if any measurement will return value per mask component."""
     return any(
         (cmp == PerComponent.Yes and area != AreaType.ROI) or cmp == PerComponent.Per_Mask_component
         for cmp, area in component_and_mask_info
@@ -66,7 +66,7 @@ def has_mask_components(component_and_mask_info: Iterable[tuple[PerComponent, Ar
 
 
 def has_roi_components(component_and_mask_info: Iterable[tuple[PerComponent, AreaType]]) -> bool:
-    """Check if any measurement will return value per ROI component"""
+    """Check if any measurement will return value per ROI component."""
     return any((cmp == PerComponent.Yes and area == AreaType.ROI) for cmp, area in component_and_mask_info)
 
 
@@ -91,7 +91,7 @@ def _migrate_leaf_dict(dkt):
 )
 class Leaf(BaseModel):
     """
-    Class for describe calculation of basic measurement
+    Class for describe calculation of basic measurement.
     """
 
     name: str
@@ -127,7 +127,7 @@ class Leaf(BaseModel):
 
     def get_channel_num(self, measurement_dict: dict[str, "MeasurementMethodBase"]) -> set[Channel]:
         """
-        Get set with number of channels needed for calculate this measurement
+        Get set with number of channels needed for calculate this measurement.
 
         :param measurement_dict: dict with all measurement methods.
         :return: set of channels num
@@ -259,7 +259,7 @@ Node = ForwardRef("Node")
 )
 class Node(BaseModel):
     """
-    Class for describe operation between two measurements
+    Class for describe operation between two measurements.
     """
 
     left: Union[Node, Leaf]  # noqa: UP007
@@ -316,7 +316,7 @@ Node.model_rebuild()
     ]
 )
 class MeasurementEntry(BaseModel):
-    """Describe single measurement in measurement set"""
+    """Describe single measurement in measurement set."""
 
     name: str
     calculation_tree: Node | Leaf
@@ -332,7 +332,7 @@ class MeasurementMethodBase(AlgorithmDescribeBase, ABC):
     """
     This is base class For all measurement calculation classes
     based on text_info[0] the measurement name will be generated,
-    based_on text_info[1] the description is generated
+    based_on text_info[1] the description is generated.
     """
 
     __argument_class__ = BaseModel
@@ -350,17 +350,17 @@ class MeasurementMethodBase(AlgorithmDescribeBase, ABC):
 
     @classmethod
     def get_name(cls) -> str:
-        """Name of measurement"""
+        """Name of measurement."""
         return str(cls.get_starting_leaf().name)
 
     @classmethod
     def get_description(cls) -> str:
-        """Measurement long description"""
+        """Measurement long description."""
         return "" if isinstance(cls.text_info, str) else cls.text_info[1]
 
     @classmethod
     def is_component(cls) -> bool:
-        """Return information if Need information about components"""
+        """Return information if Need information about components."""
         return False
 
     @staticmethod
@@ -376,7 +376,7 @@ class MeasurementMethodBase(AlgorithmDescribeBase, ABC):
         **kwargs,
     ):
         """
-        Main function for calculating measurement
+        Main function for calculating measurement.
 
         :param channel: main channel selected for measurement
         :param roi: array representing roi
@@ -392,7 +392,7 @@ class MeasurementMethodBase(AlgorithmDescribeBase, ABC):
 
     @classmethod
     def get_starting_leaf(cls) -> Leaf:
-        """This leaf is put on a default list"""
+        """This leaf is put on a default list."""
         return Leaf(name=cls._display_name())
 
     @classmethod
@@ -401,7 +401,7 @@ class MeasurementMethodBase(AlgorithmDescribeBase, ABC):
 
     @classmethod
     def get_units(cls, ndim) -> symbols:
-        """Return units for measurement. They are shown to user"""
+        """Return units for measurement. They are shown to user."""
         raise NotImplementedError
 
     @classmethod

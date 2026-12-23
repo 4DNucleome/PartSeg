@@ -60,7 +60,7 @@ else:
 
 class _NapariImage(NapariImage):
     def _update_thumbnail(self, *_, **__):
-        """Disable thumbnail update"""
+        """Disable thumbnail update."""
 
 
 def get_highlight_colormap():
@@ -373,11 +373,11 @@ class ImageView(QWidget):
         self.text_info_change.emit(text)
 
     def mask_opacity(self) -> float:
-        """Get mask opacity"""
+        """Get mask opacity."""
         return self.settings.get_from_profile("mask_presentation_opacity", 1)
 
     def mask_color(self) -> ColorInfo:
-        """Get mask marking color"""
+        """Get mask marking color."""
         color = Color(np.divide(self.settings.get_from_profile("mask_presentation_color", [255, 255, 255]), 255))
         return {0: (0, 0, 0, 0), 1: color.rgba, None: (0, 0, 0, 0)}
 
@@ -719,7 +719,7 @@ class ImageView(QWidget):
         layer.translate = translate
 
     def grid_view(self):
-        """Present multiple images in grid view"""
+        """Present multiple images in grid view."""
         n_row = np.ceil(np.sqrt(len(self.image_info))).astype(int)
         n_row = max(1, n_row)
         scene_size, _ = self.images_bounds()
@@ -939,7 +939,7 @@ class NapariQtViewer(QtViewer):
 
     def dragEnterEvent(self, event):  # pylint: disable=no-self-use
         """
-        Ignore napari reading mechanism
+        Ignore napari reading mechanism.
         """
         event.ignore()
 

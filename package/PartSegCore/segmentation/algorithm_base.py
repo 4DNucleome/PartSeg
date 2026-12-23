@@ -185,7 +185,7 @@ class ROIExtractionAlgorithm(AlgorithmDescribeBase, ABC):
         raise NotImplementedError
 
     def set_mask(self, mask):
-        """Set mask which will limit segmentation area"""
+        """Set mask which will limit segmentation area."""
         self.mask = mask
 
     def calculation_run_wrap(self, report_fun: Callable[[str, int], None]) -> ROIExtractionResult:
@@ -253,7 +253,7 @@ class ROIExtractionAlgorithm(AlgorithmDescribeBase, ABC):
 
     @staticmethod
     def get_steps_num():
-        """Return number of algorithm steps if your algorithm report progress, else should return 0"""
+        """Return number of algorithm steps if your algorithm report progress, else should return 0."""
         return 0
 
     @classmethod

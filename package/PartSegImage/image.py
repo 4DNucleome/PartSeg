@@ -35,7 +35,7 @@ class ChannelInfo:
 
 @dataclass(**CH_PAR)
 class ChannelInfoFull:
-    """Full channel information used in :py:class:`.Image`"""
+    """Full channel information used in :py:class:`.Image`."""
 
     name: str
     color_map: str | np.ndarray
@@ -60,7 +60,7 @@ class ChannelInfoFull:
 
 def minimal_dtype(val: int):
     """
-    Calculate minimal type to handle value in array
+    Calculate minimal type to handle value in array.
 
     :param val:
     :return: minimal dtype to handle given value
@@ -78,7 +78,7 @@ def reduce_array(
     dtype=None,
 ) -> np.ndarray:
     """
-    Relabel components from 1 to components_num with keeping order
+    Relabel components from 1 to components_num with keeping order.
 
     :param array: array to relabel, deed to be integer type
     :param components: components to be keep, if None then all will be keep
@@ -193,7 +193,7 @@ def merge_into_channel_info(fun):
 
 class Image:
     """
-    Base class for Images used in PartSeg
+    Base class for Images used in PartSeg.
 
     :param data: 5-dim array with order: time, z, y, x, channel
     :param spacing: spacing for z, y, x
@@ -432,7 +432,7 @@ class Image:
 
     @property
     def channel_pos(self) -> int:  # pragma: no cover
-        """Channel axis. Need to have 'C' in :py:attr:`axis_order`"""
+        """Channel axis. Need to have 'C' in :py:attr:`axis_order`."""
         warnings.warn(
             "channel_pos is deprecated and code its using may not work properly", category=FutureWarning, stacklevel=2
         )
@@ -448,12 +448,12 @@ class Image:
 
     @property
     def time_pos(self):
-        """Time axis. Need to have 'T' in :py:attr:`axis_order`"""
+        """Time axis. Need to have 'T' in :py:attr:`axis_order`."""
         return self.array_axis_order.index("T")
 
     @property
     def stack_pos(self) -> int:
-        """Stack axis. Need to have 'Z' in :py:attr:`axis_order`"""
+        """Stack axis. Need to have 'Z' in :py:attr:`axis_order`."""
         return self.array_axis_order.index("Z")
 
     @property
@@ -477,7 +477,7 @@ class Image:
     @classmethod
     def reorder_axes(cls, array: np.ndarray, axes: str) -> np.ndarray:
         """
-        Reorder axes to internal storage format
+        Reorder axes to internal storage format.
 
         :param np.ndarray array: array to have changed order of axes
         :param str axes: axes order
@@ -508,7 +508,7 @@ class Image:
         ranges=None,
         channel_names=None,
     ) -> Image:
-        """Create copy of image with substitution of not None elements"""
+        """Create copy of image with substitution of not None elements."""
         data = self._channel_arrays if data is None else data
         image_spacing = self._image_spacing if image_spacing is None else image_spacing
         time_increment = self._time_increment if time_increment is None else time_increment
@@ -573,7 +573,7 @@ class Image:
 
     def fit_array_to_image(self, array: np.ndarray) -> np.ndarray:
         """
-        Change shape of array with inserting single dimensional entries
+        Change shape of array with inserting single dimensional entries.
 
         :param np.ndarray array: array to be fitted
 
@@ -588,7 +588,7 @@ class Image:
         """
         Call :py:meth:`fit_array_to_image` and
         then relabel and change type to minimal
-        which fit all information
+        which fit all information.
         """
         array = self.fit_array_to_image(array)
         if np.max(array) == 1:
@@ -641,7 +641,7 @@ class Image:
 
     @property
     def layers(self) -> int:
-        """z-dim of image"""
+        """z-dim of image."""
         return self._channel_arrays[0].shape[self.stack_pos]
 
     @property
@@ -651,12 +651,12 @@ class Image:
 
     @property
     def plane_shape(self) -> tuple[int, int]:
-        """y,x size of image"""
+        """y,x size of image."""
         return self._channel_arrays[0].shape[self.y_pos], self._channel_arrays[0].shape[self.x_pos]
 
     @property
     def shape(self):
-        """Whole image shape. order of axes my change. Current order is in :py:attr:`return_order`"""
+        """Whole image shape. order of axes my change. Current order is in :py:attr:`return_order`."""
         return self._channel_arrays[0].shape
 
     def swap_time_and_stack(self):
@@ -685,7 +685,7 @@ class Image:
 
     def get_data_by_axis(self, **kwargs) -> np.ndarray:
         """
-        Get part of data extracted by sub axis. Axis is selected by single letter from :py:attr:`axis_order`
+        Get part of data extracted by sub axis. Axis is selected by single letter from :py:attr:`axis_order`.
 
         :param kwargs: axis list with
         :return:
@@ -719,7 +719,7 @@ class Image:
 
     def clip_array(self, array: np.ndarray, **kwargs: int | slice) -> np.ndarray:
         """
-        Clip array by axis. Axis is selected by single letter from :py:attr:`axis_order`
+        Clip array by axis. Axis is selected by single letter from :py:attr:`axis_order`.
 
         :param array: array to clip
         :param kwargs: mapping from axis to position or slice on this axis
@@ -735,7 +735,7 @@ class Image:
 
     def get_channel(self, num: int | str | Channel) -> np.ndarray:
         """
-        Alias for :py:func:`get_sub_data` with argument ``c=num``
+        Alias for :py:func:`get_sub_data` with argument ``c=num``.
 
         :param int | str | Channel num: channel num or name to be extracted
         :return: given channel array
@@ -753,7 +753,7 @@ class Image:
 
     def get_layer(self, time: int, stack: int) -> np.ndarray:
         """
-        Return single layer contains data for all channel
+        Return single layer contains data for all channel.
 
         :param time: time coordinate. For images with not time use 0.
         :param stack: "z coordinate. For time data use 0.
@@ -769,7 +769,7 @@ class Image:
         """
         Check if image z and time dimension are equal to 1.
         Equivalent to:
-        `image.layers == 1 and image.times == 1`
+        `image.layers == 1 and image.times == 1`.
         """
         return self.layers == 1 and self.times == 1
 
@@ -832,7 +832,7 @@ class Image:
     @staticmethod
     def calc_index_to_frame(array_axis: str, important_axis: str) -> list[int]:
         """
-        Calculate in which axis frame should be added
+        Calculate in which axis frame should be added.
 
         :param str array_axis: list of image axis
         :param str important_axis: list of framed axis
@@ -899,7 +899,8 @@ class Image:
         zero_out_cut_area: bool = True,
     ) -> Image:
         """
-        Create new image base on mask or list of slices
+        Create new image base on mask or list of slices.
+
         :param bool replace_mask: if cut area is represented by mask array,
         then in result image the mask is set base on cut_area if cur_area is np.ndarray
         :param typing.Union[np.ndarray, typing.Iterable[slice]] cut_area: area to cut. Defined with slices or mask
@@ -928,7 +929,7 @@ class Image:
         )
 
     def get_imagej_colors(self) -> list[np.ndarray[tuple[typing.Literal[3], typing.Literal[256]], np.dtype[np.uint8]]]:
-        """Get colors in format used by imagej
+        """Get colors in format used by imagej.
 
         :return: list of 3x256 arrays with RGB values
         :rtype: list of numpy.ndarray
@@ -957,7 +958,7 @@ class Image:
         return res
 
     def get_ome_colors(self) -> list[int]:
-        """The ome stores colors as single integer encoding RGB value
+        """The ome stores colors as single integer encoding RGB value.
 
         :returns: list of integers representing colors
         """

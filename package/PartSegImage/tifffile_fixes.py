@@ -8,7 +8,7 @@ if tifffile.tifffile.TiffPage.__module__ != "PartSegImage.tifffile_fixes":
         """
         Modified for progress info. call original implementation and send info that page is read by
         call parameter less function `report_func` of parent.
-        sample of usage in :py:meth:`ImageRead.read`
+        sample of usage in :py:meth:`ImageRead.read`.
         """
         # Because of TiffFrame usage
         res = original_asarray(self, *args, **kwargs)

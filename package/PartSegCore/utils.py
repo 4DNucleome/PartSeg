@@ -103,7 +103,8 @@ class CallbackMethod(CallbackBase):
 
 def _inspect_signature(slot: typing.Callable) -> int | None:
     """
-    Count maximal number of positional argument
+    Count maximal number of positional argument.
+
     :param slot: callable to be checked
     :return: number of parameters which could be passed to callable, None if unbound
     """
@@ -234,7 +235,7 @@ class EventedDict(typing.MutableMapping):
 
 def recursive_update_dict(main_dict: typing.MutableMapping, other_dict: typing.MutableMapping):
     """
-    Recursive update main_dict with elements of other_dict
+    Recursive update main_dict with elements of other_dict.
 
     :param main_dict: dict to be updated recursively
     :param other_dict: source dict
@@ -301,7 +302,7 @@ class ProfileDict:
 
     def update(self, ob: ProfileDict | dict | None = None, **kwargs):
         """
-        Update dict recursively. Use :py:func:`~.recursive_update_dict`
+        Update dict recursively. Use :py:func:`~.recursive_update_dict`.
 
         :param ob: data source
         :param kwargs: data source, as keywords
@@ -323,7 +324,7 @@ class ProfileDict:
         self, key_path: typing.Sequence[str] | str, callback: typing.Callable[[], typing.Any], maxargs=None
     ) -> typing.Callable:
         """
-        Connect function to receive information when object on path was changed using :py:meth:`.set`
+        Connect function to receive information when object on path was changed using :py:meth:`.set`.
 
         :param key_path: path for which signal should be emitted
         :param callback: parameterless function which should be called
@@ -338,7 +339,7 @@ class ProfileDict:
 
     def set(self, key_path: typing.Sequence[str] | str, value):
         """
-        Set value from dict
+        Set value from dict.
 
         :param key_path: Path to element. If is string then will be split on '.' (`key_path.split('.')`)
         :param value: Value to set.
@@ -405,7 +406,7 @@ class ProfileDict:
 
     def verify_data(self) -> bool:
         """
-        Call :py:func:`~.check_loaded_dict` on inner structures
+        Call :py:func:`~.check_loaded_dict` on inner structures.
         """
         return check_loaded_dict(self.my_dict)
 
@@ -414,7 +415,7 @@ class ProfileDict:
         self.pop_errors()
 
     def pop_errors(self) -> list[tuple[str, dict]]:
-        """Remove problematic entries from dict"""
+        """Remove problematic entries from dict."""
         error_list = []
         for group, up_dkt in list(self.my_dict.items()):
             if not isinstance(up_dkt, (dict, EventedDict)):

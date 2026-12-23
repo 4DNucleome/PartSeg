@@ -25,7 +25,7 @@ from PartSegCore_compiled_backend.sprawl_utils.find_split import (
 
 
 class BaseWatershed(AlgorithmDescribeBase, ABC):
-    """base class for all sprawl interface"""
+    """base class for all sprawl interface."""
 
     __argument_class__ = BaseModel
 
@@ -44,7 +44,7 @@ class BaseWatershed(AlgorithmDescribeBase, ABC):
         upper_bound,
     ):
         """
-        This method calculate sprawl
+        This method calculate sprawl.
 
         :param sprawl_area: Mask area to which sprawl should be limited
         :param core_objects: Starting objects for sprawl
@@ -89,7 +89,7 @@ class PathWatershed(BaseWatershed):
 
 
 class DistanceWatershed(BaseWatershed):
-    """Calculate Euclidean sprawl (watershed) with respect to image spacing"""
+    """Calculate Euclidean sprawl (watershed) with respect to image spacing."""
 
     @classmethod
     def get_name(cls):

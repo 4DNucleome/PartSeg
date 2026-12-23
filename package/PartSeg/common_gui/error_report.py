@@ -70,7 +70,7 @@ def _print_traceback(exception, file_):
 
 class ErrorDialog(QDialog):
     """
-    Dialog to present user the exception information. User can send error report (possible to add custom information)
+    Dialog to present user the exception information. User can send error report (possible to add custom information).
     """
 
     def __init__(self, exception: Exception, description: str, additional_notes: str = "", additional_info=None):
@@ -241,7 +241,7 @@ class ErrorDialog(QDialog):
 
 class ExceptionListItem(QListWidgetItem):
     """
-    Element storing exception and showing basic information about it
+    Element storing exception and showing basic information about it.
 
     :param exception: exception or union of exception and traceback
     """
@@ -267,7 +267,7 @@ class ExceptionListItem(QListWidgetItem):
 
 class ExceptionList(QListWidget):
     """
-    List to store exceptions
+    List to store exceptions.
     """
 
     def __init__(self, parent=None):
@@ -351,7 +351,7 @@ class DataImportErrorDialog(QDialog):
 
 class QMessageFromException(QMessageBox):
     """
-    Specialized QMessageBox to provide information with attached exception
+    Specialized QMessageBox to provide information with attached exception.
 
     """
 

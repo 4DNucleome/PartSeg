@@ -48,7 +48,8 @@ def get_rotation_parameters(isometric_matrix):  # pragma: no cover
     """
     If 3x3 isometric matrix is not rotation matrix
     function transform it into rotation matrix
-    then calculate rotation axis and angel
+    then calculate rotation axis and angel.
+
     :param isometric_matrix: 3x3 np.ndarray with determinant equal 1 or -1
     :return: rotation_matrix, rotation axis, rotation angel
     """
@@ -67,7 +68,7 @@ def get_rotation_parameters(isometric_matrix):  # pragma: no cover
 def density_mass_center(image, voxel_size=(1.0, 1.0, 1.0)):
     """
     Args:
-        image: 3d numpy array
+        image: 3d numpy array.
 
     Returns:
         x, y, z: three floats tuple with mass center coords

@@ -7,6 +7,8 @@ from PartSeg.common_gui.napari_image_view import ImageInfo, ImageView, LabelEnum
 
 class StackImageView(ImageView):
     """
+    Image view for ROI Mask.
+
     :cvar settings: StackSettings
     """
 

@@ -35,7 +35,7 @@ qss_list = []
 
 class RegisterEnum(Enum):
     """
-    Given types of operation are supported as plugins
+    Given types of operation are supported as plugins.
     """
 
     flow = 0  #: algorithm for calculation flow from core object to borders. For spiting touching objects, deprecated
