@@ -196,7 +196,7 @@ class ColormapEdit(QWidget):
         return self._colormap()
 
     def _colormap(self) -> Colormap:
-        """colormap getter"""
+        """Colormap getter."""
         if len(self.color_list) == 0:
             return Colormap("black")
 
@@ -214,7 +214,7 @@ class ColormapEdit(QWidget):
 
     @colormap.setter
     def colormap(self, val: Colormap):
-        """colormap setter"""
+        """Colormap setter."""
         self.position_list = val.controls.tolist()
         self.color_list = [Color.from_tuple(x) for x in val.colors.tolist()]
         self.refresh()
@@ -290,7 +290,7 @@ class ColormapCreator(QWidget):
         return self.show_colormap.colormap
 
     def set_colormap(self, colormap: Colormap):
-        """set current colormap"""
+        """Set current colormap."""
         self.show_colormap.colormap = colormap
         self.show_colormap.refresh()
 

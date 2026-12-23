@@ -67,7 +67,7 @@ class SaveExcel(SaveBase):
         range_changed=None,
         step_changed=None,
     ):
-        """empty function to satisfy interface"""
+        """Empty function to satisfy interface."""
 
     @classmethod
     def get_name(cls) -> str:

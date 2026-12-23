@@ -110,7 +110,7 @@ class BaseImageReader:
         default_spacing: tuple[float, float, float] | None = None,
     ) -> Image:
         """
-        read image file with optional mask file
+        Read image file with optional mask file
 
         :param image_path: path or opened file contains image
         :param mask_path:
@@ -210,7 +210,7 @@ class BaseImageReaderBuffer(BaseImageReader):
         default_spacing: tuple[float, float, float] | None = None,
     ) -> Image:
         """
-        read image file with optional mask file
+        Read image file with optional mask file
 
         :param image_path: path or opened file contains image
         :param mask_path:
@@ -491,7 +491,7 @@ class TiffImageReader(BaseImageReaderBuffer):
     @staticmethod
     def verify_mask(mask_file, image_file):
         """
-        verify if mask fit to image. Raise ValueError exception on error
+        Verify if mask fit to image. Raise ValueError exception on error
         :return:
         """
         if mask_file is None:  # pragma: no cover

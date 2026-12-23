@@ -105,7 +105,6 @@ def get_data_loader(
     :param str file_path: path to file
     :return: Loader and indicator if file extension match to loader
     """
-
     ext = path.splitext(file_path)[1].lower()
     if root_type == RootType.Mask_project:
         return LoadMaskSegmentation, ext in LoadMaskSegmentation.get_extensions()
@@ -295,7 +294,7 @@ class CalculationProcess:
 
     def step_mask_use(self, operation: MaskUse, children: list[CalculationTree]):
         """
-        use already defined mask and iterate over ``children`` nodes
+        Use already defined mask and iterate over ``children`` nodes
 
         :param MaskUse operation:
         :param List[CalculationTree] children: list of nodes to iterate over after perform segmentation
@@ -649,7 +648,7 @@ class FileData:
         self.add_data_part(calculation)
 
     def finished(self):
-        """check if any data wait on write to disc"""
+        """Check if any data wait on write to disc."""
         return not self.writing and self.wrote_queue.empty()
 
     def good_sheet_name(self, name: str) -> tuple[bool, str]:
@@ -940,11 +939,11 @@ class DataWriter:
         file_writer.wrote_errors(file_path, error)
 
     def writing_finished(self) -> bool:
-        """check if all data are written to disc"""
+        """Check if all data are written to disc."""
         return all(x.finished() for x in self.file_dict.values())
 
     def finish(self):
-        """close all files"""
+        """Close all files."""
         for file_data in self.file_dict.values():
             file_data.finish()
 

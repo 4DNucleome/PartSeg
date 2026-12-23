@@ -140,10 +140,7 @@ class StackSettings(BaseSettings):
         )
 
     def set_project_info(self, data: MaskProjectTuple | PointsInfo):
-        """signals = self.signalsBlocked()
-        if data.segmentation is not None:
-            self.blockSignals(True)"""
-
+        """Set state from loaded mask project or points."""
         if isinstance(data, PointsInfo):
             self.points = data.points
             return
@@ -213,7 +210,6 @@ class StackSettings(BaseSettings):
         :param bool save_chosen: if save currently selected components
         :return: new state
         """
-
         # TODO Refactor
         new_roi_info = new_roi_info.fit_to_image(state.image)
         if not save_chosen or state.roi_info.roi is None or len(state.selected_components) == 0:

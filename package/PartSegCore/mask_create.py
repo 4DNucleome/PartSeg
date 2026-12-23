@@ -251,7 +251,7 @@ def fill_holes_in_mask(mask: np.ndarray, volume: int) -> np.ndarray:
 
 def fill_2d_holes_in_mask(mask: np.ndarray, volume: int) -> np.ndarray:
     """
-    fill holes in each 2d layer separately
+    Fill holes in each 2d layer separately
 
     :param mask: mask to fill holes
     :param volume: minimum volume

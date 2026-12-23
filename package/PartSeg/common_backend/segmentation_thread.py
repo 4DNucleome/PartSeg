@@ -45,7 +45,7 @@ class SegmentationThread(QThread):
         self.progress_signal.emit(text, num)
 
     def run(self):
-        """the calculation are done here"""
+        """The calculation are done here."""
         if self.algorithm.image is None:
             # assertion for running algorithm without image
             logging.error(
@@ -96,7 +96,7 @@ class SegmentationThread(QThread):
 
     def clean(self):
         """
-        clean cache if thread is running. Call :py:meth:`SegmentationAlgorithm.clean` otherwise. :
+        Clean cache if thread is running. Call :py:meth:`SegmentationAlgorithm.clean` otherwise. :
         """
         self.mutex.lock()
         if self.isRunning():
@@ -107,7 +107,7 @@ class SegmentationThread(QThread):
 
     def set_parameters(self, *args, **kwargs):
         """
-        check if calculation is running.
+        Check if calculation is running.
         If yes then cache parameters until it finish, otherwise call :py:meth:`.SegmentationAlgorithm.set_parameters`
         """
         self.mutex.lock()
@@ -120,7 +120,7 @@ class SegmentationThread(QThread):
 
     def set_image(self, image):
         """
-        check if calculation is running.
+        Check if calculation is running.
         If yes then cache parameters until it finish, otherwise call :py:meth:`.SegmentationAlgorithm.set_image`
         :param image: image to be set
         """
@@ -133,7 +133,7 @@ class SegmentationThread(QThread):
 
     def set_mask(self, mask):
         """
-        check if calculation is running.
+        Check if calculation is running.
         If yes then cache parameters until it finish, otherwise call :py:meth:`.SegmentationAlgorithm.set_mask`
         :param mask: mask to be set
         """

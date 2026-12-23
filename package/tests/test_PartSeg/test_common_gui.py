@@ -1113,7 +1113,7 @@ class TestFormWidget:
                 super().__init__(**kwargs)
 
             def __setitem__(self, key, value):
-                """to satisfy the Container"""
+                """To satisfy the Container."""
 
         register_type(DummyClass, widget_type=DummyWidget)
 

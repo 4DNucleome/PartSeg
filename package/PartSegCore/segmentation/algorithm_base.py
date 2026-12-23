@@ -33,7 +33,7 @@ def calculate_operation_radius(radius, spacing, gauss_type):
 
 def dict_repr(dkt: MutableMapping) -> str:
     """
-    calculate dict representation which use :py:func:`numpy_repr` for numpy representation.
+    Calculate dict representation which use :py:func:`numpy_repr` for numpy representation.
 
     :param dict dkt: dict to be represented
     :return: string representation

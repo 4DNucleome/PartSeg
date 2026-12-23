@@ -117,7 +117,7 @@ class ImageSettings(QObject):
 
     @property
     def segmentation(self) -> np.ndarray:  # pragma: no cover
-        """current roi"""
+        """Current roi."""
         warnings.warn("segmentation parameter is renamed to roi", DeprecationWarning, stacklevel=2)
         return self.roi
 
@@ -132,7 +132,7 @@ class ImageSettings(QObject):
 
     @property
     def roi(self) -> np.ndarray:
-        """current roi"""
+        """Current roi."""
         return self._roi_info.roi
 
     @roi.setter
@@ -155,7 +155,7 @@ class ImageSettings(QObject):
         self.roi_changed.emit(self._roi_info)
 
     def post_roi_set(self) -> None:
-        """called after roi is set, for subclasses to override"""
+        """Called after roi is set, for subclasses to override."""
 
     @property
     def sizes(self):
@@ -403,7 +403,8 @@ class ViewSettings(ImageSettings):
         :py:meth:`~.ProfileDict.set` of inner variable.
 
         :param key_path: dot separated path
-        :param value: value to store. The value need to be json serializable."""
+        :param value: value to store. The value need to be json serializable.
+        """
         self.view_settings_dict.set(f"{self.current_profile_dict}.{key_path}", value)
         self.profile_data_changed.emit(key_path, value)
 
@@ -582,7 +583,7 @@ class BaseSettings(ViewSettings):
 
     def get_path_history(self) -> list[str]:
         """
-        return list containing last 10 elements added with :py:meth:`.add_path_history` and
+        Return list containing last 10 elements added with :py:meth:`.add_path_history` and
         last opened in each category form :py:attr:`save_location_keys`
         """
         res = self.get(DIR_HISTORY, [])[:]
@@ -632,7 +633,7 @@ class BaseSettings(ViewSettings):
 
     def set(self, key_path: str, value):
         """
-        function for saving general state (not visualization). This is accessor to
+        Function for saving general state (not visualization). This is accessor to
         :py:meth:`~.ProfileDict.set` of inner variable.
 
         :param key_path: dot separated path
@@ -659,7 +660,7 @@ class BaseSettings(ViewSettings):
 
     def set_algorithm(self, key_path: str, value):
         """
-        function for saving last algorithm used information. This is accessor to
+        Function for saving last algorithm used information. This is accessor to
         :py:meth:`~.ProfileDict.set` of inner variable.
 
         :param key_path: dot separated path

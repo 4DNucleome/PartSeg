@@ -189,7 +189,6 @@ class Leaf(BaseModel):
         :param measurement_dict: dict with additional information used for more detailed description
         :return: string with indentation
         """
-
         resp = self.name
         if self.area is not None:
             resp = f"{self.area} {resp}"
@@ -407,7 +406,7 @@ class MeasurementMethodBase(AlgorithmDescribeBase, ABC):
 
     @classmethod
     def need_channel(cls):
-        """if need image data"""
+        """If need image data."""
         return False
 
     @staticmethod

@@ -16,7 +16,7 @@ if tifffile.tifffile.TiffPage.__module__ != "PartSegImage.tifffile_fixes":
         return res
 
     def _dummy_report_func(self):
-        """dummy function for report_func"""
+        """Dummy function for report_func."""
 
     TiffFile.report_func = _dummy_report_func
     tifffile.tifffile.TiffPage.asarray = asarray

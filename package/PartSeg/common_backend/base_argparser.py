@@ -23,7 +23,7 @@ SENTRY_GE_2_61 = parse_version(package_version("sentry_sdk")) >= parse_version("
 
 def proper_suffix(val: str):
     """
-    check if val contains only alphanumeric characters
+    Check if val contains only alphanumeric characters
 
     :raise argparse.ArgumentTypeError: on validation error
     """
@@ -104,7 +104,7 @@ class CustomParser(argparse.ArgumentParser):
 
     def parse_args(self, args: Sequence[str] | None = None, namespace: argparse.Namespace | None = None):
         """
-        overload of :py:meth:`argparse.ArgumentParser.parse_args`. Set flags like described in class documentation.
+        Overload of :py:meth:`argparse.ArgumentParser.parse_args`. Set flags like described in class documentation.
         """
         args = super().parse_args(args, namespace)
         if args.always_report and not args.no_report:

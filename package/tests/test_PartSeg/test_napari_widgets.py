@@ -533,7 +533,7 @@ class MockDebouncer(QObject):
     triggered = Signal()
 
     def setTimeout(self, timeout):
-        """to satisfy QSignalDebouncer interface"""
+        """To satisfy QSignalDebouncer interface."""
 
     def throttle(self, *args):
         self.triggered.emit()

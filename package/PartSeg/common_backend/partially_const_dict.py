@@ -61,7 +61,7 @@ class PartiallyConstDict(QObject, MutableMapping, Generic[T], metaclass=QtMeta):
         self.item_removed.emit(item)
 
     def _refresh_order(self):
-        """workaround for load data problem"""
+        """Workaround for load data problem."""
         self._order_dict = {
             name: i for i, name in enumerate(itertools.chain(self.const_item_dict.keys(), self.editable_items.keys()))
         }

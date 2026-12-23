@@ -170,7 +170,6 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
         Otherwise return  labels for measurement. Base are keys of this storage.
         If has mask components, or has segmentation_components then add this labels
         """
-
         if not expand:
             return list(self.keys())
         mask_components, roi_components = self.get_component_info(all_components)
@@ -557,7 +556,6 @@ class MeasurementProfile(BaseModel):
         :param time: which data point should be measured
         :return: measurements
         """
-
         segmentation_mask_map = self.get_segmentation_mask_map(image, roi, time)
         result = MeasurementResult(segmentation_mask_map)
         range_changed(0, len(self.chosen_fields))

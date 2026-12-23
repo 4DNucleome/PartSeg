@@ -103,7 +103,7 @@ class CallbackMethod(CallbackBase):
 
 def _inspect_signature(slot: typing.Callable) -> int | None:
     """
-    count maximal number of positional argument
+    Count maximal number of positional argument
     :param slot: callable to be checked
     :return: number of parameters which could be passed to callable, None if unbound
     """
@@ -234,7 +234,7 @@ class EventedDict(typing.MutableMapping):
 
 def recursive_update_dict(main_dict: typing.MutableMapping, other_dict: typing.MutableMapping):
     """
-    recursive update main_dict with elements of other_dict
+    Recursive update main_dict with elements of other_dict
 
     :param main_dict: dict to be updated recursively
     :param other_dict: source dict
