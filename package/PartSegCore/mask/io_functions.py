@@ -3,7 +3,6 @@ import json
 import os
 import tarfile
 import typing
-import warnings
 from collections import defaultdict
 from contextlib import suppress
 from functools import partial
@@ -14,6 +13,7 @@ import numpy as np
 import tifffile
 from local_migrator import update_argument
 from pydantic import Field
+from typing_extensions import deprecated
 
 from PartSegCore.algorithm_describe_base import AlgorithmProperty, Register, ROIExtractionProfile
 from PartSegCore.io_utils import (
@@ -99,8 +99,8 @@ class MaskProjectTuple(ProjectInfoBase):
         return MaskProjectTuple(file_path=self.file_path, image=self.image.substitute(), mask=self.mask)
 
     @property
+    @deprecated("roi is deprecated")
     def roi(self):  # pragma: no cover
-        warnings.warn("roi is deprecated", DeprecationWarning, stacklevel=2)
         return self.roi_info.roi
 
 

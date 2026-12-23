@@ -11,6 +11,7 @@ from functools import wraps
 from itertools import cycle, zip_longest
 
 import numpy as np
+from typing_extensions import deprecated
 
 from PartSegImage.channel_class import Channel
 
@@ -431,11 +432,9 @@ class Image:
         return [x.name for x in self._channel_info]
 
     @property
+    @deprecated("channel_pos is deprecated and code its using may not work properly", category=FutureWarning)
     def channel_pos(self) -> int:  # pragma: no cover
         """Channel axis. Need to have 'C' in :py:attr:`axis_order`"""
-        warnings.warn(
-            "channel_pos is deprecated and code its using may not work properly", category=FutureWarning, stacklevel=2
-        )
         return self.axis_order.index("C")
 
     @property
@@ -751,6 +750,7 @@ class Image:
             return num in self.channel_names
         return 0 <= num < self.channels
 
+    @deprecated("Image.get_layer is deprecated. Use get_data_by_axis instead")
     def get_layer(self, time: int, stack: int) -> np.ndarray:
         """
         return single layer contains data for all channel
@@ -759,9 +759,6 @@ class Image:
         :param stack: "z coordinate. For time data use 0.
         :return:
         """
-        warnings.warn(
-            "Image.get_layer is deprecated. Use get_data_by_axis instead", category=DeprecationWarning, stacklevel=2
-        )
         return self.get_data_by_axis(T=time, Z=stack)
 
     @property

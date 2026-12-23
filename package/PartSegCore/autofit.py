@@ -1,7 +1,7 @@
-import warnings
 from math import acos, pi, sqrt
 
 import numpy as np
+from typing_extensions import deprecated
 
 
 def find_density_orientation(
@@ -45,6 +45,7 @@ def find_density_orientation(
     return vectors, w_n
 
 
+@deprecated("This function is deprecated", category=FutureWarning)
 def get_rotation_parameters(isometric_matrix):  # pragma: no cover
     """
     If 3x3 isometric matrix is not rotation matrix
@@ -53,7 +54,6 @@ def get_rotation_parameters(isometric_matrix):  # pragma: no cover
     :param isometric_matrix: 3x3 np.ndarray with determinant equal 1 or -1
     :return: rotation_matrix, rotation axis, rotation angel
     """
-    warnings.warn("This function is deprecated", FutureWarning, stacklevel=2)
     if np.linalg.det(isometric_matrix) < 0:
         isometric_matrix = np.dot(np.diag([-1, 1, 1]), isometric_matrix)
     angel = acos((np.sum(np.diag(isometric_matrix)) - 1) / 2) * 180 / pi
