@@ -30,14 +30,14 @@ class ObjectPreviewProtocol(typing.Protocol):
 
 
 class ObjectPreview(QTextEdit):
-    """Base class for viewer used by :py:class:`ExportDialog` to preview data"""
+    """Base class for viewer used by :py:class:`ExportDialog` to preview data."""
 
     def preview_object(self, ob):
         raise NotImplementedError
 
 
 class StringViewer(ObjectPreview):
-    """Simple __str__ serialization"""
+    """Simple __str__ serialization."""
 
     def preview_object(self, ob):
         self.setText(str(ob))

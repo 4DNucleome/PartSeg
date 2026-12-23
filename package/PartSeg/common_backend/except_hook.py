@@ -81,7 +81,7 @@ def show_error(error=None):
 @ensure_main_thread
 def show_warning(header=None, text=None, exception=None):
     """
-    Show warning :py:class:`PyQt5.QtWidgets.QMessageBox`
+    Show warning :py:class:`PyQt5.QtWidgets.QMessageBox`.
 
     This function is to ensure creation warning dialog in main thread.
     """

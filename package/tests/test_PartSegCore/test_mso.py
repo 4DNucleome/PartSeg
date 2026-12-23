@@ -104,7 +104,7 @@ class TestMu:
 
     def test_two_object_mu(self):
         """
-        TODO add this test
+        TODO add this test.
         """
 
     def test_reshape(self):

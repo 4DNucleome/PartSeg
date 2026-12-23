@@ -9,7 +9,7 @@ from local_migrator import register_class
 @register_class
 class RadiusType(Enum):
     """
-    If operation should be performed and if on each layer separately on globally
+    If operation should be performed and if on each layer separately on globally.
     """
 
     NO = 0  #: No operation
@@ -124,7 +124,7 @@ def apply_filter(filter_type, image, radius, layer=True) -> np.ndarray:
 
 def erode(image, radius, layer=True):
     """
-    Erosion of image
+    Erosion of image.
 
     :param image: image to apply erosion
     :param radius: erosion radius

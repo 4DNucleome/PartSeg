@@ -73,7 +73,7 @@ class FlowLayout(QLayout):
         self.itemList.append(layout)
 
     def addStretch(self):
-        """To satisfy the QLayout API"""
+        """To satisfy the QLayout API."""
 
     def count(self):
         return len(self.itemList)

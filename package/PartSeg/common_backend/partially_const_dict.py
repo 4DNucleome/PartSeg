@@ -69,7 +69,7 @@ class PartiallyConstDict(QObject, MutableMapping, Generic[T], metaclass=QtMeta):
 
     def get_position(self, key: str) -> int:
         """
-        Get item position as unique int. For sorting purpose
+        Get item position as unique int. For sorting purpose.
 
         :raise KeyError: if element not in dict
         """

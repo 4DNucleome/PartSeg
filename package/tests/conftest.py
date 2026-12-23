@@ -30,7 +30,7 @@ from PartSegImage import ChannelInfo, Image
 
 @pytest.fixture(scope="module")
 def data_test_dir():
-    """Return path to directory with test data that need to be downloaded"""
+    """Return path to directory with test data that need to be downloaded."""
     return Path(__file__).absolute().parent.parent.parent / "test_data"
 
 
@@ -41,7 +41,7 @@ def _mock_settings_path(tmp_path, monkeypatch):
 
 @pytest.fixture(scope="module")
 def bundle_test_dir():
-    """Return path to directory with test data bundled in napari"""
+    """Return path to directory with test data bundled in napari."""
     return Path(os.path.join(os.path.dirname(__file__), "test_data"))
 
 

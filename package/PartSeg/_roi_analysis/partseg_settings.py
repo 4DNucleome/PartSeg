@@ -20,7 +20,7 @@ from PartSegCore.utils import EventedDict, ProfileDict
 
 class PartSettings(BaseSettings):
     """
-    last_executed_algorithm - parameter for caring last used algorithm
+    last_executed_algorithm - parameter for caring last used algorithm.
     """
 
     compare_segmentation_change = Signal(ROIInfo)
@@ -54,7 +54,7 @@ class PartSettings(BaseSettings):
 
     def fix_history(self, algorithm_name, algorithm_values):
         """
-        Set new algorithm parameters to
+        Set new algorithm parameters to.
 
         :param str algorithm_name:
         :param dict algorithm_values:

@@ -357,7 +357,7 @@ class TestSegmentationMask:
 
     def test_load_old_seg(self, data_test_dir):
         """
-        For PartSeg 0.9.4 and older
+        For PartSeg 0.9.4 and older.
         """
         seg = LoadROI.load([os.path.join(data_test_dir, "test_nucleus.seg")])
         assert isinstance(seg.image, str)
@@ -687,7 +687,7 @@ def test_json_parameters_mask_2(stack_segmentation1, tmp_path):
 
 @pytest.mark.parametrize("file_path", (Path(__file__).parent.parent / "test_data" / "notebook").glob("*.json"))
 def test_load_notebook_json(file_path):
-    """Check if all notebook files can be loaded"""
+    """Check if all notebook files can be loaded."""
     load_metadata_base(file_path)
 
 

@@ -46,7 +46,7 @@ def test_plugin_bugfix():
 
 
 def _test_prepare(bundle_test_dir):  # pragma: no cover
-    """Prepare test data for test_error_reported. After call this the names of class should be manually broken"""
+    """Prepare test data for test_error_reported. After call this the names of class should be manually broken."""
     dkt = ProfileDict()
     dkt.set("a.b", GaussNoiseFilteringParams())
     dkt.set("a.c", BilateralNoiseFilteringParams())

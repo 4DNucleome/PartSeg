@@ -53,18 +53,18 @@ from PartSegCore.utils import BaseModel
 
 
 def color_from_qcolor(color: QColor) -> Color:
-    """Convert :py:class:`PyQt5.QtGui.QColor` to :py:class:`.Color`"""
+    """Convert :py:class:`PyQt5.QtGui.QColor` to :py:class:`.Color`."""
     return Color(red=color.red() / 255, green=color.green() / 255, blue=color.blue() / 255, alpha=color.alpha() / 255)
 
 
 def qcolor_from_color(color: Color) -> QColor:
-    """Convert :py:class:`.Color` to :py:class:`PyQt5.QtGui.QColor`"""
+    """Convert :py:class:`.Color` to :py:class:`PyQt5.QtGui.QColor`."""
     return QColor(int(color.red * 255), int(color.green * 255), int(color.blue * 255), int(color.alpha * 255))
 
 
 class ColormapEdit(QWidget):
     """
-    Preview of colormap. Double click used for add/remove colors. Single click on marker allows moving them
+    Preview of colormap. Double click used for add/remove colors. Single click on marker allows moving them.
     """
 
     double_clicked = Signal(float)  # On double click emit signal with current position factor.
@@ -96,7 +96,7 @@ class ColormapEdit(QWidget):
         painter.restore()
 
     def refresh(self):
-        """Recreate presented image and force repaint event"""
+        """Recreate presented image and force repaint event."""
         self.image = convert_colormap_to_image(self._colormap())
         self.repaint()
 
@@ -164,7 +164,7 @@ class ColormapEdit(QWidget):
 
     def add_color(self, position: float, color: Color):
         """
-        Add color to current colormap
+        Add color to current colormap.
 
         :param color: Color with position.
 
@@ -296,7 +296,7 @@ class ColormapCreator(QWidget):
 
 
 class PColormapCreatorMid(ColormapCreator):
-    """Class to add export and import buttons to ColormapCreator without full PColormapCreator"""
+    """Class to add export and import buttons to ColormapCreator without full PColormapCreator."""
 
     def __init__(self, settings: BaseSettings):
         super().__init__()
@@ -329,7 +329,7 @@ class PColormapCreatorMid(ColormapCreator):
 
 class PColormapCreator(PColormapCreatorMid):
     """
-    :py:class:`~.ColormapCreator` variant which save result in :py:class:`.ViewSettings`
+    :py:class:`~.ColormapCreator` variant which save result in :py:class:`.ViewSettings`.
     """
 
     def __init__(self, settings: BaseSettings):
@@ -346,7 +346,7 @@ class PColormapCreator(PColormapCreatorMid):
         self.settings.set_in_profile("custom_colors", colors)
 
     def hideEvent(self, a0: QHideEvent) -> None:
-        """Save custom colors on hide"""
+        """Save custom colors on hide."""
         self._save_custom_colors()
 
     def save(self):
@@ -439,7 +439,7 @@ class ChannelPreview(QWidget):
         self.remove_btn.setEnabled(not chk and self.removable)
 
     def set_blocked(self, block):
-        """Set if block possibility of remove or uncheck"""
+        """Set if block possibility of remove or uncheck."""
         self.checked.setDisabled(block)
         if self.removable and not block:
             self.remove_btn.setToolTip("Remove colormap")
@@ -449,12 +449,12 @@ class ChannelPreview(QWidget):
 
     @property
     def state_changed(self):
-        """Inner checkbox stateChanged signal"""
+        """Inner checkbox stateChanged signal."""
         return self.checked.stateChanged
 
     @property
     def is_checked(self):
-        """If colormap is selected"""
+        """If colormap is selected."""
         return self.checked.isChecked()
 
     def set_chosen(self, state: bool):
@@ -476,7 +476,7 @@ class ChannelPreview(QWidget):
 
 class ColormapList(QWidget):
     """
-    Show list of colormaps
+    Show list of colormaps.
     """
 
     edit_signal = Signal(Colormap)
@@ -518,7 +518,7 @@ class ColormapList(QWidget):
         self.refresh()
 
     def get_selected(self) -> set[str]:
-        """Already selected colormaps"""
+        """Already selected colormaps."""
         return self._selected
 
     def change_selection(self, name, selected):
@@ -529,7 +529,7 @@ class ColormapList(QWidget):
         self.visibility_colormap_change.emit(name, selected)
 
     def blocked(self) -> set[str]:
-        """Channels that cannot be turn of and remove"""
+        """Channels that cannot be turn of and remove."""
         return self._blocked
 
     def _get_columns(self):
@@ -580,7 +580,7 @@ class ColormapList(QWidget):
 
     def check_state(self, name: str) -> bool:
         """
-        Check state of widget representing given colormap
+        Check state of widget representing given colormap.
 
         :param name: name of colormap which representing widget should be checked
         """
@@ -588,7 +588,7 @@ class ColormapList(QWidget):
 
     def set_state(self, name: str, state: bool) -> None:
         """
-        Set if given colormap is selected
+        Set if given colormap is selected.
 
         :param name: name of colormap
         :param state: state to be set
@@ -611,7 +611,7 @@ class ColormapList(QWidget):
 
 class PColormapList(ColormapList):
     """
-    Show list of colormaps. Integrated with :py:class:`.ViewSettings`
+    Show list of colormaps. Integrated with :py:class:`.ViewSettings`.
 
     :param settings: used for store state
     :param control_names: list of names of :py:class:`PartSeg.common_gui.stack_image_view.ImageView`

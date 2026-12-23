@@ -145,7 +145,7 @@ def load_project_from_tar(tar_file, file_path):
 def load_project(
     file: str | Path | tarfile.TarFile | TextIOBase | BufferedIOBase | RawIOBase | IOBase,
 ) -> ProjectTuple:
-    """Load project from archive"""
+    """Load project from archive."""
     tar_file, file_path = open_tar_file(file)
     try:
         return load_project_from_tar(tar_file, file_path)
@@ -390,7 +390,7 @@ class LoadProfileFromJSON(LoadBase):
 
 def load_metadata(data: str | Path):
     """
-    Load metadata saved in json format for segmentation mask
+    Load metadata saved in json format for segmentation mask.
 
     :param data: path to json file, string with json, or opened file
     :return: restored structures

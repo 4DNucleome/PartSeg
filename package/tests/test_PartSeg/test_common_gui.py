@@ -1175,7 +1175,7 @@ class ModelQtAl(BaseModel):
     __hash__ = None
 
     def __eq__(self, other):  # pragma: no cover
-        """For testing purposes only"""
+        """For testing purposes only."""
         if isinstance(other, dict):
             try:
                 return self.field1 == other["field1"] and self.field2 == other["field2"]

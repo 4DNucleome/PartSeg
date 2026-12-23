@@ -1,5 +1,5 @@
 """
-Code from https://github.com/napari/napari-console
+Code from https://github.com/napari/napari-console.
 """
 
 # pylint: disable=no-value-for-parameter,unexpected-keyword-arg
@@ -22,7 +22,7 @@ if TYPE_CHECKING:  # pragma: no cover
 
 
 def _empty_push(_):
-    """Empty function for push"""
+    """Empty function for push."""
 
 
 def str_to_rgb(arg):
@@ -54,6 +54,7 @@ if sys.platform.startswith("win") and sys.version_info < (3, 14):  # pragma: no 
 
 class QtConsole(RichJupyterWidget):  # pylint: disable=abstract-method
     """Qt view for the console, an integrated iPython terminal in napari.
+
     Parameters
     ----------
     main_window : BaseMainWindow

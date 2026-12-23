@@ -40,7 +40,7 @@ class FileNamesEnum(Enum):
 
 
 class MeasurementsStorage:
-    """class for storage measurements result"""
+    """class for storage measurements result."""
 
     def __init__(self):
         self.header = []

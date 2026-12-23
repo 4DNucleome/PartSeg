@@ -17,7 +17,7 @@ if typing.TYPE_CHECKING:
 
 
 def _empty_fun(_a1, _a2):
-    """Empty function for calculation run callback"""
+    """Empty function for calculation run callback."""
 
 
 @dataclass(frozen=True)

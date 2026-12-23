@@ -56,7 +56,7 @@ def empty_fun(_a0=None, _a1=None):
 @dataclasses.dataclass(frozen=True)
 class MaskProjectTuple(ProjectInfoBase):
     """
-    Dataclass instance to describe segmentation state
+    Dataclass instance to describe segmentation state.
 
     :ivar str file_path: path to current processed file
     :ivar typing.Union[Image,str,None] ~.image: image which is proceeded in given segmentation.
@@ -353,7 +353,7 @@ class LoadROI(LoadBase):
 
 class LoadROIParameters(LoadBase):
     """
-    Load parameters of ROI segmentation. From segmentation file or from json
+    Load parameters of ROI segmentation. From segmentation file or from json.
     """
 
     @classmethod
@@ -447,7 +447,7 @@ class LoadROIImage(LoadBase):
 
 class LoadStackImage(LoadBase):
     """
-    Load image from standard microscopy images
+    Load image from standard microscopy images.
     """
 
     @classmethod
@@ -479,7 +479,7 @@ class LoadStackImage(LoadBase):
 
 class LoadStackImageWithMask(LoadBase):
     """
-    Load image, then mask from secondary file
+    Load image, then mask from secondary file.
     """
 
     @classmethod
@@ -521,7 +521,7 @@ class LoadStackImageWithMask(LoadBase):
 
 class SaveROI(SaveBase):
     """
-    Save current ROI as a project
+    Save current ROI as a project.
     """
 
     __argument_class__ = SaveROIOptions
@@ -680,7 +680,7 @@ class SaveComponentsImagej(SaveBase):
 
 class SaveParametersJSON(SaveBase):
     """
-    Save parameters of roi mask segmentation
+    Save parameters of roi mask segmentation.
     """
 
     @classmethod
@@ -748,7 +748,8 @@ class LoadROIFromTIFF(LoadBase):
 
 def load_metadata(data: str | Path | typing.TextIO):
     """
-    Load metadata saved in json format for segmentation mask
+    Load metadata saved in json format for segmentation mask.
+
     :param data: path to json file, string with json, or opened file
     :return: restored structures
     """

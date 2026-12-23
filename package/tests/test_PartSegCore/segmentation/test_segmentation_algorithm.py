@@ -19,7 +19,7 @@ from PartSegCore.segmentation.utils import close_small_holes
 
 
 def empty(*_):
-    """Empty function to pass as a callback"""
+    """Empty function to pass as a callback."""
 
 
 @pytest.fixture(autouse=True)

@@ -112,7 +112,7 @@ class BaseMainMenu(QWidget):
 
 class BaseMainWindow(QMainWindow):
     """
-    Base for main windows of subprograms
+    Base for main windows of subprograms.
 
     :ivar settings: store state of application. initial value is obtained from :py:attr:`.settings_class`
     :ivar files_num: maximal number of files accepted by drag and rop event
@@ -130,7 +130,7 @@ class BaseMainWindow(QMainWindow):
 
     @classmethod
     def get_setting_class(cls) -> type[BaseSettings]:
-        """Get constructor for :py:attr:`settings`"""
+        """Get constructor for :py:attr:`settings`."""
         return BaseSettings
 
     def __init__(
@@ -310,7 +310,7 @@ class BaseMainWindow(QMainWindow):
         """
         Support for load files by drag and drop.
         At beginning it check number of files and if it greater than :py:attr:`.files_num` it refuse loading. Otherwise
-        it call :py:meth:`.read_drop` method and this method should be overwritten in sub classes
+        it call :py:meth:`.read_drop` method and this method should be overwritten in sub classes.
         """
         if not all(x.isLocalFile() for x in event.mimeData().urls()):
             QMessageBox().warning(self, "Load error", "Not all files are locally. Cannot load data.", QMessageBox.Ok)

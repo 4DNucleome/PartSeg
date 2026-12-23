@@ -1,5 +1,5 @@
 """
-This module contains PartSeg function used for calculate in batch processing
+This module contains PartSeg function used for calculate in batch processing.
 
 Calculation hierarchy:
 
@@ -117,7 +117,7 @@ def do_calculation(file_info: tuple[int, str], calculation: BaseCalculation) -> 
     """
     Main function which will be used for run calculation.
     It create :py:class:`.CalculationProcess` and call it method
-    :py:meth:`.CalculationProcess.do_calculation`
+    :py:meth:`.CalculationProcess.do_calculation`.
 
     :param file_info: index and path to file which should be processed
     :param calculation: calculation description
@@ -177,7 +177,7 @@ class CalculationProcess:
 
     def do_calculation(self, calculation: FileCalculation) -> CalculationResultList:
         """
-        Main function for calculation process
+        Main function for calculation process.
 
         :param calculation: calculation to do.
         :return:
@@ -224,7 +224,7 @@ class CalculationProcess:
 
     def iterate_over(self, node: CalculationTree | list[CalculationTree]):
         """
-        Execute calculation on node children or list oof nodes
+        Execute calculation on node children or list oof nodes.
 
         :type node: CalculationTree
         :param node:
@@ -269,7 +269,7 @@ class CalculationProcess:
 
     def step_segmentation(self, operation: ROIExtractionProfile, children: list[CalculationTree]):
         """
-        Perform segmentation and iterate over ``children`` nodes
+        Perform segmentation and iterate over ``children`` nodes.
 
         :param ROIExtractionProfile operation: Specification of segmentation operation
         :param List[CalculationTree] children: list of nodes to iterate over after perform segmentation
@@ -294,7 +294,7 @@ class CalculationProcess:
 
     def step_mask_use(self, operation: MaskUse, children: list[CalculationTree]):
         """
-        Use already defined mask and iterate over ``children`` nodes
+        Use already defined mask and iterate over ``children`` nodes.
 
         :param MaskUse operation:
         :param List[CalculationTree] children: list of nodes to iterate over after perform segmentation
@@ -307,7 +307,7 @@ class CalculationProcess:
 
     def step_mask_operation(self, operation: MaskSum | MaskIntersection, children: list[CalculationTree]):
         """
-        Generate new mask by sum or intersection of existing and iterate over ``children`` nodes
+        Generate new mask by sum or intersection of existing and iterate over ``children`` nodes.
 
         :param operation: mask operation to perform
         :type operation: Union[MaskSum, MaskIntersection]
@@ -347,7 +347,7 @@ class CalculationProcess:
 
     def step_mask_create(self, operation: MaskCreate, children: list[CalculationTree]):
         """
-        Create mask from current segmentation state using definition
+        Create mask from current segmentation state using definition.
 
         :param MaskCreate operation: mask create description.
         :param List[CalculationTree] children: list of nodes to iterate over after perform segmentation
@@ -405,7 +405,7 @@ class CalculationProcess:
 
     def recursive_calculation(self, node: CalculationTree):
         """
-        Identify node type and then call proper ``step_*`` function
+        Identify node type and then call proper ``step_*`` function.
 
         :param CalculationTree node: Node to be proceed
         """
@@ -459,7 +459,7 @@ class CalculationManager:
 
     def is_valid_sheet_name(self, excel_path: str, sheet_name: str) -> bool:
         """
-        Check if sheet name can be used
+        Check if sheet name can be used.
 
         :param str excel_path: path which allow identify excel file
         :param str sheet_name: name of excel sheet
@@ -493,7 +493,7 @@ class CalculationManager:
     @property
     def has_work(self) -> bool:
         """
-        Is still some calculation or data writing in progress
+        Is still some calculation or data writing in progress.
         """
         return self.batch_manager.has_work or not self.writer.writing_finished()
 
@@ -511,7 +511,7 @@ class CalculationManager:
 
     def get_results(self) -> BatchResultDescription:
         """
-        Consume results from :py:class:`BatchWorker` and transfer it to :py:class:`DataWriter`
+        Consume results from :py:class:`BatchWorker` and transfer it to :py:class:`DataWriter`.
 
         :return: information about calculation status
         :rtype: BatchResultDescription
@@ -551,7 +551,7 @@ class FileType(Enum):
 
 class SheetData:
     """
-    Store single sheet information
+    Store single sheet information.
     """
 
     def __init__(self, name: str, columns: list[tuple[str, str]], raw=False):
@@ -583,7 +583,7 @@ class SheetData:
 
     def get_data_to_write(self) -> tuple[str, pd.DataFrame]:
         """
-        Get data for write
+        Get data for write.
 
         :return: sheet name and data to write
         :rtype: Tuple[str, pd.DataFrame]
@@ -654,6 +654,7 @@ class FileData:
     def good_sheet_name(self, name: str) -> tuple[bool, str]:
         """
         Check if sheet name can be used in current file.
+
         Return False if:
 
         * file is text file
@@ -736,7 +737,7 @@ class FileData:
 
     def wrote_data(self, uuid_id: uuid.UUID, data: ResponseData, ind: int | None = None):
         """
-        Add information to be stored in output file
+        Add information to be stored in output file.
 
         :param uuid.UUID uuid_id: calculation identifier
         :param ResponseData data: calculation result
@@ -762,7 +763,7 @@ class FileData:
 
     def dump_data(self):
         """
-        Fire writing data to disc
+        Fire writing data to disc.
         """
         data = []
         for main_sheet, component_sheets, _ in self.sheet_dict.values():
@@ -872,7 +873,7 @@ class FileData:
 
     def get_errors(self) -> list[ErrorInfo]:
         """
-        Get list of errors occurred in last write
+        Get list of errors occurred in last write.
         """
         res = []
         while not self.error_queue.empty():
@@ -888,7 +889,7 @@ class FileData:
 
 class DataWriter:
     """
-    Handle information
+    Handle information.
     """
 
     def __init__(self):
@@ -911,7 +912,7 @@ class DataWriter:
 
     def add_data_part(self, calculation: BaseCalculation):
         """
-        Add information about calculation
+        Add information about calculation.
         """
         if calculation.measurement_file_path in self.file_dict:
             self.file_dict[calculation.measurement_file_path].add_data_part(calculation)
@@ -924,7 +925,7 @@ class DataWriter:
 
     def add_result(self, data: ResponseData, calculation: BaseCalculation, ind: int | None = None) -> list[ErrorInfo]:
         """
-        Add calculation result to file writer
+        Add calculation result to file writer.
 
         :raises ValueError: when calculation.measurement_file_path is not added with :py:meth:`.add_data_part`
         """

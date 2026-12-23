@@ -1,5 +1,5 @@
 """
-This module contains widgets to create and manage labels scheme
+This module contains widgets to create and manage labels scheme.
 """
 
 import json
@@ -68,7 +68,7 @@ class _LabelShow(QWidget):
 
 
 class LabelShow(QWidget):
-    """Present single label color scheme"""
+    """Present single label color scheme."""
 
     remove_labels = Signal(str)
     edit_labels = Signal(list)

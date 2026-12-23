@@ -44,7 +44,7 @@ MISSING_FILES = "Some files do not exists"
 
 
 class ExportProjectDialog(QDialog):
-    """Export data for zenodo"""
+    """Export data for zenodo."""
 
     def __init__(
         self, excel_path: str, base_folder: str, settings: PartSettings, parent: QWidget | None = None
@@ -308,7 +308,7 @@ class ExportProjectDialog(QDialog):
 def _extract_information_from_excel_to_export(
     excel_path: str | Path, base_folder: str | Path
 ) -> list[tuple[str, bool]]:
-    """Extract information from Excel file to export"""
+    """Extract information from Excel file to export."""
     file_list = []
     file_set = set()
     base_folder = Path(base_folder)
@@ -330,7 +330,7 @@ def _extract_information_from_excel_to_export(
 
 def export_to_archive(excel_path: Path, base_folder: Path, target_path: Path):
     """
-    Export files to archive
+    Export files to archive.
 
     :param Path excel_path: path to Excel file
     :param Path base_folder: base folder from where paths are calculated
@@ -381,7 +381,7 @@ class ZenodoCreateError(ValueError):
 
 
 def sleep_with_rate(response: requests.Response):
-    """Sleep with rate limit"""
+    """Sleep with rate limit."""
     if "X-RateLimit-Remaining" not in response.headers:
         return
     remaining = int(response.headers["X-RateLimit-Remaining"])
@@ -406,7 +406,7 @@ def export_to_zenodo(
     zenodo_url: str = "https://zenodo.org/api/deposit/depositions",
 ):
     """
-    Export project to Zenodo
+    Export project to Zenodo.
 
     :param excel_path: path to Excel file with output from batch processing
     :param base_folder: base folder from where paths are calculated

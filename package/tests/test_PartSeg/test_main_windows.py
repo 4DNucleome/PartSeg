@@ -16,7 +16,7 @@ GITHUB_ACTIONS = "GITHUB_ACTIONS" in os.environ
 
 
 def empty(*_):
-    """To silent some functions"""
+    """To silent some functions."""
 
 
 class TestLauncherMainWindow:

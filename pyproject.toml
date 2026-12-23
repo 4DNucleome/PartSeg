@@ -323,7 +323,7 @@ ignore = ["A003", "SIM108", "ARG002", "ARG003", "ARG004", "PLR2004",
     "PLW1641", # Complain about lack of hash in mutable objects"
     "PLR0917", # migrate more functions to named only arguments
     "D1", # missing docstrings
-    "D200", "D205", "D400", "D401", # to be enabled after cleanup of existing docstrings
+    "D200", "D205", "D401", # to be enabled after cleanup of existing docstrings
 ]
 
 [tool.ruff.lint.pydocstyle]

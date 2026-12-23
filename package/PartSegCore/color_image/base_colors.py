@@ -13,7 +13,7 @@ RGB_Color = tuple[Num, Num, Num]
 
 class Color(BaseModel):
     """
-    store color information
+    store color information.
 
     :param red: red color value
     :param green: green color value
@@ -32,7 +32,7 @@ class Color(BaseModel):
     @classmethod
     def from_tuple(cls, tup: RGBA_Color | RGB_Color):
         """
-        Create color from tuple
+        Create color from tuple.
 
         :param tup: tuple of color values
         :return: color
@@ -41,7 +41,7 @@ class Color(BaseModel):
 
     def is_close(self, other: "Color", epsilon: float = 1e-6) -> bool:
         """
-        Check if color is close to other color
+        Check if color is close to other color.
 
         :param other: other color
         :param epsilon: epsilon value
