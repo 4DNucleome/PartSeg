@@ -214,7 +214,7 @@ def load_metadata_part(data: str | Path) -> tuple[typing.Any, list[tuple[str, di
     Load serialized data. Get valid entries.
 
     :param data: path to file or string to be decoded.
-    :return:
+    :return: valid part of data, list of problematic entries
     """
     # TODO extract to function
     data = load_metadata_base(data)

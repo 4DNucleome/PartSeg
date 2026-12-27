@@ -61,7 +61,7 @@ def gaussian(image: np.ndarray, radius: float, layer=True):
     :param np.ndarray image: image to apply gaussian filter
     :param float radius: radius for gaussian kernel
     :param bool layer: if operation should be run on each layer separately
-    :return:
+    :return: image after blur
     """
     return _generic_image_operation(image, radius, sitk.DiscreteGaussian, layer)
 
@@ -73,7 +73,7 @@ def bilateral(image: np.ndarray, radius: float, layer=True):
     :param np.ndarray image: image to apply gaussian filter
     :param float radius: radius for gaussian kernel
     :param bool layer: if operation should be run on each layer separately
-    :return:
+    :return: image after filtering
     """
     return _generic_image_operation(image, radius, sitk.Bilateral, layer)
 
@@ -85,7 +85,7 @@ def median(image: np.ndarray, radius: int | list[int], layer=True):
     :param np.ndarray image: image to apply median filter
     :param float radius: radius for median kernel
     :param bool layer: if operation should be run on each layer separately
-    :return:
+    :return: image after filtering
     """
     if not isinstance(radius, Iterable):
         radius = [radius] * min(image.ndim, 2 if layer else 3)
@@ -99,7 +99,7 @@ def dilate(image, radius, layer=True):
     :param image: image to apply dilation
     :param radius: dilation radius
     :param layer: if operation should be run on each layer separately
-    :return:
+    :return: image after dilation
     """
     return _generic_image_operation(image, radius, sitk.GrayscaleDilate, layer)
 
@@ -108,10 +108,10 @@ def apply_filter(filter_type, image, radius, layer=True) -> np.ndarray:
     """
     Apply operation selected by filter type to image.
 
-    :param NoiseFilterType filter_type:
-    :param np.ndarray image:
-    :param float radius:
-    :param bool layer:
+    :param NoiseFilterType filter_type: type of filter. For types other than Gauss and Median image is not changed
+    :param np.ndarray image: image to apply filter
+    :param float radius: radius of filter. For Median it is truncated to integer
+    :param bool layer: if operation should be run on each layer separately
     :return: image after operation
     :rtype: np.ndarray
     """
@@ -129,7 +129,7 @@ def erode(image, radius, layer=True):
     :param image: image to apply erosion
     :param radius: erosion radius
     :param layer: if operation should be run on each layer separately
-    :return:
+    :return: image after erosion
     """
     return _generic_image_operation(image, radius, sitk.GrayscaleErode, layer)
 

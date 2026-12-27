@@ -202,7 +202,8 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
 
         :param full_segmentation: no size filtering if not `self.segmentation`
 
-        :return:
+        :return: dict from layer name to its description.
+            Contains denoised image and segmentation without size filtering
         """
         if full_segmentation is None:
             full_segmentation = self.segmentation

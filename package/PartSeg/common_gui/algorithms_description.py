@@ -137,8 +137,7 @@ class QtAlgorithmProperty(AlgorithmProperty):
         """
         Get representing widget.
 
-        :return:
-        :rtype:
+        :return: widget used to edit value of this property
         """
         return self._widget
 

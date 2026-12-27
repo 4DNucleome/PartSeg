@@ -616,7 +616,7 @@ class CalculationPlan:
     def get_mask_names(self, node=None):
         """
         :type node: CalculationTree
-        :param node:
+        :param node: root of tree to search. If None then current node is used
         :return: set[str]
         """
         if node is None:
@@ -638,8 +638,8 @@ class CalculationPlan:
     def _get_reused_mask(node):
         """
         :type node: CalculationTree
-        :param node:
-        :return:
+        :param node: node which direct children are checked
+        :return: set of names of masks used by children operations
         """
         used_mask = set()
         for el in node.children:
@@ -723,8 +723,8 @@ class CalculationPlan:
     def _get_save_list(self, node):
         """
         :type node: CalculationTree
-        :param node:
-        :return:
+        :param node: root of tree to search
+        :return: list of save operations
         """
         if isinstance(node.operation, Save):
             return [node.operation]

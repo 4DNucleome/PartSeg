@@ -62,9 +62,8 @@ def minimal_dtype(val: int):
     """
     Calculate minimal type to handle value in array.
 
-    :param val:
+    :param val: maximum value which need to be stored in array
     :return: minimal dtype to handle given value
-    :rtype:
     """
     if val < 250:
         return np.uint8
@@ -401,7 +400,7 @@ class Image:
         are obtained from self.
 
         :param Image image: Image to be merged
-        :param str axis:
+        :param str axis: name of axis, single letter from :py:attr:`axis_order`
         :return: New image produced from merge
         :rtype: Image
         """
@@ -688,8 +687,7 @@ class Image:
         Get part of data extracted by sub axis. Axis is selected by single letter from :py:attr:`axis_order`.
 
         :param kwargs: axis list with
-        :return:
-        :rtype:
+        :return: selected part of image data
         """
         slices: list[int | slice] = [slice(None) for _ in range(len(self.array_axis_order))]
         axis_pos = self.get_array_axis_positions()
@@ -757,7 +755,7 @@ class Image:
 
         :param time: time coordinate. For images with not time use 0.
         :param stack: "z coordinate. For time data use 0.
-        :return:
+        :return: data for given time and stack coordinate
         """
         warnings.warn(
             "Image.get_layer is deprecated. Use get_data_by_axis instead", category=DeprecationWarning, stacklevel=2
@@ -905,7 +903,8 @@ class Image:
         then in result image the mask is set base on cut_area if cur_area is np.ndarray
         :param typing.Union[np.ndarray, typing.Iterable[slice]] cut_area: area to cut. Defined with slices or mask
         :param int frame: additional frame around cut_area
-        :param bool zero_out_cut_area:
+        :param bool zero_out_cut_area: if data outside of cut_area should be set to zero.
+            Used only if cut_area is np.ndarray
         :return: Image
         """
         if isinstance(cut_area, np.ndarray):

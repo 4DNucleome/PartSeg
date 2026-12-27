@@ -51,12 +51,13 @@ class BaseWatershed(AlgorithmDescribeBase, ABC):
         :param data: density information
         :param components_num: number of components in core_objects
         :param spacing: Image spacing. Needed for sprawls which use metrics
-        :param side_connection:
-        :param operator:
+        :param side_connection: if only voxels which share side should be treated as connected
+        :param operator: comparison operator used for threshold. It informs if objects are brighter
+            (:py:func:`operator.gt`) or darker (:py:func:`operator.lt`) than background
         :param arguments: dict with parameters reported by function :py:meth:`get_fields`
         :param lower_bound: data value lower bound
         :param upper_bound: data value upper bound
-        :return:
+        :return: array with labeled objects after sprawl
         """
         raise NotImplementedError
 
