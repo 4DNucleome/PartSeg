@@ -71,7 +71,6 @@ imagecodecs==2026.11.11
     #   czifile
 imageio==2.39.0
     # via
-    #   -r requirements/version_denylist.txt
     #   partseg (pyproject.toml)
     #   napari
     #   napari-svg
