@@ -82,7 +82,7 @@ class ComponentsInfo(NamedTuple):
 
 
 def empty_fun(_a0=None, _a1=None):
-    """This function is being used as dummy reporting function."""
+    """Do nothing. Used as dummy reporting function."""
 
 
 MeasurementValueType = float | list[float] | str
@@ -475,7 +475,7 @@ class MeasurementProfile(BaseModel):
         self, node: Node | Leaf, segmentation_mask_map: ComponentsInfo, help_dict: dict, kwargs: dict
     ) -> tuple[float | np.ndarray, symbols, AreaType]:
         """
-        Main function for calculation tree of measurements. It is executed recursively.
+        Calculate tree of measurements. It is executed recursively.
 
         :param node: measurement to calculate
         :param segmentation_mask_map: map from mask segmentation components to mask components. Needed for division

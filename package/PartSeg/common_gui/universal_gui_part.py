@@ -86,7 +86,7 @@ class EnumComboBox(QEnumComboBox):
         super().__init__(parent=parent, enum_class=enum)
 
     def get_value(self) -> EnumType:
-        """Current value as Enum member."""
+        """Return current value as Enum member."""
         return self.currentEnum()
 
     @property

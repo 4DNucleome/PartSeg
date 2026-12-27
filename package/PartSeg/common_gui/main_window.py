@@ -270,7 +270,7 @@ class BaseMainWindow(QMainWindow):
             event.acceptProposedAction()
 
     def read_drop(self, paths: list[str]):
-        """Function to process loading files by drag and drop."""
+        """Process loading files by drag and drop."""
         self._read_drop(paths, self._load_dict)
 
     def _read_drop(self, paths, load_dict):
@@ -386,4 +386,4 @@ class BaseMainWindow(QMainWindow):
         super().deleteLater()
 
     def _toggle_scale_bar(self):
-        """Hook for subclasses to toggle scale bar visibility."""
+        """Toggle scale bar visibility. Hook for subclasses."""

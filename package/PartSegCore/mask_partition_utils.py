@@ -46,7 +46,7 @@ class BorderRim(AlgorithmDescribeBase):
     @staticmethod
     def border_mask(mask: np.ndarray, distance: float, units: Units, voxel_size, **_) -> np.ndarray | None:
         """
-        This is function which implement calculation.
+        Implement calculation.
 
         :param mask: area for which rim should be calculated. 2d or 3d numpy array,
         :param distance: distance from border which will be marked.
@@ -114,7 +114,7 @@ class MaskDistanceSplit(AlgorithmDescribeBase):
     @staticmethod
     def split(mask: np.ndarray, num_of_parts: int, equal_volume: bool, voxel_size, **_):
         """
-        This is function which implement calculation.
+        Implement calculation.
 
         :param mask: area for which rim should be calculated. 2d or 3d numpy array
         :param num_of_parts: num of parts on which mask should be split

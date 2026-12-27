@@ -106,7 +106,7 @@ def calculate_mask(
     time_axis: int | None = 0,
 ) -> np.ndarray:
     """
-    Function for calculate mask base on MaskProperty.
+    Calculate mask base on MaskProperty.
     If dilate_radius is negative then holes closing is done before erode,
     otherwise it is done after dilate.
 

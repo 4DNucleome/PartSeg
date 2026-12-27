@@ -118,7 +118,7 @@ def calculate_mask_from_project(
     mask_description: MaskProperty, project: ProjectInfoBase, components: list[int] | None = None
 ) -> np.ndarray:
     """
-    Function for calculate mask base on MaskProperty.
+    Calculate mask base on MaskProperty.
     This function calls :py:func:`calculate_mask` with arguments from project.
 
     :param MaskProperty mask_description: information how calculate mask

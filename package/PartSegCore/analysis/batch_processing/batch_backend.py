@@ -115,7 +115,7 @@ def get_data_loader(
 
 def do_calculation(file_info: tuple[int, str], calculation: BaseCalculation) -> WrappedResult:
     """
-    Main function which will be used for run calculation.
+    Run calculation.
     It create :py:class:`.CalculationProcess` and call it method
     :py:meth:`.CalculationProcess.do_calculation`.
 
@@ -177,7 +177,7 @@ class CalculationProcess:
 
     def do_calculation(self, calculation: FileCalculation) -> CalculationResultList:
         """
-        Main function for calculation process.
+        Run calculation process.
 
         :param calculation: calculation to do.
         :return:
@@ -774,7 +774,7 @@ class FileData:
 
     def wrote_data_to_file(self):
         """
-        Main function to write data to hard drive.
+        Write data to hard drive.
         It is executed in separate thread.
         """
         while True:

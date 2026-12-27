@@ -6,7 +6,7 @@ if tifffile.tifffile.TiffPage.__module__ != "PartSegImage.tifffile_fixes":
 
     def asarray(self, *args, **kwargs):
         """
-        Modified for progress info. call original implementation and send info that page is read by
+        Read page with progress info. Call original implementation and send info that page is read by
         call parameter less function `report_func` of parent.
         sample of usage in :py:meth:`ImageRead.read`.
         """
@@ -16,7 +16,7 @@ if tifffile.tifffile.TiffPage.__module__ != "PartSegImage.tifffile_fixes":
         return res
 
     def _dummy_report_func(self):
-        """Dummy function for report_func."""
+        """Do nothing. Dummy function for report_func."""
 
     TiffFile.report_func = _dummy_report_func
     tifffile.tifffile.TiffPage.asarray = asarray

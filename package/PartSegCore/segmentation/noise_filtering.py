@@ -28,7 +28,7 @@ class NoiseFilteringBase(AlgorithmDescribeBase, ABC):
     @classmethod
     def noise_filter(cls, channel: np.ndarray, spacing: typing.Iterable[float], arguments: dict) -> np.ndarray:
         """
-        This function need be overloaded in implementation.
+        Apply noise filtering. Needs to be overloaded in implementation.
 
         :param channel: single channel ad 2d or 3d array
         :param spacing: image spacing

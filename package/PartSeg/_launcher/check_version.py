@@ -33,7 +33,7 @@ class CheckVersionThread(QThread):
         self.finished.connect(self.show_version_info)
 
     def run(self):
-        """This function perform check."""
+        """Check if a new PartSeg version is available."""
         # noinspection PyBroadException
         if not state_store.check_for_updates:
             return

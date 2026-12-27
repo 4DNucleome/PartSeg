@@ -45,7 +45,7 @@ class SegmentationThread(QThread):
         self.progress_signal.emit(text, num)
 
     def run(self):
-        """The calculation are done here."""
+        """Run the calculation."""
         if self.algorithm.image is None:
             # assertion for running algorithm without image
             logging.error(
@@ -71,7 +71,7 @@ class SegmentationThread(QThread):
 
     def finished_task(self):
         """
-        Called on calculation finished. Check if cache is not empty.
+        Handle calculation finish. Check if cache is not empty.
         In such case start calculation again with new parameters.
         """
         self.mutex.lock()
