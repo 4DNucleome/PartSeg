@@ -90,7 +90,7 @@ class BaseImageReader:
     @abstractmethod
     def read(self, image_path: str | Path, mask_path=None, ext=None) -> Image:
         """
-        Main function to read image. If ext is not set then it may be deduced from path to file.
+        Read image. If ext is not set then it may be deduced from path to file.
         If BytesIO is given and non default data file type is needed then ext need to be set.
 
         :param image_path: path to image or buffer
@@ -190,7 +190,7 @@ class BaseImageReaderBuffer(BaseImageReader):
     @abstractmethod
     def read(self, image_path: str | Path | BytesIO, mask_path=None, ext=None) -> Image:
         """
-        Main function to read image. If ext is not set then it may be deduced from path to file.
+        Read image. If ext is not set then it may be deduced from path to file.
         If BytesIO is given and non default data file type is needed then ext need to be set.
 
         :param image_path: path to image or buffer
@@ -514,7 +514,7 @@ class TiffImageReader(BaseImageReaderBuffer):
     @staticmethod
     def decode_int(val: int):
         """
-        This function split 32 bits int on 4 8-bits ints.
+        Split 32 bits int on 4 8-bits ints.
 
         :param val: value to decode
         :return: list of four numbers with values from [0, 255]

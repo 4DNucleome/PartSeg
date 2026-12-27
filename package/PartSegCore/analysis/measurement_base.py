@@ -376,7 +376,7 @@ class MeasurementMethodBase(AlgorithmDescribeBase, ABC):
         **kwargs,
     ):
         """
-        Main function for calculating measurement.
+        Calculate measurement.
 
         :param channel: main channel selected for measurement
         :param roi: array representing roi
@@ -392,7 +392,7 @@ class MeasurementMethodBase(AlgorithmDescribeBase, ABC):
 
     @classmethod
     def get_starting_leaf(cls) -> Leaf:
-        """This leaf is put on a default list."""
+        """Return leaf that is put on a default list."""
         return Leaf(name=cls._display_name())
 
     @classmethod

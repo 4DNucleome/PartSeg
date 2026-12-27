@@ -299,7 +299,7 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
 
     def calculation_run(self, report_fun: typing.Callable[[str, int], typing.Any]) -> ROIExtractionResult | None:
         """
-        Main calculation function.
+        Run calculation.
 
         :param report_fun: function used to trace progress
         """

@@ -65,7 +65,7 @@ class DevelopTab(QWidget):
         self.setLayout(layout)
 
     def reload_algorithm_action(self):
-        """Function for reload plugins and algorithms."""
+        """Reload plugins and algorithms."""
         msg = "Reloading %s"
         for val in register.reload_module_list:
             logging.info(msg, val.__name__)

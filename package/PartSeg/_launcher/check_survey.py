@@ -64,7 +64,7 @@ class CheckSurveyThread(QThread):
         self.finished.connect(self.show_version_info)
 
     def run(self):
-        """This function perform check if there is any active survey."""
+        """Check if there is any active survey."""
         if IGNORE_FILE_PATH.exists() and (time.time() - os.path.getmtime(IGNORE_FILE_PATH)) < 60 * 60 * 16:
             return
         with suppress(urllib.error.URLError), urllib.request.urlopen(self.survey_file_url) as r:  # nosec  # noqa: S310

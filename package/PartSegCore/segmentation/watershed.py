@@ -44,7 +44,7 @@ class BaseWatershed(AlgorithmDescribeBase, ABC):
         upper_bound,
     ):
         """
-        This method calculate sprawl.
+        Calculate sprawl.
 
         :param sprawl_area: Mask area to which sprawl should be limited
         :param core_objects: Starting objects for sprawl

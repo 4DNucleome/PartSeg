@@ -119,7 +119,7 @@ pyqt = [
     "PartSeg[pyqt6]",
 ]
 pyqt5 = [
-    "PyQt5!=5.15.0,>=5.12.3",
+    "PyQt5!=5.15.12,!=5.15.13,>=5.15.8",  # 5.15.12 and 5.15.13 segfault on application start
     "napari[pyqt5]<0.10.0",
 ]
 pyqt6 = [
@@ -324,7 +324,7 @@ ignore = ["A003", "SIM108", "ARG002", "ARG003", "ARG004", "PLR2004",
     "PLW1641", # Complain about lack of hash in mutable objects"
     "PLR0917", # migrate more functions to named only arguments
     "D1", # missing docstrings
-    "D200", "D205", "D401", # to be enabled after cleanup of existing docstrings
+    "D200", "D205", # to be enabled after cleanup of existing docstrings
 ]
 
 [tool.ruff.lint.pydocstyle]

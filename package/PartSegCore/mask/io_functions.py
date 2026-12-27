@@ -49,7 +49,7 @@ except ImportError:
 
 def empty_fun(_a0=None, _a1=None):
     """
-    This is empty fun to pass as callback to for report.
+    Do nothing. Empty function to pass as report callback.
     """
 
 

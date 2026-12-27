@@ -190,7 +190,7 @@ class ErrorDialog(QDialog):
 
     def send_report(self):
         """
-        Function with construct final error message and send it using sentry.
+        Construct final error message and send it using sentry.
         """
         with sentry_sdk.new_scope() as scope:
             text = f"{self.desc.text()}\n\nVersion: {__version__}\n"

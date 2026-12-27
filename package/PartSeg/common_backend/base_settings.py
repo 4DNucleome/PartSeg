@@ -156,7 +156,7 @@ class ImageSettings(QObject):
         self.roi_changed.emit(self._roi_info)
 
     def post_roi_set(self) -> None:
-        """Called after roi is set, for subclasses to override."""
+        """Run after roi is set, for subclasses to override."""
 
     @property
     def sizes(self):
@@ -392,7 +392,7 @@ class ViewSettings(ImageSettings):
 
     def set_in_profile(self, key_path, value):
         """
-        Function for saving information used in visualization. This is accessor to
+        Save information used in visualization. This is accessor to
         :py:meth:`~.ProfileDict.set` of inner variable.
 
         :param key_path: dot separated path
@@ -403,7 +403,7 @@ class ViewSettings(ImageSettings):
 
     def get_from_profile(self, key_path, default=None):
         """
-        Function for getting information used in visualization. This is accessor to
+        Get information used in visualization. This is accessor to
         :py:meth:`~.ProfileDict.get` of inner variable.
 
         :param key_path: dot separated path
@@ -628,7 +628,7 @@ class BaseSettings(ViewSettings):
 
     def set(self, key_path: str, value):
         """
-        Function for saving general state (not visualization). This is accessor to
+        Save general state (not visualization). This is accessor to
         :py:meth:`~.ProfileDict.set` of inner variable.
 
         :param key_path: dot separated path
@@ -642,7 +642,7 @@ class BaseSettings(ViewSettings):
 
     def get(self, key_path: str, default=None):
         """
-        Function for getting general state (not visualization). This is accessor to
+        Get general state (not visualization). This is accessor to
         :py:meth:`~.ProfileDict.get` of inner variable.
 
         :param key_path: dot separated path
@@ -655,7 +655,7 @@ class BaseSettings(ViewSettings):
 
     def set_algorithm(self, key_path: str, value):
         """
-        Function for saving last algorithm used information. This is accessor to
+        Save information about last used algorithm. This is accessor to
         :py:meth:`~.ProfileDict.set` of inner variable.
 
         :param key_path: dot separated path
@@ -666,7 +666,7 @@ class BaseSettings(ViewSettings):
 
     def get_algorithm(self, key_path: str, default=None):
         """
-        Function for getting last algorithm used information. This is accessor to
+        Get information about last used algorithm. This is accessor to
         :py:meth:`~.ProfileDict.get` of inner variable.
 
         :param key_path: dot separated path
