@@ -118,7 +118,7 @@ pyqt = [
     "PartSeg[pyqt6]",
 ]
 pyqt5 = [
-    "PyQt5!=5.15.0,>=5.12.3",
+    "PyQt5!=5.15.0,!=5.15.12,!=5.15.13,>=5.12.3",  # 5.15.12 and 5.15.13 segfault on application start
     "napari[pyqt5]<0.10.0",
 ]
 pyqt6 = [
