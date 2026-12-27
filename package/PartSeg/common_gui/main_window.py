@@ -122,6 +122,7 @@ class BaseMainWindow(QMainWindow):
         are None then constructor fail with :py:exc:`ValueError`.
     :param title: Window default title
     :param settings: object to store application state
+    :param load_dict: register of load methods, used to open files dropped on window and recently opened files
     :param signal_fun: function which need to be called when window shown.
     """
 

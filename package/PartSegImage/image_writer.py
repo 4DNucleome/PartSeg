@@ -70,6 +70,7 @@ class ImageWriter(BaseImageWriter):
 
         :param image: image for save
         :param save_path: save location
+        :param compression: compression method, passed to :py:func:`tifffile.imwrite`
         """
         data = image.get_image_for_save()
 
@@ -89,6 +90,7 @@ class ImageWriter(BaseImageWriter):
 
         :param image: mast is obtain with :py:meth:`.Image.get_mask_for_save`
         :param save_path: save location
+        :param compression: compression method, passed to :py:func:`tifffile.imwrite`
         """
         mask = image.get_mask_for_save()
         if mask is None:
@@ -125,6 +127,7 @@ class IMAGEJImageWriter(BaseImageWriter):
 
         :param image: image for save
         :param save_path: save location
+        :param compression: ignored, present only for interface compatibility
         """
         data = image.get_image_for_save()
         spacing = image.get_um_spacing()
@@ -153,6 +156,7 @@ class IMAGEJImageWriter(BaseImageWriter):
 
         :param image: mast is obtain with :py:meth:`.Image.get_mask_for_save`
         :param save_path: save location
+        :param compression: ignored, present only for interface compatibility
         """
         mask = image.get_mask_for_save()
         if mask is None:

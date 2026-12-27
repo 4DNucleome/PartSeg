@@ -157,6 +157,8 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
         """
         Get information which type of components are in storage.
 
+        :param all_components: if True and storage contains information about components
+            then report both types as present, without checking types of measurements
         :return: has_mask_components, has_segmentation_components
         """
         if all_components and self.components_info.has_components():
@@ -321,6 +323,7 @@ class MeasurementProfile(BaseModel):
 
     def get_component_info(self, unit: Units):
         """
+        :param unit: unit used to present results
         :return: list[((str, str), bool)]
         """
         # Fixme remove binding to 3 dimensions
@@ -588,6 +591,7 @@ class MeasurementProfile(BaseModel):
         Calculate measurements on given set of parameters.
 
         :param image: image on which measurements should be calculated
+        :param channel_num: channel number on which measurements should be calculated
         :param roi: array with segmentation labeled as positive integers
         :param result_units: units which should be used to present results.
         :param segmentation_mask_map: information which component of roi belongs to which mask component.
@@ -722,6 +726,7 @@ def hash_fun_call_name(
     :param area: type of rea
     :param per_component: If it is per component
     :param channel: channel number on which calculation is performed
+    :param components_num: number (label) of component for which calculation is performed
     :return: unique string for such set of arguments
     """
     if hasattr(fun, "__module__"):

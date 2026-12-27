@@ -244,6 +244,7 @@ class ExceptionListItem(QListWidgetItem):
     Element storing exception and showing basic information about it.
 
     :param exception: exception or union of exception and traceback
+    :param parent: list widget to which item should be added
     """
 
     # TODO Prevent from reporting disc error

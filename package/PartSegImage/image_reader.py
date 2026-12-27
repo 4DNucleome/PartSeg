@@ -130,6 +130,8 @@ class BaseImageReader:
         """
         If there are duplicates in axes string then remove dimensions of size one.
 
+        :param array: array to reduce
+        :param axes: order of array axes as string like "TZYXC"
         :return: reduced array and axes
         """
         if len(axes) == len(set(axes)):
@@ -152,6 +154,7 @@ class BaseImageReader:
 
         :param array: array to reorder
         :param axes: current order of array axes as string like "TZYXC"
+        :return: array with axes in order returned by :py:meth:`return_order`
         """
         array, axes = cls._reduce_obsolete_dummy_axes(array, axes)
 
@@ -493,7 +496,8 @@ class TiffImageReader(BaseImageReaderBuffer):
         """
         Verify if mask fit to image. Raise ValueError exception on error.
 
-        :return:
+        :param mask_file: opened tiff file with mask. If None then verification is skipped
+        :param image_file: opened tiff file with image
         """
         if mask_file is None:  # pragma: no cover
             return

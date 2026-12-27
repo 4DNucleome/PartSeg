@@ -138,6 +138,7 @@ class EventedDict(typing.MutableMapping):
 
     :param klass: class of stored data. It could be Type or dict with key as name of key and value as class of data.
         Key "*" is used as default class, for key different form specified one. .
+    :param kwargs: initial content of dictionary
     """
 
     setted = Signal(str)
@@ -328,6 +329,8 @@ class ProfileDict:
 
         :param key_path: path for which signal should be emitted
         :param callback: parameterless function which should be called
+        :param maxargs: maximum number of positional arguments passed to callback.
+            If None then it is determined from callback signature
 
         :return: callback function itself.
         """
@@ -343,6 +346,7 @@ class ProfileDict:
 
         :param key_path: Path to element. If is string then will be split on '.' (`key_path.split('.')`)
         :param value: Value to set.
+        :return: stored value. If `value` is dict then it is converted to :py:class:`EventedDict`
         """
         if isinstance(key_path, str):
             key_path = key_path.split(".")
@@ -432,6 +436,7 @@ def check_loaded_dict(dkt) -> bool:
     Recursive check if dict `dkt` or any sub dict contains '__error__' key.
 
     :param dkt: dict to check
+    :return: False if '__error__' key is found, True otherwise
     """
     if not isinstance(dkt, (dict, EventedDict)):
         return True

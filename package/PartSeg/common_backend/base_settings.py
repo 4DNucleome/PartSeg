@@ -415,6 +415,7 @@ class ViewSettings(ImageSettings):
 
         :param key_path: dot separated path
         :param default: default value if key is missed
+        :return: value stored under given path or `default`
         """
         return self.view_settings_dict.get(f"{self.current_profile_dict}.{key_path}", default)
 
@@ -654,6 +655,7 @@ class BaseSettings(ViewSettings):
 
         :param key_path: dot separated path
         :param default: default value if key is missed
+        :return: value stored under given path or `default`
         """
         if key_path.startswith(("algorithms.", "algorithm_widget_state.")) or key_path == "current_algorithm":
             warnings.warn("Use `set_algorithm_state` instead of `set` for algorithm state", FutureWarning, stacklevel=2)
@@ -678,6 +680,7 @@ class BaseSettings(ViewSettings):
 
         :param key_path: dot separated path
         :param default: default value if key is missed
+        :return: value stored under given path or `default`
         """
         return self._last_algorithm_dict.get(f"{self._current_roi_dict}.{key_path}", default)
 
@@ -699,6 +702,7 @@ class BaseSettings(ViewSettings):
 
         :param folder_path: path to directory in which data should be saved.
             If is None then use :py:attr:`.json_folder_path`
+        :return: list of errors as tuples (exception, path to file which could not be saved)
         """
         if self.napari_settings.save is not None:
             self.napari_settings.save()
@@ -739,8 +743,9 @@ class BaseSettings(ViewSettings):
         """
         Load settings state from given directory.
 
-        :param folder_path: path to directory in which data should be saved.
+        :param folder_path: path to directory from which data should be loaded.
             If is None then use :py:attr:`.json_folder_path`
+        :return: dict mapping path of file loaded with problems to information about error
         """
         if folder_path is None:
             folder_path = self.json_folder_path

@@ -15,7 +15,7 @@ def find_density_orientation(
         voxel_size (len 3 vector): self explanatory
         cutoff (float): minimum value of value in image to take into account
     Returns:
-        3x3 numpy array of eigen vectors
+        3x3 numpy array of eigen vectors and array of eigenvalues normalized to sum up to 1000
     """
     points_l = np.nonzero(np.array(img > cutoff))
     weights = img[points_l]
@@ -68,14 +68,12 @@ def get_rotation_parameters(isometric_matrix):  # pragma: no cover
 def density_mass_center(image, voxel_size=(1.0, 1.0, 1.0)):
     """
     Args:
-        image: 3d numpy array.
+        image (np.ndarray): 3d numpy array.
+        voxel_size (tuple[float] | np.ndarray | list[float]): size of voxel. Its length should be equal to
+            number of image dimensions or number of image dimensions with size bigger than one.
 
     Returns:
-        x, y, z: three floats tuple with mass center coords
-    :type image: np.ndarray
-    :type voxel_size: tuple[float] | np.ndarray | list[float]
-    :return np.ndarray
-
+        np.ndarray: mass center coordinates, in order of image axes, scaled by voxel size
     """
     single_dim = tuple(i for i, x in enumerate(image.shape) if x == 1)
     iter_dim = [i for i, x in enumerate(image.shape) if x > 1]

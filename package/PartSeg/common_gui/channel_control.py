@@ -54,6 +54,7 @@ class ColorStyledDelegate(QStyledItemDelegate):
 
     :param base_height: height of single list element
     :param color_dict: Dict mapping name to colors
+    :param kwargs: additional arguments passed to :py:class:`QStyledItemDelegate` constructor
     """
 
     def __init__(self, base_height: int, color_dict: ColorMapDict, **kwargs):
@@ -94,6 +95,7 @@ class ColorComboBox(QComboBox):
     :param base_height: initial height of widget
     :param lock: show lock padlock to inform that fixed range is used
     :param blur: show info about blur selected
+    :param gamma: gamma value. If differ from 1 then info about gamma is shown
     """
 
     triangle_width = 20
