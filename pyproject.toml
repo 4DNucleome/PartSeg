@@ -73,6 +73,7 @@ dependencies = [
     "sympy>=1.10",
     "tifffile>=2023.9.26",
     "traceback-with-variables>=2.0.4",
+    "typing-extensions>=4.12.2",
     "vispy>=0.16.1",
     "xlrd>=1.1.0",
     "xlsxwriter>=2.0.0",

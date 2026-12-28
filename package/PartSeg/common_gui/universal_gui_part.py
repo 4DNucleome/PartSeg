@@ -22,6 +22,7 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 from superqt import QEnumComboBox
+from typing_extensions import deprecated
 
 from PartSegCore.universal_const import UNIT_SCALE, Units
 from PartSegImage import Channel
@@ -71,6 +72,7 @@ register_type(Channel, widget_type=MguiChannelComboBox)
 EnumType = typing.TypeVar("EnumType", bound=Enum)
 
 
+@deprecated("EnumComboBox is deprecated, use superqt.QEnumComboBox instead")
 class EnumComboBox(QEnumComboBox):
     """
     Combobox for choose :py:class:`enum.Enum` values.
@@ -80,9 +82,6 @@ class EnumComboBox(QEnumComboBox):
     """
 
     def __init__(self, enum, parent=None):
-        warnings.warn(
-            "EnumComboBox is deprecated, use superqt.QEnumComboBox instead", category=DeprecationWarning, stacklevel=2
-        )
         super().__init__(parent=parent, enum_class=enum)
 
     def get_value(self) -> EnumType:

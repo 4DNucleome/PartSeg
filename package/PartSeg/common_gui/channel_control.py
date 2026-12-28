@@ -1,5 +1,4 @@
 import typing
-import warnings
 from functools import partial
 
 import qtawesome as qta
@@ -20,6 +19,7 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 from superqt import QEnumComboBox
+from typing_extensions import deprecated
 
 from PartSeg.common_backend.base_settings import ViewSettings
 from PartSeg.common_gui.collapse_checkbox import CollapseCheckbox
@@ -497,8 +497,8 @@ class ColorComboBoxGroup(QWidget):
                 self.parameters_changed(i)
 
     @property
+    @deprecated("name is deprecated")
     def name(self):  # pragma: no cover
-        warnings.warn("name is deprecated", DeprecationWarning, stacklevel=2)
         return self.viewer_name
 
     def update_colors(self):
