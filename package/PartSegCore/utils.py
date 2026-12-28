@@ -331,7 +331,8 @@ class ProfileDict:
         :param key_path: path for which signal should be emitted
         :param callback: parameterless function which should be called
         :param maxargs: maximum number of positional arguments passed to callback.
-            If None then it is determined from callback signature
+            If None then it is determined from callback signature. It falls back to 0
+            for `superqt` callables and callables whose signature cannot be inspected.
 
         :return: callback function itself.
         """

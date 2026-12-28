@@ -240,7 +240,7 @@ class Register(dict, typing.Generic[AlgorithmType]):
         as args or with :meth:`.Register.register`  method
     :param methods: list of method which should be instance method
     :param suggested_base_class: base class for registered algorithms.
-        If `class_methods` or `methods` are not provided
+        If `class_methods` or `methods` are not provided or empty
         then its `need_class_method` and `need_method` attributes are used
     :param kwargs: initial elements of register. It is suggested to not use this.
     """
@@ -251,7 +251,7 @@ class Register(dict, typing.Generic[AlgorithmType]):
         :param class_methods: list of method which should be class method
         :param methods: list of method which should be instance method
         :param suggested_base_class: base class for registered algorithms.
-            If `class_methods` or `methods` are not provided
+            If `class_methods` or `methods` are not provided or empty
             then its `need_class_method` and `need_method` attributes are used
         :param kwargs: elements passed to OrderedDict constructor (may be initial elements). I suggest to not use this.
         """

@@ -178,7 +178,8 @@ class MaskMapper(BaseModel):
         Calculate mask path based od file_path.
 
         :param file_path: path to proceeded file
-        :return: path to mask file
+        :return: path to mask file. Implementations may return an empty string
+            if there is no mask for `file_path`.
         """
 
     @abstractmethod

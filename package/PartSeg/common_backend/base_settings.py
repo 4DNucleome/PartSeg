@@ -407,8 +407,10 @@ class ViewSettings(ImageSettings):
         :py:meth:`~.ProfileDict.get` of inner variable.
 
         :param key_path: dot separated path
-        :param default: default value if key is missed
-        :return: value stored under given path or `default`
+        :param default: default value if key is missed. If not None, a deep copy of it
+            is stored under `key_path` and returned.
+        :return: value stored under given path, or the stored copy of `default`
+        :raises KeyError: if the key is missing and `default` is None
         """
         return self.view_settings_dict.get(f"{self.current_profile_dict}.{key_path}", default)
 
@@ -647,8 +649,10 @@ class BaseSettings(ViewSettings):
         :py:meth:`~.ProfileDict.get` of inner variable.
 
         :param key_path: dot separated path
-        :param default: default value if key is missed
-        :return: value stored under given path or `default`
+        :param default: default value if key is missed. If not None, a deep copy of it
+            is stored under `key_path` and returned.
+        :return: value stored under given path, or the stored copy of `default`
+        :raises KeyError: if the key is missing and `default` is None
         """
         if key_path.startswith(("algorithms.", "algorithm_widget_state.")) or key_path == "current_algorithm":
             warnings.warn("Use `set_algorithm_state` instead of `set` for algorithm state", FutureWarning, stacklevel=2)
@@ -672,8 +676,10 @@ class BaseSettings(ViewSettings):
         :py:meth:`~.ProfileDict.get` of inner variable.
 
         :param key_path: dot separated path
-        :param default: default value if key is missed
-        :return: value stored under given path or `default`
+        :param default: default value if key is missed. If not None, a deep copy of it
+            is stored under `key_path` and returned.
+        :return: value stored under given path, or the stored copy of `default`
+        :raises KeyError: if the key is missing and `default` is None
         """
         return self._last_algorithm_dict.get(f"{self._current_roi_dict}.{key_path}", default)
 
