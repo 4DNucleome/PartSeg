@@ -13,6 +13,7 @@ from pathlib import Path
 
 import h5py
 import numpy as np
+import numpy.testing as npt
 import pandas as pd
 import pytest
 import tifffile
@@ -21,7 +22,7 @@ from PartSegCore import UNIT_SCALE, Units
 from PartSegCore.algorithm_describe_base import ROIExtractionProfile
 from PartSegCore.analysis import ProjectTuple
 from PartSegCore.analysis.calculation_plan import CalculationPlan, MaskSuffix, MeasurementCalculate
-from PartSegCore.analysis.load_functions import LoadImageForBatch, LoadProject
+from PartSegCore.analysis.load_functions import LoadImageForBatch, LoadImageMask, LoadProject
 from PartSegCore.analysis.measurement_base import Leaf, MeasurementEntry
 from PartSegCore.analysis.measurement_calculation import MEASUREMENT_DICT, MeasurementProfile
 from PartSegCore.analysis.save_functions import SaveAsNumpy, SaveAsTiff, SaveCmap, SaveProject, SaveXYZ
@@ -54,6 +55,7 @@ from PartSegCore.mask.io_functions import (
     SaveComponents,
     SaveParametersJSON,
     SaveROI,
+    load_stack_segmentation_from_tar,
     save_components,
 )
 from PartSegCore.mask_create import MaskProperty
@@ -65,7 +67,7 @@ from PartSegCore.segmentation.segmentation_algorithm import ThresholdAlgorithm
 from PartSegCore.segmentation.threshold import RangeThresholdSelection
 from PartSegCore.universal_const import LayerNamingFormat, format_layer_name
 from PartSegCore.utils import ProfileDict, check_loaded_dict
-from PartSegImage import Image
+from PartSegImage import Image, ImageWriter
 
 
 @pytest.fixture(scope="module")
@@ -518,6 +520,41 @@ class TestSegmentationMask:
         raw_masked_proj = proj.get_raw_mask_copy()
         assert raw_masked_proj.is_masked()
         assert raw_masked_proj.is_raw()
+
+
+def test_load_stack_segmentation_from_tar_without_callback(stack_segmentation1, tmp_path):
+    file_path = tmp_path / "test.seg"
+    SaveROI.save(file_path, stack_segmentation1, {"relative_path": False})
+    with tarfile.open(file_path, "r") as tar_file:
+        res = load_stack_segmentation_from_tar(tar_file, str(file_path))
+    assert res.selected_components == [1, 3]
+    npt.assert_array_equal(np.squeeze(res.roi_info.roi), np.squeeze(stack_segmentation1.roi_info.roi))
+
+
+class TestLoadImageMask:
+    @pytest.fixture
+    def image_path(self, stack_image, tmp_path):
+        image = stack_image.image
+        mask = np.zeros(image.get_channel(0).shape, dtype=np.uint8)
+        mask[..., 2:-2, 2:-2] = 1
+        image.set_mask(mask)
+        ImageWriter.save(image, tmp_path / "test.tif")
+        ImageWriter.save_mask(image, tmp_path / "test_mask.tif")
+        return tmp_path / "test.tif"
+
+    @pytest.mark.parametrize("type_", [str, Path])
+    def test_find_mask_file(self, image_path, type_):
+        load_locations = [type_(image_path)]
+        res = LoadImageMask.load(load_locations)
+        expected = LoadImageMask.load([image_path, image_path.with_name("test_mask.tif")])
+        assert res.mask is not None
+        npt.assert_array_equal(res.mask, expected.mask)
+        assert load_locations == [type_(image_path)]
+
+    def test_lack_of_mask_file(self, image_path):
+        image_path.with_name("test_mask.tif").unlink()
+        with pytest.raises(ValueError, match="Cannot determine mask file"):
+            LoadImageMask.load([image_path])
 
 
 class TestSaveFunctions:

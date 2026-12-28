@@ -23,7 +23,7 @@ class Prepare(QThread):
         super().__init__()
         self.module = module
         self.result = None
-        self.errors = []
+        self.errors = {}
 
     def run(self):
         if not self.module:  # pragma: no cover
@@ -112,7 +112,7 @@ class PartSegGUILauncher(QWidget):
         if self.prepare.result is None:  # pragma: no cover
             self.close()
             return
-        if self.prepare.errors:  # pragma: no cover
+        if self.prepare.errors:
             errors_message = QMessageBox()
             errors_message.setText("There are errors during start")
             errors_message.setInformativeText(
@@ -120,7 +120,7 @@ class PartSegGUILauncher(QWidget):
                 "The files has prepared backup copies in  state directory (Help > State directory)"
             )
             errors_message.setStandardButtons(QMessageBox.Ok)
-            text = "\n".join(f"File: {x[0]}\n{x[1]}" for x in self.prepare.errors)
+            text = "\n".join(f"File: {file_path}\n{error}" for file_path, error in self.prepare.errors.items())
 
             errors_message.setDetailedText(text)
             errors_message.exec_()

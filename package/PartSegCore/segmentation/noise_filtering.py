@@ -94,6 +94,9 @@ class BilateralNoiseFiltering(NoiseFilteringBase):
 
 
 def calculate_operation_radius(radius, spacing, gauss_type):
+    if gauss_type == DimensionType.Layer:
+        # each layer is processed separately, so distance between layers should not impact radius
+        spacing = spacing[-2:]
     res = _calculate_operation_radius(radius, spacing, gauss_type)
     return [radius for _ in spacing] if res == radius else res
 

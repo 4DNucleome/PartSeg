@@ -264,18 +264,17 @@ class MaskFile(MaskMapper):
             self.name_dict = {}
 
         with open(self.path_to_file, encoding="utf-8") as map_file:
-            dir_name = os.path.dirname(self.path_to_file)
+            dir_name = os.path.dirname(os.path.abspath(self.path_to_file))
             for i, line in enumerate(map_file):
                 try:
                     file_name, mask_name = line.split(sep)
                 except ValueError:  # pragma: no cover
                     logging.error("Error in parsing map file\nline %s\n%s\nfrom file %s", i, line, self.path_to_file)
                     continue
-                file_name = file_name.strip()
+                # os.path.join returns second argument if it is an absolute path
+                file_name = os.path.normpath(os.path.join(dir_name, file_name.strip()))
                 mask_name = mask_name.strip()
-                if not os.path.abspath(file_name):
-                    file_name = os.path.normpath(os.path.join(dir_name, file_name))
-                if not os.path.abspath(mask_name):
+                if mask_name:
                     mask_name = os.path.normpath(os.path.join(dir_name, mask_name))
                 self.name_dict[file_name] = mask_name
 

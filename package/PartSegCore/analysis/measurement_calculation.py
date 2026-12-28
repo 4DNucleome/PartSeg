@@ -292,7 +292,7 @@ class MeasurementProfile(BaseModel):
             return tree.per_component, area_type
 
         left_par, left_area = self._get_par_component_and_area_type(tree.left)
-        right_par, right_area = self._get_par_component_and_area_type(tree.left)
+        right_par, right_area = self._get_par_component_and_area_type(tree.right)
         if PerComponent.Yes in [left_par, right_par]:
             res_par = PerComponent.Yes
         else:

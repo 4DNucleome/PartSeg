@@ -9,6 +9,7 @@ from operator import eq, lt
 from unittest.mock import MagicMock
 
 import numpy as np
+import numpy.testing as npt
 import pytest
 from sympy import symbols
 
@@ -1946,6 +1947,56 @@ class TestStatisticProfile:
 
 
 # noinspection DuplicatedCode
+@pytest.mark.parametrize(
+    ("left", "right", "expected"),
+    [
+        ((AreaType.Mask, PerComponent.No), (AreaType.ROI, PerComponent.Yes), (PerComponent.Yes, AreaType.ROI)),
+        ((AreaType.ROI, PerComponent.Yes), (AreaType.Mask, PerComponent.No), (PerComponent.Yes, AreaType.ROI)),
+        ((AreaType.Mask, PerComponent.No), (AreaType.ROI, PerComponent.No), (PerComponent.No, AreaType.ROI)),
+        ((AreaType.ROI, PerComponent.No), (AreaType.ROI, PerComponent.Yes), (PerComponent.Yes, AreaType.ROI)),
+        (
+            (AreaType.Mask, PerComponent.No),
+            (AreaType.Mask_without_ROI, PerComponent.No),
+            (PerComponent.No, AreaType.Mask_without_ROI),
+        ),
+    ],
+)
+def test_node_component_and_area_info(left, right, expected):
+    left_leaf, right_leaf = (
+        Leaf(name="Volume", area=area, per_component=per_component) for area, per_component in (left, right)
+    )
+    profile = MeasurementProfile(
+        name="test",
+        chosen_fields=[
+            MeasurementEntry(name="ratio", calculation_tree=Node(left=left_leaf, op="/", right=right_leaf)),
+        ],
+    )
+    assert profile.get_component_and_area_info() == [expected]
+
+
+def test_ratio_with_per_component_denominator():
+    image = get_two_components_image()
+    mask = get_two_component_mask()
+    image.set_mask(mask, axes="ZYX")
+    roi = np.zeros(mask.shape, dtype=np.uint8)
+    roi[image.get_channel(0)[0] == 50] = 1
+    roi[image.get_channel(0)[0] == 60] = 2
+    mask_leaf = Leaf(name="Volume", area=AreaType.Mask, per_component=PerComponent.No)
+    roi_leaf = Leaf(name="Volume", area=AreaType.ROI, per_component=PerComponent.Yes)
+    profile = MeasurementProfile(
+        name="test",
+        chosen_fields=[
+            MeasurementEntry(name="ratio", calculation_tree=Node(left=mask_leaf, op="/", right=roi_leaf)),
+        ],
+    )
+    result = profile.calculate(image, 0, roi, Units.nm)
+    assert result.get_component_info() == (False, True)
+    df = result.to_dataframe()
+    assert list(df.index) == [1, 2]
+    expected = [np.count_nonzero(mask) / np.count_nonzero(roi == i) for i in (1, 2)]
+    npt.assert_allclose(df.iloc[:, 0].to_numpy(dtype=float), expected)
+
+
 class TestMeasurementResult:
     def test_simple(self):
         info = ComponentsInfo(np.arange(0), np.arange(0), {})

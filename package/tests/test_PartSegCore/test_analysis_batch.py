@@ -29,6 +29,7 @@ from PartSegCore.analysis.calculation_plan import (
     CalculationTree,
     FileCalculation,
     MaskCreate,
+    MaskFile,
     MaskIntersection,
     MaskSuffix,
     MaskSum,
@@ -481,6 +482,33 @@ def wait_for_calculation(manager: CalculationManager) -> None:
 
 
 # noinspection DuplicatedCode
+class TestMaskFile:
+    @pytest.mark.parametrize("absolute_image", [True, False])
+    @pytest.mark.parametrize("absolute_mask", [True, False])
+    def test_get_mask_path(self, tmp_path, absolute_image, absolute_mask):
+        image_path = tmp_path / "data" / "image.tif"
+        mask_path = tmp_path / "data" / "mask.tif"
+        image_entry = image_path.as_posix() if absolute_image else "data/image.tif"
+        mask_entry = mask_path.as_posix() if absolute_mask else "data/mask.tif"
+        map_path = tmp_path / "map.csv"
+        map_path.write_text(f"{image_entry};{mask_entry}\n", encoding="utf-8")
+
+        mapper = MaskFile(name="", path_to_file=str(map_path))
+        assert mapper.get_mask_path(str(image_path)) == str(mask_path)
+        assert mapper.get_mask_path(str(tmp_path / "data" / "other.tif")) == ""
+
+    def test_relative_map_path(self, tmp_path, monkeypatch):
+        (tmp_path / "map.csv").write_text("image.tif;mask.tif\n", encoding="utf-8")
+        monkeypatch.chdir(tmp_path)
+        mapper = MaskFile(name="", path_to_file="map.csv")
+        assert mapper.get_mask_path(str(tmp_path / "image.tif")) == str(tmp_path / "mask.tif")
+
+    def test_empty_mask(self, tmp_path):
+        (tmp_path / "map.csv").write_text("image.tif;\n", encoding="utf-8")
+        mapper = MaskFile(name="", path_to_file=str(tmp_path / "map.csv"))
+        assert mapper.get_mask_path(str(tmp_path / "image.tif")) == ""
+
+
 class TestCalculationProcess:
     def test_mask_op(self, data_test_dir, tmpdir, mask_operation_plan):
         file_path = os.path.join(data_test_dir, "stack1_components", "stack1_component1.tif")

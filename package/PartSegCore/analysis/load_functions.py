@@ -237,7 +237,7 @@ class LoadImageMask(LoadBase):
             new_path += f"_mask{ext}"
             if not os.path.exists(new_path):
                 raise ValueError("Cannot determine mask file. It need to have '_mask' suffix.")
-            load_locations.append(load_locations)
+            load_locations = [load_locations[0], new_path]
         image = GenericImageReader.read_image(
             load_locations[0],
             load_locations[1],

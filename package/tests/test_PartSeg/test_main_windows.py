@@ -5,6 +5,7 @@ from functools import partial
 
 import pytest
 from qtpy.QtCore import QCoreApplication
+from qtpy.QtWidgets import QMainWindow, QMessageBox
 
 from PartSeg._launcher.main_window import MainWindow as LauncherMainWindow
 from PartSeg._launcher.main_window import PartSegGUILauncher
@@ -56,6 +57,17 @@ class TestLauncherMainWindow:
         qtbot.add_widget(main_window.wind[0])
         main_window.wind[0].hide()
         qtbot.wait(50)
+
+    def test_show_load_errors(self, qtbot, monkeypatch):
+        messages = []
+        monkeypatch.setattr(QMessageBox, "exec_", lambda self: messages.append(self.detailedText()))
+        launcher = PartSegGUILauncher()
+        qtbot.addWidget(launcher)
+        launcher.prepare.errors = {"dir/first.json": ValueError("wrong value"), "dir/second.json": [("key", {})]}
+        launcher.prepare.result = lambda **_: QMainWindow()
+        launcher.launch()
+        qtbot.addWidget(launcher.wind[0])
+        assert messages == ["File: dir/first.json\nwrong value\nFile: dir/second.json\n[('key', {})]"]
 
     def test_prepare(self):
         prepare = LauncherPrepare("PartSeg._roi_analysis.main_window")

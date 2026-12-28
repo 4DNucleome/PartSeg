@@ -602,7 +602,7 @@ class TiffImageReader(BaseImageReaderBuffer):
         if "Name" in meta_data["Pixels"]["Channel"]:
             self.channel_names = [meta_data["Pixels"]["Channel"]["Name"]]
         if "Color" in meta_data["Pixels"]["Channel"]:
-            self.channel_names = [meta_data["Pixels"]["Channel"]["Color"]]
+            self.colors = [self.decode_int(meta_data["Pixels"]["Channel"]["Color"])[:-1]]
 
     def read_ome_metadata(self, image_file):
         meta_data = tifffile.xml2dict(image_file.ome_metadata)["OME"]["Image"]
