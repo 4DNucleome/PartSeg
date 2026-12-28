@@ -4,7 +4,7 @@ alabaster==1.0.0
     # via sphinx
 annotated-doc==0.0.7
     # via typer
-annotated-types==0.8.0
+annotated-types==0.9.0
     # via pydantic
 app-model==0.5.1
     # via napari
@@ -82,7 +82,7 @@ imageio==2.39.0
     #   napari
     #   napari-svg
     #   scikit-image
-imagesize==2.0.1
+imagesize==2.0.2
     # via sphinx
 in-n-out==0.2.1
     # via app-model
@@ -299,7 +299,7 @@ python-dateutil==4.0.0
     # via
     #   jupyter-client
     #   pandas
-python-dotenv==1.2.4
+python-dotenv==1.2.5
     # via pydantic-settings
 pyyaml==6.0.5
     # via
@@ -341,7 +341,7 @@ rich==15.0.0
     #   typer
 roman-numerals==4.1.0
     # via sphinx
-rpds-py==2026.9.1
+rpds-py==2026.12.2
     # via
     #   jsonschema
     #   referencing
@@ -422,10 +422,11 @@ traitlets==5.16.1
     #   jupyter-core
     #   matplotlib-inline
     #   qtconsole
-typer==0.29.5
+typer==0.30.2
     # via npe2
 typing-extensions==4.16.0
     # via
+    #   partseg (pyproject.toml)
     #   app-model
     #   flexcache
     #   flexparser
