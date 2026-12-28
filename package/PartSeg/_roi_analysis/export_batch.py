@@ -418,7 +418,7 @@ def export_to_zenodo(
     :param orcid: ORCID of the author
     :param description: description of the deposition
     :param zenodo_url: Zenodo API URL
-    :return:
+    :return: generator which yields number of already uploaded files. URL of the deposition is its return value
     """
     file_list = _extract_information_from_excel_to_export(excel_path, base_folder)
     if not file_list:

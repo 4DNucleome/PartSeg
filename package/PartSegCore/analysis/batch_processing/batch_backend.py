@@ -181,7 +181,7 @@ class CalculationProcess:
         Run calculation process.
 
         :param calculation: calculation to do.
-        :return:
+        :return: list with result, or error information, for each processed project
         """
         self.calculation = calculation
         self.reused_mask = calculation.calculation_plan.get_reused_mask()
@@ -228,8 +228,7 @@ class CalculationProcess:
         Execute calculation on node children or list oof nodes.
 
         :type node: CalculationTree
-        :param node:
-        :return:
+        :param node: node which children should be processed or list of nodes to process
         """
         if isinstance(node, CalculationTree):
             node = node.children
@@ -297,7 +296,7 @@ class CalculationProcess:
         """
         Use already defined mask and iterate over ``children`` nodes.
 
-        :param MaskUse operation:
+        :param MaskUse operation: operation with name of mask to use
         :param List[CalculationTree] children: list of nodes to iterate over after perform segmentation
         """
         old_mask = self.mask
@@ -464,7 +463,7 @@ class CalculationManager:
 
         :param str excel_path: path which allow identify excel file
         :param str sheet_name: name of excel sheet
-        :return:
+        :return: True if sheet name could be used
         :rtype: bool
         """
         return self.writer.is_empty_sheet(excel_path, sheet_name)

@@ -113,7 +113,7 @@ class BaseImageReader:
         Read image file with optional mask file.
 
         :param image_path: path or opened file contains image
-        :param mask_path:
+        :param mask_path: path to mask or buffer
         :param callback_function: function for provide information about progress in reading file (for progressbar)
         :param default_spacing: used if file do not contains information about spacing
             (or metadata format is not supported)
@@ -216,7 +216,7 @@ class BaseImageReaderBuffer(BaseImageReader):
         Read image file with optional mask file.
 
         :param image_path: path or opened file contains image
-        :param mask_path:
+        :param mask_path: path to mask or buffer
         :param callback_function: function for provide information about progress in reading file (for progressbar)
         :param default_spacing: used if file do not contains information about spacing
             (or metadata format is not supported)

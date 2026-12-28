@@ -173,11 +173,7 @@ class SynchronizeWidget(QWidget):
             self.sync_additional()
 
     def sync_additional(self):
-        """
-        Sync additional layers from PartSeg.
-
-        :return:
-        """
+        """Sync additional layers from PartSeg."""
         additional_layers = set(self.layer_name_dict.get("additional", []))
         scale = self.settings.image.normalized_scaling()
         current_layers = []

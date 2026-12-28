@@ -769,7 +769,7 @@ def double_normal(point_index: int, point_positions: np.ndarray, points_array: n
     :param point_index: index of starting points
     :param point_positions: points array of size (points_num, number of dimensions)
     :param points_array: bool matrix with information about which points are in set
-    :return:
+    :return: 2-tuple of indices of chosen points, square of distance between them
     """
     delta = 0
     dn = 0, 0

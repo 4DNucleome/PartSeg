@@ -648,8 +648,8 @@ def base_model_to_algorithm_property(
     """
     Convert pydantic model to list of AlgorithmPropert nad strings.
 
-    :param obj:
-    :return:
+    :param obj: pydantic model class to convert
+    :return: list of properties and texts (header, prefixes and suffixes), in order of presentation
     """
     res = []
     field_info: FieldInfo

@@ -56,8 +56,8 @@ class PartSettings(BaseSettings):
         """
         Set new algorithm parameters to.
 
-        :param str algorithm_name:
-        :param dict algorithm_values:
+        :param str algorithm_name: name of ROI extraction algorithm
+        :param dict algorithm_values: parameters of ROI extraction algorithm
         """
         self.history[self.history_index + 1] = self.history[self.history_index + 1].copy(
             update={"roi_extraction_parameters": {"algorithm_name": algorithm_name, "values": algorithm_values}}

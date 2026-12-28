@@ -12,7 +12,7 @@ class SegmentationInfoDialog(QWidget):
     def __init__(self, settings: StackSettings, set_parameters: Callable[[str, dict], None], additional_text=None):
         """
 
-        :param settings:
+        :param settings: object to store application state
         :param set_parameters: Function which set parameters of chosen in dialog.
         :param additional_text: Additional text on top of Window.
         """

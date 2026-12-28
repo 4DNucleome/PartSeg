@@ -949,9 +949,9 @@ class PlanPreview(QTreeWidget):
         """
         :type widget: QTreeWidgetItem
         :type path: list[int]
-        :param widget:
-        :param path:
-        :return:
+        :param widget: tree element for which path should be calculated
+        :param path: indices collected so far, from the deepest one. Use empty list to start. It is modified in place
+        :return: path from root to widget as list of children indices. None if widget is a description, not a plan node
         """
         if widget is None:
             return list(reversed(path))
@@ -1017,7 +1017,7 @@ class PlanPreview(QTreeWidget):
     def get_node(self, path):
         """
         :type path: list[int]
-        :param path:
+        :param path: path from root to node, as list of children indices
         :return: QTreeWidgetItem
         """
         widget = self.topLevelItem(0)  # type : QTreeWidgetItem

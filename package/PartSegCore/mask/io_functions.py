@@ -698,7 +698,6 @@ class SaveParametersJSON(SaveBase):
         :param parameters: Not used, keep for satisfy interface
         :param range_changed: Not used, keep for satisfy interface
         :param step_changed: Not used, keep for satisfy interface
-        :return:
         """
         with open(save_location, "w", encoding="utf-8") as ff:
             if isinstance(project_info, ROIExtractionProfile):
