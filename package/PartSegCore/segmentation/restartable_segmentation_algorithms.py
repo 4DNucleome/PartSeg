@@ -715,6 +715,16 @@ class BaseMultiScaleOpening(TwoLevelThresholdBaseAlgorithm, ABC):  # pragma: no 
         super().set_image(image)
         self.threshold_info = [float("nan"), float("nan")]
 
+    def _can_expand(self, sprawl_area: np.ndarray) -> bool:
+        """
+        Check if thresholds are in proper order and there is any pixel that could be added to components.
+
+        :param sprawl_area: area between thresholds, without components
+        """
+        if self.threshold_operator(self.threshold_info[1], self.threshold_info[0]):
+            return False
+        return bool(np.any(sprawl_area))
+
     def calculation_run(self, report_fun) -> ROIExtractionResult | None:
         if self.new_parameters.side_connection != self.parameters["side_connection"]:
             neigh, dist = calculate_distances_array(self.image.spacing, get_neigh(self.new_parameters.side_connection))
@@ -745,13 +755,9 @@ class BaseMultiScaleOpening(TwoLevelThresholdBaseAlgorithm, ABC):  # pragma: no 
             or self.old_threshold_info[1] != self.threshold_info[1]
             or self.new_parameters.mu_mid != self.parameters["mu_mid"]
         ):
-            if self.threshold_operator(self.threshold_info[1], self.threshold_info[0]):
-                self.final_sizes = np.bincount(finally_segment.flat)
-                return self.prepare_result(self.finally_segment)
             sprawl_area = (self.sprawl_area > 0).astype(np.uint8)
             sprawl_area[finally_segment > 0] = 0
-            if not np.any(sprawl_area):
-                # components already fill whole sprawl area, so there is no pixel to calculate mid value
+            if not self._can_expand(sprawl_area):
                 self.steps = 0
                 self.final_sizes = np.bincount(finally_segment.flat)
                 return self.prepare_result(finally_segment)

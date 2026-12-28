@@ -459,8 +459,8 @@ class MeasurementProfile(BaseModel):
         left_res, left_unit, left_area = self.calculate_tree(node.left, segmentation_mask_map, help_dict, kwargs)
         right_res, right_unit, right_area = self.calculate_tree(node.right, segmentation_mask_map, help_dict, kwargs)
         if not (isinstance(left_res, np.ndarray) and isinstance(right_res, np.ndarray) and left_area != right_area):
-            only_right_per_component = isinstance(right_res, np.ndarray) and not isinstance(left_res, np.ndarray)
-            area = right_area if only_right_per_component else left_area
+            # area matters only for per component values
+            area = left_area if isinstance(left_res, np.ndarray) else right_area
             return left_res / right_res, left_unit / right_unit, area
         area_set = {left_area, right_area}
         if area_set == {AreaType.ROI, AreaType.Mask_without_ROI}:  # pragma: no cover
