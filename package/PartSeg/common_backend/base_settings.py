@@ -19,6 +19,7 @@ from napari.utils.theme import get_theme
 from napari.utils.theme import template as napari_template
 from qtpy.QtCore import QObject, Signal
 from qtpy.QtWidgets import QMessageBox, QWidget
+from typing_extensions import deprecated
 
 from PartSeg.common_backend import napari_get_settings
 from PartSeg.common_backend.partially_const_dict import PartiallyConstDict
@@ -116,14 +117,14 @@ class ImageSettings(QObject):
         self.image_spacing_changed.emit()
 
     @property
+    @deprecated("segmentation parameter is renamed to roi")
     def segmentation(self) -> np.ndarray:  # pragma: no cover
         """Current roi."""
-        warnings.warn("segmentation parameter is renamed to roi", DeprecationWarning, stacklevel=2)
         return self.roi
 
     @property
+    @deprecated("segmentation info parameter is renamed to roi")
     def segmentation_info(self) -> ROIInfo:  # pragma: no cover
-        warnings.warn("segmentation info parameter is renamed to roi", DeprecationWarning, stacklevel=2)
         return self.roi_info
 
     @property
@@ -353,12 +354,8 @@ class ViewSettings(ImageSettings):
         # TODO update sorting rule
         self.chosen_colormap = sorted(colormaps, key=self.colormap_dict.get_position)
 
+    @deprecated("get_channel_info is deprecated, use get_channel_colormap_name instead")
     def get_channel_info(self, view: str, num: int, default: str | None = None) -> str:  # pragma: no cover
-        warnings.warn(
-            "get_channel_info is deprecated, use get_channel_colormap_name instead",
-            category=DeprecationWarning,
-            stacklevel=2,
-        )
         return self.get_channel_colormap_name(view, num, default)
 
     def get_channel_colormap_name(self, view: str, num: int, default: str | None = None) -> str:
@@ -371,12 +368,8 @@ class ViewSettings(ImageSettings):
             self.set_in_profile(f"{view}.cmap.num{num}", resp)
         return resp
 
+    @deprecated("set_channel_info is deprecated, use set_channel_colormap_name instead")
     def set_channel_info(self, view: str, num, value: str):  # pragma: no cover
-        warnings.warn(
-            "set_channel_info is deprecated, use set_channel_colormap_name instead",
-            category=DeprecationWarning,
-            stacklevel=2,
-        )
         self.set_channel_colormap_name(view, num, value)
 
     def set_channel_colormap_name(self, view: str, num, value: str):
@@ -414,7 +407,10 @@ class ViewSettings(ImageSettings):
         :py:meth:`~.ProfileDict.get` of inner variable.
 
         :param key_path: dot separated path
-        :param default: default value if key is missed
+        :param default: default value if key is missed. If not None, a deep copy of it
+            is stored under `key_path` and returned.
+        :return: value stored under given path, or the stored copy of `default`
+        :raises KeyError: if the key is missing and `default` is None
         """
         return self.view_settings_dict.get(f"{self.current_profile_dict}.{key_path}", default)
 
@@ -606,8 +602,8 @@ class BaseSettings(ViewSettings):
     def get_last_files(self) -> list[tuple[tuple[str | Path, ...], str]]:
         return self.get(FILE_HISTORY, [])
 
+    @deprecated("`add_load_files_history` is deprecated", category=FutureWarning)
     def add_load_files_history(self, file_path: Sequence[str | Path], load_method: str):  # pragma: no cover
-        warnings.warn("`add_load_files_history` is deprecated", FutureWarning, stacklevel=2)
         return self.add_last_files(file_path, load_method)
 
     def add_last_files(self, file_path: Sequence[str | Path], load_method: str):
@@ -653,7 +649,10 @@ class BaseSettings(ViewSettings):
         :py:meth:`~.ProfileDict.get` of inner variable.
 
         :param key_path: dot separated path
-        :param default: default value if key is missed
+        :param default: default value if key is missed. If not None, a deep copy of it
+            is stored under `key_path` and returned.
+        :return: value stored under given path, or the stored copy of `default`
+        :raises KeyError: if the key is missing and `default` is None
         """
         if key_path.startswith(("algorithms.", "algorithm_widget_state.")) or key_path == "current_algorithm":
             warnings.warn("Use `set_algorithm_state` instead of `set` for algorithm state", FutureWarning, stacklevel=2)
@@ -677,7 +676,10 @@ class BaseSettings(ViewSettings):
         :py:meth:`~.ProfileDict.get` of inner variable.
 
         :param key_path: dot separated path
-        :param default: default value if key is missed
+        :param default: default value if key is missed. If not None, a deep copy of it
+            is stored under `key_path` and returned.
+        :return: value stored under given path, or the stored copy of `default`
+        :raises KeyError: if the key is missing and `default` is None
         """
         return self._last_algorithm_dict.get(f"{self._current_roi_dict}.{key_path}", default)
 
@@ -699,6 +701,7 @@ class BaseSettings(ViewSettings):
 
         :param folder_path: path to directory in which data should be saved.
             If is None then use :py:attr:`.json_folder_path`
+        :return: list of errors as tuples (exception, path to file which could not be saved)
         """
         if self.napari_settings.save is not None:
             self.napari_settings.save()
@@ -739,8 +742,9 @@ class BaseSettings(ViewSettings):
         """
         Load settings state from given directory.
 
-        :param folder_path: path to directory in which data should be saved.
+        :param folder_path: path to directory from which data should be loaded.
             If is None then use :py:attr:`.json_folder_path`
+        :return: dict mapping path of file loaded with problems to information about error
         """
         if folder_path is None:
             folder_path = self.json_folder_path

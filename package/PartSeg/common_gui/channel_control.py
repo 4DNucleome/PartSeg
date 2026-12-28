@@ -1,5 +1,4 @@
 import typing
-import warnings
 from functools import partial
 
 import qtawesome as qta
@@ -20,6 +19,7 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 from superqt import QEnumComboBox
+from typing_extensions import deprecated
 
 from PartSeg.common_backend.base_settings import ViewSettings
 from PartSeg.common_gui.collapse_checkbox import CollapseCheckbox
@@ -54,6 +54,7 @@ class ColorStyledDelegate(QStyledItemDelegate):
 
     :param base_height: height of single list element
     :param color_dict: Dict mapping name to colors
+    :param kwargs: additional arguments passed to :py:class:`QStyledItemDelegate` constructor
     """
 
     def __init__(self, base_height: int, color_dict: ColorMapDict, **kwargs):
@@ -94,6 +95,7 @@ class ColorComboBox(QComboBox):
     :param base_height: initial height of widget
     :param lock: show lock padlock to inform that fixed range is used
     :param blur: show info about blur selected
+    :param gamma: gamma value. If differ from 1 then info about gamma is shown
     """
 
     triangle_width = 20
@@ -497,8 +499,8 @@ class ColorComboBoxGroup(QWidget):
                 self.parameters_changed(i)
 
     @property
+    @deprecated("name is deprecated")
     def name(self):  # pragma: no cover
-        warnings.warn("name is deprecated", DeprecationWarning, stacklevel=2)
         return self.viewer_name
 
     def update_colors(self):

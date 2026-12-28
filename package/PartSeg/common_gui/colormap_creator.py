@@ -166,8 +166,8 @@ class ColormapEdit(QWidget):
         """
         Add color to current colormap.
 
-        :param color: Color with position.
-
+        :param position: position of color in colormap
+        :param color: color to add
         """
         ind = bisect.bisect_left(self.position_list, position)
         self.color_list.insert(ind, color)
@@ -379,6 +379,9 @@ class ChannelPreview(QWidget):
     :param colormap: colormap to show
     :param accepted: if checkbox should be checked
     :param name: name which will be emitted in all signals as first argument
+    :param removable: if colormap could be removed
+    :param used: if colormap is currently in use. Then checkbox is disabled
+    :param parent: parent widget
     """
 
     selection_changed = Signal(str, bool)
@@ -583,6 +586,7 @@ class ColormapList(QWidget):
         Check state of widget representing given colormap.
 
         :param name: name of colormap which representing widget should be checked
+        :return: if colormap is selected
         """
         return self._widget_dict[name].is_checked
 

@@ -117,6 +117,7 @@ def register(target: type[AlgorithmDescribeBase], target_type: RegisterEnum, rep
     :param target: operation to register in PartSeg inner structures
     :param target_type: Which type of operation.
     :param replace: force to replace operation if same name is defined. Dangerous.
+    :param old_names: list of old names of operation. Ignored for qss register
     """
     if target_type == RegisterEnum._qss_register:  # pylint: disable=protected-access
         qss_list.append(target)

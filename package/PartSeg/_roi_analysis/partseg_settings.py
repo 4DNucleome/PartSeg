@@ -1,8 +1,8 @@
 import typing
-import warnings
 from copy import deepcopy
 
 from qtpy.QtCore import Signal
+from typing_extensions import deprecated
 
 from PartSeg.common_backend.base_settings import BaseSettings, SaveSettingsDescription
 from PartSegCore.algorithm_describe_base import ROIExtractionProfile
@@ -142,8 +142,8 @@ class PartSettings(BaseSettings):
         ]
 
     @property
+    @deprecated("segmentation_pipelines is deprecated, use roi_pipelines")
     def segmentation_pipelines(self) -> dict[str, SegmentationPipeline]:
-        warnings.warn("segmentation_pipelines is deprecated, use roi_pipelines", DeprecationWarning, stacklevel=2)
         return self.roi_pipelines
 
     @property
@@ -151,8 +151,8 @@ class PartSettings(BaseSettings):
         return self._segmentation_pipelines_dict.get(self._current_roi_dict, EventedDict())
 
     @property
+    @deprecated("segmentation_profiles is deprecated, use roi_profiles")
     def segmentation_profiles(self) -> dict[str, ROIExtractionProfile]:
-        warnings.warn("segmentation_profiles is deprecated, use roi_profiles", DeprecationWarning, stacklevel=2)
         return self.roi_profiles
 
     @property

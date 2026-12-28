@@ -213,6 +213,7 @@ class Leaf(BaseModel):
         Return unit of selected measurement reflecting dimensionality.
 
         :param ndim: data dimensionality
+        :return: unit of measurement, including its power
         """
         from PartSegCore.analysis import MEASUREMENT_DICT  # noqa: PLC0415
 
@@ -385,8 +386,9 @@ class MeasurementMethodBase(AlgorithmDescribeBase, ABC):
         :param result_scalar: scalar to get proper units in result
         :param roi_alternative: dict with alternative roi representation (for plugin specific mapping)
         :param roi_annotation: dict with roi annotations (for plugin specific mapping)
-
-        List incomplete.
+        :param kwargs: measurement parameters selected by user and rest of the data provided by PartSeg,
+            like `image`, `area_array` or `bounds_info`. This list is incomplete.
+        :return: measurement value
         """
         raise NotImplementedError
 

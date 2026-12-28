@@ -107,7 +107,8 @@ class MainMenu(BaseMainMenu):
     def __init__(self, settings: StackSettings, main_window):
         """
         :type settings: StackSettings
-        :param settings:
+        :param settings: object to store application state
+        :param main_window: main window to which this menu belongs
         """
         super().__init__(settings, main_window)
         self.settings = settings

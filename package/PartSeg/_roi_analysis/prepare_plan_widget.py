@@ -993,7 +993,7 @@ class PlanPreview(QTreeWidget):
         :type deep: bool
         :param up_widget: List widget item
         :param node_plan: node from calculation plan
-        :return:
+        :param deep: if children of the node should be also added
         """
         widget = QTreeWidgetItem(up_widget)
         widget.setText(0, CalculationPlan.get_el_name(node_plan.operation))

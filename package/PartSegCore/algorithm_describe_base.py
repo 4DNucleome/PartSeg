@@ -34,8 +34,14 @@ class AlgorithmProperty:
     :param str name: name of parameter used in code
     :param str user_name: name presented to user in interface
     :param default_value: initial value which be used during interface generation
+    :param options_range: minimum and maximum allowed value, for numeric parameters
+    :param possible_values: collection of values from which user can select.
+        If it is a list then `value_type` is set to :py:class:`list`
+    :param value_type: type of parameter. If not provided, then type of `default_value` is used
     :param str help_text: toll tip presented to user when keep mouse over widget
-    :type value_type: type
+    :param per_dimension: if separate value should be provided for each dimension
+    :param mgi_options: options passed to magicgui when it is used to create widget
+    :param kwargs: only deprecated `property_type` (use `value_type` instead) is accepted
     """
 
     def __init__(
@@ -229,15 +235,24 @@ class Register(dict, typing.Generic[AlgorithmType]):
     Dict used for register :class:`.AlgorithmDescribeBase` classes.
     All registers from `PartSeg.PartSegCore.register` are this.
 
+    :param args: algorithms to register
     :param class_methods: list of method which should be implemented as class method it will be checked during add
-    as args or with :meth:`.Register.register`  method
+        as args or with :meth:`.Register.register`  method
     :param methods: list of method which should be instance method
+    :param suggested_base_class: base class for registered algorithms.
+        If `class_methods` or `methods` are not provided or empty
+        then its `need_class_method` and `need_method` attributes are used
+    :param kwargs: initial elements of register. It is suggested to not use this.
     """
 
     def __init__(self, *args: AlgorithmType, class_methods=None, methods=None, suggested_base_class=None, **kwargs):
         """
+        :param args: algorithms to register
         :param class_methods: list of method which should be class method
         :param methods: list of method which should be instance method
+        :param suggested_base_class: base class for registered algorithms.
+            If `class_methods` or `methods` are not provided or empty
+            then its `need_class_method` and `need_method` attributes are used
         :param kwargs: elements passed to OrderedDict constructor (may be initial elements). I suggest to not use this.
         """
         super().__init__(**kwargs)
@@ -283,6 +298,7 @@ class Register(dict, typing.Generic[AlgorithmType]):
         :param value: algorithm to register
         :param replace: replace existing algorithm, be patient with
         :param old_names: list of old names for registered class
+        :return: registered algorithm (the `value` argument)
         """
         self.check_function(value, "get_name", True)
         try:
@@ -428,6 +444,7 @@ class AlgorithmSelection(BaseModel, metaclass=AddRegisterMeta):  # pylint: disab
         :param value: algorithm to register
         :param replace: replace existing algorithm, be patient with
         :param old_names: list of old names for registered class
+        :return: registered algorithm (the `value` argument)
         """
         return cls.__register__.register(value, replace=replace, old_names=old_names)
 

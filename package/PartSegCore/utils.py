@@ -17,6 +17,7 @@ from local_migrator import register_class
 from psygnal import Signal
 from pydantic import BaseModel as PydanticBaseModel
 from sentry_sdk.utils import safe_repr as _safe_repr
+from typing_extensions import deprecated
 
 ErrorInfo = tuple[Exception, StackSummary | tuple[dict, StackSummary]]
 
@@ -138,6 +139,7 @@ class EventedDict(typing.MutableMapping):
 
     :param klass: class of stored data. It could be Type or dict with key as name of key and value as class of data.
         Key "*" is used as default class, for key different form specified one. .
+    :param kwargs: initial content of dictionary
     """
 
     setted = Signal(str)
@@ -328,6 +330,9 @@ class ProfileDict:
 
         :param key_path: path for which signal should be emitted
         :param callback: parameterless function which should be called
+        :param maxargs: maximum number of positional arguments passed to callback.
+            If None then it is determined from callback signature. It falls back to 0
+            for `superqt` callables and callables whose signature cannot be inspected.
 
         :return: callback function itself.
         """
@@ -343,6 +348,7 @@ class ProfileDict:
 
         :param key_path: Path to element. If is string then will be split on '.' (`key_path.split('.')`)
         :param value: Value to set.
+        :return: stored value. If `value` is dict then it is converted to :py:class:`EventedDict`
         """
         if isinstance(key_path, str):
             key_path = key_path.split(".")
@@ -410,8 +416,8 @@ class ProfileDict:
         """
         return check_loaded_dict(self.my_dict)
 
+    @deprecated("Deprecated, use pop errors instead", category=FutureWarning)
     def filter_data(self):  # pragma: no cover
-        warnings.warn("Deprecated, use pop errors instead", FutureWarning, stacklevel=2)
         self.pop_errors()
 
     def pop_errors(self) -> list[tuple[str, dict]]:
@@ -432,6 +438,7 @@ def check_loaded_dict(dkt) -> bool:
     Recursive check if dict `dkt` or any sub dict contains '__error__' key.
 
     :param dkt: dict to check
+    :return: False if '__error__' key is found, True otherwise
     """
     if not isinstance(dkt, (dict, EventedDict)):
         return True

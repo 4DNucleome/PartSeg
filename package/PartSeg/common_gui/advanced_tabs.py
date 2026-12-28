@@ -235,6 +235,8 @@ class AdvancedWindow(QTabWidget):
 
     :param settings: program settings
     :param image_view_names: passed as second argument to :py:class:`~.PColormapList`
+    :param reload_list: list of parameterless functions called when reload is triggered from the develop tab
+    :param parent: parent widget
     """
 
     def __init__(self, settings: BaseSettings, image_view_names: list[str], reload_list=None, parent=None):

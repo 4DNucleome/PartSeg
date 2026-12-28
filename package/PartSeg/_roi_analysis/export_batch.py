@@ -335,6 +335,7 @@ def export_to_archive(excel_path: Path, base_folder: Path, target_path: Path):
     :param Path excel_path: path to Excel file
     :param Path base_folder: base folder from where paths are calculated
     :param Path target_path: path to archive
+    :return: generator which yields number of already archived files. Path to archive is its return value
     """
     file_list = _extract_information_from_excel_to_export(excel_path, base_folder)
     if not file_list:

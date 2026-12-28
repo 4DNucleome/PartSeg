@@ -69,7 +69,6 @@ imagecodecs==2026.3.6
     # via partseg (pyproject.toml)
 imageio==2.39.0
     # via
-    #   -r requirements/version_denylist.txt
     #   partseg (pyproject.toml)
     #   napari
     #   napari-svg
@@ -294,12 +293,6 @@ pyopengl==4.0.0
     # via napari
 pyproject-hooks==1.3.3
     # via build
-pyqt5==5.15.11
-    # via -r requirements/version_denylist.txt
-pyqt5-qt5==5.15.19
-    # via pyqt5
-pyqt5-sip==12.20.2
-    # via pyqt5
 pyqt6==6.12.2
     # via
     #   partseg (pyproject.toml)

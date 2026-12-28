@@ -102,6 +102,7 @@ class StackSettings(BaseSettings):
         Needs instance of :py:class:`PartSeg.segmentation_mask.main_window.ChosenComponents` on variable
         :py:attr:`chosen_components_widget` (or something implementing its interface).
 
+        :param val: component number
         :return: if given component is selected
         """
         if self.chosen_components_widget is not None:

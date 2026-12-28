@@ -11,6 +11,7 @@ from functools import wraps
 from itertools import cycle, zip_longest
 
 import numpy as np
+from typing_extensions import deprecated
 
 from PartSegImage.channel_class import Channel
 
@@ -196,10 +197,14 @@ class Image:
 
     :param data: 5-dim array with order: time, z, y, x, channel
     :param spacing: spacing for z, y, x
+    :param time_increment: time between consecutive time points, in seconds
     :param file_path: path to image on disc
     :param mask: mask array in shape z,y,x
     :param channel_info: list of metadata stored per channel
     :param axes_order: allow to create Image object form data with different axes order, or missed axes
+    :param shift: position offset for z, y, x, in the same units as spacing (meters)
+    :param name: name of image
+    :param metadata_dict: additional metadata, stored in `metadata` attribute
 
     :cvar str ~.axis_order: internal order of axes
 
@@ -430,11 +435,9 @@ class Image:
         return [x.name for x in self._channel_info]
 
     @property
+    @deprecated("channel_pos is deprecated and code its using may not work properly", category=FutureWarning)
     def channel_pos(self) -> int:  # pragma: no cover
         """Channel axis. Need to have 'C' in :py:attr:`axis_order`."""
-        warnings.warn(
-            "channel_pos is deprecated and code its using may not work properly", category=FutureWarning, stacklevel=2
-        )
         return self.axis_order.index("C")
 
     @property
@@ -749,6 +752,7 @@ class Image:
             return num in self.channel_names
         return 0 <= num < self.channels
 
+    @deprecated("Image.get_layer is deprecated. Use get_data_by_axis instead")
     def get_layer(self, time: int, stack: int) -> np.ndarray:
         """
         Return single layer contains data for all channel.
@@ -757,9 +761,6 @@ class Image:
         :param stack: "z coordinate. For time data use 0.
         :return: data for given time and stack coordinate
         """
-        warnings.warn(
-            "Image.get_layer is deprecated. Use get_data_by_axis instead", category=DeprecationWarning, stacklevel=2
-        )
         return self.get_data_by_axis(T=time, Z=stack)
 
     @property

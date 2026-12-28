@@ -32,7 +32,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Check workflow files
-        uses: jdx/jactionlint@a802612e0846e690cda57bfdd3113b53cf4683a2  # v2.7.2
+        uses: jdx/jactionlint@e96132ce6c8d7f0053b56b652f86d8b5ae3e8ef5  # v3.1.0
 
   download_data:
     name: Download test data
@@ -197,7 +197,7 @@ jobs:
     needs: download_data
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e  # v0.11.3
+      - uses: prefix-dev/setup-pixi@d1af373bdf6d2a003fc7eb787cdc422fc85ab0aa  # v0.11.4
         with:
           environments: "test-py313-pyside6"
 
