@@ -302,6 +302,7 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
         Run calculation.
 
         :param report_fun: function used to trace progress
+        :return: result of calculation or None if there is no need to update previous result
         """
         # TODO Refactor
         self.old_threshold_info = self.threshold_info

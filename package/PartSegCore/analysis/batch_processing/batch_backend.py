@@ -121,6 +121,7 @@ def do_calculation(file_info: tuple[int, str], calculation: BaseCalculation) -> 
 
     :param file_info: index and path to file which should be processed
     :param calculation: calculation description
+    :return: index of file and list of calculation results. If calculation fail then list contains error information
     """
     with contextlib.suppress(AttributeError):
         SimpleITK.ProcessObject_SetGlobalDefaultNumberOfThreads(1)
@@ -952,6 +953,7 @@ class DataWriter:
         """
         Force write data for given calculation.
 
+        :param calculation: calculation for which data should be written
         :raises ValueError: when measurement is not added with :py:meth:`.add_data_part`
         :return: list of errors during write.
         """

@@ -79,6 +79,7 @@ class EnumComboBox(QEnumComboBox):
 
     :param enum: Enum on which base combo box should be created.
         For proper showing labels overload the ``__str__`` function of given :py:class:`enum.Enum`
+    :param parent: parent widget
     """
 
     def __init__(self, enum, parent=None):
@@ -124,7 +125,7 @@ class Spacing(QWidget):
         :param unit: unit of the values
         :param parent: parent widget
         :param input_type: type of the input widget
-        :type data_range: (float, float)
+        :param data_range: minimum and maximum value allowed in the widget
         """
         super().__init__(parent)
         layout = QHBoxLayout()
@@ -175,12 +176,14 @@ class CustomSpinBox(QSpinBox):
     """
     Spin box for integer with dynamic single steep.
 
-    :param bounds: Bounds for changing single step. Default value:
+    :param args: positional arguments passed to :py:class:`QSpinBox` constructor
+    :param bounds: Deprecated, currently ignored. Bounds for changing single step. Default value:
         ``((300, 1), (1000, 10), (10000, 100)), 1000``
         Format:
         ``(List[(threshold, single_step)], default_single_step)``
         the single_step is chosen by checking upper bound of threshold of
         current spin box value
+    :param kwargs: keyword arguments passed to :py:class:`QSpinBox` constructor
     """
 
     def __init__(self, *args, bounds=None, **kwargs):
@@ -194,12 +197,14 @@ class CustomDoubleSpinBox(QDoubleSpinBox):
     """
     Spin box for float with dynamic single steep.
 
-    :param bounds: Bounds for changing single step. Default value:
+    :param args: positional arguments passed to :py:class:`QDoubleSpinBox` constructor
+    :param bounds: Deprecated, currently ignored. Bounds for changing single step. Default value:
         ``((0.2, 0.01), (2, 0.1), (300, 1), (1000, 10), (10000, 100)), 1000``
         Format:
         ``(List[(threshold, single_step)], default_single_step)``
         the single_step is chosen by checking upper bound of threshold of
         current spin box value
+    :param kwargs: keyword arguments passed to :py:class:`QDoubleSpinBox` constructor
     """
 
     def __init__(self, *args, bounds=None, **kwargs):
@@ -215,6 +220,7 @@ class ProgressCircle(QWidget):
 
     :param background: color of background circle, need to be acceptable by :py:class:`PyQt5.QtGui.QColor` constructor.
     :param main_color: color of progress marking, need to be acceptable by :py:class:`PyQt5.QtGui.QColor` constructor.
+    :param parent: parent widget
 
     .. warning::
       This widget currently have no minimum size. You need to specify it in your code

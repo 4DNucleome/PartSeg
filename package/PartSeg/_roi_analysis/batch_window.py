@@ -388,7 +388,8 @@ class CalculationPrepare(QDialog):
         :param calculation_plan: calculation plan for this run
         :param measurement_file_path: path to measurement result file
         :param settings: settings object
-        :type batch_manager: CalculationManager
+        :param batch_manager: calculation manager, used to validate sheet name
+        :param parent: parent widget
         """
         super().__init__(parent=parent)
         self.setWindowTitle("Calculation start")

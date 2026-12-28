@@ -293,6 +293,7 @@ class QtAlgorithmProperty(AlgorithmProperty):
         """
         For each widget type return proper functions. This functions need instance as first argument.
 
+        :param widget: widget for which functions should be returned
         :return: (getter, setter)
         """
         if isinstance(widget, Widget):

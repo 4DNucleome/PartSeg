@@ -198,10 +198,14 @@ class Image:
 
     :param data: 5-dim array with order: time, z, y, x, channel
     :param spacing: spacing for z, y, x
+    :param time_increment: time between consecutive time points, in seconds
     :param file_path: path to image on disc
     :param mask: mask array in shape z,y,x
     :param channel_info: list of metadata stored per channel
     :param axes_order: allow to create Image object form data with different axes order, or missed axes
+    :param shift: position offset for z, y, x, in the same units as spacing (meters)
+    :param name: name of image
+    :param metadata_dict: additional metadata, stored in `metadata` attribute
 
     :cvar str ~.axis_order: internal order of axes
 

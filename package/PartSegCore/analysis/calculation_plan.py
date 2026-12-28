@@ -178,6 +178,8 @@ class MaskMapper(BaseModel):
         Calculate mask path based od file_path.
 
         :param file_path: path to proceeded file
+        :return: path to mask file. Implementations may return an empty string
+            if there is no mask for `file_path`.
         """
 
     @abstractmethod
@@ -599,7 +601,8 @@ class CalculationPlan:
 
     def get_node(self, search_pos: list[int] | None = None, parent=False) -> CalculationTree:
         """
-        :param search_pos:
+        :param search_pos: path to node, as list of children indices. If None then current position is used
+        :param parent: if parent of the selected node should be returned
         :return: CalculationTree
         """
         node = self.execution_tree

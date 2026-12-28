@@ -16,6 +16,7 @@ class CollapseCheckbox(QCheckBox):
     If triangle is ▼ then widgets are shown.
 
     :param info_text: optional text to be show
+    :param parent: parent widget
     """
 
     def __init__(self, info_text: str = "", parent: QWidget | None = None):
