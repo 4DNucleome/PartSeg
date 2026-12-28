@@ -748,10 +748,15 @@ class BaseMultiScaleOpening(TwoLevelThresholdBaseAlgorithm, ABC):  # pragma: no 
             if self.threshold_operator(self.threshold_info[1], self.threshold_info[0]):
                 self.final_sizes = np.bincount(finally_segment.flat)
                 return self.prepare_result(self.finally_segment)
-            mu_calc: BaseMuMid = MuMidSelection[self.new_parameters.mu_mid.name]
-            self.parameters["mu_mid"] = self.new_parameters.mu_mid
             sprawl_area = (self.sprawl_area > 0).astype(np.uint8)
             sprawl_area[finally_segment > 0] = 0
+            if not np.any(sprawl_area):
+                # components already fill whole sprawl area, so there is no pixel to calculate mid value
+                self.steps = 0
+                self.final_sizes = np.bincount(finally_segment.flat)
+                return self.prepare_result(finally_segment)
+            mu_calc: BaseMuMid = MuMidSelection[self.new_parameters.mu_mid.name]
+            self.parameters["mu_mid"] = self.new_parameters.mu_mid
             mid_val = mu_calc.value(
                 sprawl_area,
                 self.channel,

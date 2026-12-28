@@ -246,7 +246,7 @@ class MaskFile(MaskMapper):
         if self.name_dict is None:
             self.parse_map()
         try:
-            return self.name_dict[os.path.normpath(file_path)]
+            return self.name_dict[os.path.abspath(file_path)]
         except (KeyError, AttributeError):
             return ""
 

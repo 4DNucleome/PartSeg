@@ -1959,6 +1959,19 @@ class TestStatisticProfile:
             (AreaType.Mask_without_ROI, PerComponent.No),
             (PerComponent.No, AreaType.Mask_without_ROI),
         ),
+        ((AreaType.Mask, PerComponent.Yes), (AreaType.ROI, PerComponent.No), (PerComponent.Yes, AreaType.Mask)),
+        ((AreaType.ROI, PerComponent.No), (AreaType.Mask, PerComponent.Yes), (PerComponent.Yes, AreaType.Mask)),
+        ((AreaType.Mask, PerComponent.Yes), (AreaType.ROI, PerComponent.Yes), (PerComponent.Yes, AreaType.ROI)),
+        (
+            (AreaType.Mask, PerComponent.No),
+            (AreaType.ROI, PerComponent.Per_Mask_component),
+            (PerComponent.Per_Mask_component, AreaType.Mask),
+        ),
+        (
+            (AreaType.ROI, PerComponent.Per_Mask_component),
+            (AreaType.Mask, PerComponent.Yes),
+            (PerComponent.Yes, AreaType.Mask),
+        ),
     ],
 )
 def test_node_component_and_area_info(left, right, expected):
@@ -1995,6 +2008,54 @@ def test_ratio_with_per_component_denominator():
     assert list(df.index) == [1, 2]
     expected = [np.count_nonzero(mask) / np.count_nonzero(roi == i) for i in (1, 2)]
     npt.assert_allclose(df.iloc[:, 0].to_numpy(dtype=float), expected)
+
+
+MASK_VOLUME = Leaf(name="Volume", area=AreaType.Mask, per_component=PerComponent.No)
+MASK_VOLUME_PER_COMPONENT = Leaf(name="Volume", area=AreaType.Mask, per_component=PerComponent.Yes)
+ROI_VOLUME = Leaf(name="Volume", area=AreaType.ROI, per_component=PerComponent.No)
+ROI_VOLUME_PER_COMPONENT = Leaf(name="Volume", area=AreaType.ROI, per_component=PerComponent.Yes)
+ROI_VOLUME_PER_MASK = Leaf(name="Volume", area=AreaType.ROI, per_component=PerComponent.Per_Mask_component)
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "expected"),
+    [
+        (MASK_VOLUME, MASK_VOLUME_PER_COMPONENT, [500 / 200, 500 / 300]),
+        (MASK_VOLUME_PER_COMPONENT, ROI_VOLUME, [200 / 60, 300 / 60]),
+        (ROI_VOLUME, MASK_VOLUME_PER_COMPONENT, [60 / 200, 60 / 300]),
+        (ROI_VOLUME_PER_MASK, MASK_VOLUME_PER_COMPONENT, [30 / 200, 30 / 300]),
+        (MASK_VOLUME, ROI_VOLUME_PER_MASK, [500 / 30, 500 / 30]),
+        # single value divided by value per component, used as operand of the next division
+        (Node(left=ROI_VOLUME, op="/", right=MASK_VOLUME_PER_COMPONENT), ROI_VOLUME_PER_COMPONENT, None),
+    ],
+)
+def test_ratio_mask_components(left, right, expected):
+    """Number of ROI components differs from number of mask components."""
+    mask = np.zeros((1, 10, 50), dtype=np.uint8)
+    mask[:, :, :20] = 1
+    mask[:, :, 20:] = 2
+    roi = np.zeros(mask.shape, dtype=np.uint8)
+    roi[0, 0, :10] = 1
+    roi[0, 5, :20] = 2
+    roi[0, 0, 20:50] = 3
+    image = Image(roi, spacing=(10**-9,) * 3, axes_order="ZYX", mask=mask)
+    profile = MeasurementProfile(
+        name="test",
+        chosen_fields=[MeasurementEntry(name="ratio", calculation_tree=Node(left=left, op="/", right=right))],
+    )
+    result = profile.calculate(image, 0, roi, Units.nm)
+    df = result.to_dataframe()
+    if expected is None:
+        # ROI components 1 and 2 are in mask component 1, ROI component 3 is in mask component 2
+        assert result.get_component_info() == (False, True)
+        assert list(df.index) == [1, 2, 3]
+        npt.assert_allclose(df.iloc[:, -1], [60 / 200 / 10, 60 / 200 / 20, 60 / 300 / 30])
+        return
+    assert result.get_component_info() == (True, False)
+    assert list(df.index) == [1, 2]
+    assert list(df["Mask component"]) == [1, 2]
+    npt.assert_allclose(df.iloc[:, -1], expected)
+    npt.assert_allclose([row[-1] for row in result.get_separated()], expected)
 
 
 class TestMeasurementResult:
@@ -2149,6 +2210,15 @@ class TestMeasurementResult:
         assert np.all(df.columns == ["aa", "bb (np)"])
         assert np.all(df.index == [1, 2, 3])
         assert np.all(df.values == [[1, 4], [1, 5], [1, 6]])
+
+    def test_to_dataframe_roi_in_multiple_mask_components(self):
+        info = ComponentsInfo(np.arange(1, 3), np.arange(1, 3), {1: [1], 2: [1, 2]})
+        storage = MeasurementResult(info)
+        storage["aa"] = [4, 5], "", (PerComponent.Yes, AreaType.ROI)
+        storage["bb"] = [6, 7], "", (PerComponent.Yes, AreaType.Mask)
+        df = storage.to_dataframe()
+        assert list(df.index) == [1, 2, 2]
+        assert np.all(df.values == [[1, 4, 6], [1, 5, 6], [2, 5, 7]])
 
     def test_mask_aggregation(self):
         info = ComponentsInfo(np.arange(1, 4), np.arange(1, 3), {1: [1], 2: [2], 3: [1]})

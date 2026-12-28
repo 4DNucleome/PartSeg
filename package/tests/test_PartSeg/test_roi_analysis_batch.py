@@ -285,14 +285,13 @@ class TestOtherOperations:
 
     def test_save_action_unknown_method(self, qtbot, monkeypatch):
         messages = []
-        monkeypatch.setattr(
-            except_hook.QMessageBox, "exec_", lambda self: messages.append((self.windowTitle(), self.text()))
-        )
+        # do not check window title, because it is ignored on macOS
+        monkeypatch.setattr(except_hook.QMessageBox, "exec_", lambda self: messages.append(self.text()))
         widget = prepare_plan_widget.OtherOperations()
         qtbot.addWidget(widget)
         with qtbot.assert_not_emitted(widget.save_operation):
             widget.save_action()
-        assert messages == [("Save problem", "Not found save class")]
+        assert messages == ["Not found save class"]
 
     @pytest.mark.parametrize(("root_type", "replace"), [(NodeType.root, False), (NodeType.mask, True)])
     def test_set_current_node(self, qtbot, root_type, replace):

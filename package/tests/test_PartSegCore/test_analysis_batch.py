@@ -502,6 +502,7 @@ class TestMaskFile:
         monkeypatch.chdir(tmp_path)
         mapper = MaskFile(name="", path_to_file="map.csv")
         assert mapper.get_mask_path(str(tmp_path / "image.tif")) == str(tmp_path / "mask.tif")
+        assert mapper.get_mask_path("image.tif") == str(tmp_path / "mask.tif")
 
     def test_empty_mask(self, tmp_path):
         (tmp_path / "map.csv").write_text("image.tif;\n", encoding="utf-8")

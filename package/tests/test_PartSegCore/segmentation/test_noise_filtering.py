@@ -30,5 +30,6 @@ def test_layer_filter_ignore_z_spacing(name):
     algorithm = NoiseFilterSelection[name]
     arguments = algorithm.__argument_class__(dimension_type=DimensionType.Layer, radius=4)
     expected = algorithm.noise_filter(data, (2, 2, 2), arguments)
+    assert not np.allclose(expected, data)
     for z_spacing in (1, 5):
         npt.assert_array_equal(algorithm.noise_filter(data, (z_spacing, 2, 2), arguments), expected)
