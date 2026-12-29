@@ -1,7 +1,10 @@
 import locale
 import os
 from enum import Enum
+from typing import Any
 
+import numpy as np
+from numpy import typing as npt
 from qtpy.QtCore import Qt
 from qtpy.QtGui import QKeyEvent, QResizeEvent
 from qtpy.QtWidgets import (
@@ -35,45 +38,45 @@ class FileNamesEnum(Enum):
     Short = 2
     Full = 3
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
 class MeasurementsStorage:
     """class for storage measurements result."""
 
-    def __init__(self):
-        self.header = []
-        self.max_rows = 0
-        self.content = []
-        self.measurements = []
-        self.expand = True
-        self.show_units = False
-
-    def clear(self):
-        """Clear storage."""
+    def __init__(self) -> None:
         self.header = []
         self.max_rows = 0
         self.content = []
         self.measurements: list[MeasurementResult] = []
+        self.expand = True
+        self.show_units = False
 
-    def get_size(self, save_orientation: bool):
+    def clear(self) -> None:
+        """Clear storage."""
+        self.header = []
+        self.max_rows = 0
+        self.content = []
+        self.measurements = []
+
+    def get_size(self, save_orientation: bool) -> tuple[int, int]:
         if save_orientation:
             return self.max_rows, len(self.header)
 
         return len(self.header), self.max_rows
 
-    def set_expand(self, expand):
+    def set_expand(self, expand: bool) -> None:
         if self.expand != expand:
             self.expand = expand
             self.refresh()
 
-    def set_show_units(self, show_units):
+    def set_show_units(self, show_units: bool) -> None:
         if self.show_units != show_units:
             self.show_units = show_units
             self.refresh()
 
-    def refresh(self):
+    def refresh(self) -> None:
         self.header = []
         self.content = []
         self.max_rows = 0
@@ -99,7 +102,7 @@ class MeasurementsStorage:
                 self.content.append(previous_units)
                 self.header.append("Units")
 
-    def add_measurements(self, data: MeasurementResult):
+    def add_measurements(self, data: MeasurementResult) -> None:
         self.measurements.append(data)
         self.refresh()
 
@@ -131,7 +134,7 @@ class MeasurementWidgetBase(QWidget):
     :type segment: Segment
     """
 
-    def __init__(self, settings: PartSettings, segment=None):  # noqa: PLR0915
+    def __init__(self, settings: PartSettings, segment: Any = None) -> None:  # noqa: PLR0915
         super().__init__()
         self.settings = settings
         self.segment = segment
@@ -201,13 +204,13 @@ class MeasurementWidgetBase(QWidget):
         self.previous_profile = None
         self.update_measurement_list()
 
-    def check_if_measurement_can_be_calculated(self, name):  # pragma: no cover
+    def check_if_measurement_can_be_calculated(self, name: str) -> str:  # pragma: no cover
         raise NotImplementedError
 
-    def _get_mask(self):
+    def _get_mask(self) -> Any:
         raise NotImplementedError
 
-    def measurement_profile_selection_changed(self, index):
+    def measurement_profile_selection_changed(self, index: int) -> None:
         text = self.measurement_type.itemText(index)
         text = self.check_if_measurement_can_be_calculated(text)
         try:
@@ -227,7 +230,7 @@ class MeasurementWidgetBase(QWidget):
             self.recalculate_button.setToolTip("")
             self.recalculate_append_button.setToolTip("")
 
-    def copy_to_clipboard(self):
+    def copy_to_clipboard(self) -> None:
         s = ""
         for r in range(self.info_field.rowCount()):
             for c in range(self.info_field.columnCount()):
@@ -238,12 +241,12 @@ class MeasurementWidgetBase(QWidget):
             s = s[:-1] + "\n"  # eliminate last '\t'
         self.clip.setText(s)
 
-    def replace_measurement_result(self):
+    def replace_measurement_result(self) -> None:
         self.measurements_storage.clear()
         self.previous_profile = ""
         self.append_measurement_result()
 
-    def _update_file_info(self, save_orientation, rows, columns):
+    def _update_file_info(self, save_orientation: bool, rows: int, columns: int) -> None:
         if self.info_field.item(0, 0).text() != FILE_NAME_STR:
             return
         if self.file_names.currentEnum() == FileNamesEnum.No:
@@ -261,7 +264,7 @@ class MeasurementWidgetBase(QWidget):
                     item = self.info_field.item(x, y)
                     item.setText(os.path.basename(item.text()))
 
-    def refresh_view(self):
+    def refresh_view(self) -> None:
         self.measurements_storage.set_expand(self.expand_mode.isChecked())
         self.measurements_storage.set_show_units(not self.no_units.isChecked())
         self.info_field.clear()
@@ -279,10 +282,10 @@ class MeasurementWidgetBase(QWidget):
         self._update_file_info(save_orientation, rows, columns)
         self.info_field.setEditTriggers(QAbstractItemView.NoEditTriggers)
 
-    def append_measurement_result(self):  # pragma: no cover
+    def append_measurement_result(self) -> None:  # pragma: no cover
         raise NotImplementedError
 
-    def keyPressEvent(self, e: QKeyEvent):
+    def keyPressEvent(self, e: QKeyEvent) -> None:
         if not e.modifiers() & Qt.KeyboardModifier.ControlModifier:
             return
         selected = self.info_field.selectedRanges()
@@ -299,7 +302,7 @@ class MeasurementWidgetBase(QWidget):
                 s = s[:-1] + "\n"  # eliminate last '\t'
             self.clip.setText(s)
 
-    def update_measurement_list(self):
+    def update_measurement_list(self) -> None:
         self.measurement_type.blockSignals(True)
         available = sorted(self.settings.measurement_profiles.keys())
         text = self.measurement_type.currentText()
@@ -314,7 +317,7 @@ class MeasurementWidgetBase(QWidget):
         self.measurement_type.blockSignals(False)
 
     @staticmethod
-    def _move_widgets(widgets_list: list[tuple[QWidget, int]], layout1: QBoxLayout, layout2: QBoxLayout):
+    def _move_widgets(widgets_list: list[tuple[QWidget, int]], layout1: QBoxLayout, layout2: QBoxLayout) -> None:
         for el in widgets_list:
             layout1.removeWidget(el[0])
             layout2.addWidget(el[0], el[1])
@@ -340,17 +343,17 @@ class MeasurementWidget(MeasurementWidgetBase):
     :type segment: Segment
     """
 
-    def __init__(self, settings: PartSettings, segment=None):
+    def __init__(self, settings: PartSettings, segment: Any = None) -> None:
         super().__init__(settings, segment)
         self.channels_chose = ChannelComboBox()
         self.butt_layout3.insertWidget(0, QLabel("Channel:"))
         self.butt_layout3.insertWidget(1, self.channels_chose)
         self.settings.image_channel_count_changed.connect(self.image_changed)
 
-    def _get_mask(self):
+    def _get_mask(self) -> npt.NDArray[np.integer | np.bool_] | None:
         return self.settings.mask
 
-    def append_measurement_result(self):
+    def append_measurement_result(self) -> None:
         try:
             compute_class = self.settings.measurement_profiles[self.measurement_type.currentText()]
         except KeyError:
@@ -388,10 +391,10 @@ class MeasurementWidget(MeasurementWidgetBase):
         self.previous_profile = compute_class.name
         self.refresh_view()
 
-    def image_changed(self, channels_num):
+    def image_changed(self, channels_num: int) -> None:
         self.channels_chose.change_channels_num(channels_num)
 
-    def check_if_measurement_can_be_calculated(self, name):
+    def check_if_measurement_can_be_calculated(self, name: str) -> str:
         if name in (NO_MEASUREMENT_STRING, ""):
             return NO_MEASUREMENT_STRING
         profile: MeasurementProfile = self.settings.measurement_profiles.get(name)

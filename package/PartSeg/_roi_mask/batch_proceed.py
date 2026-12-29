@@ -32,9 +32,9 @@ class BatchProceed(QThread):
     multiple_result = Signal(MaskProjectTuple)
     algorithm: ROIExtractionAlgorithm
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
-        self.queue = Queue()
+        self.queue: Queue[BatchTask] = Queue()
         self.algorithm = None
         self.parameters = None
         self.file_list = []
@@ -42,17 +42,17 @@ class BatchProceed(QThread):
         self.result_dir = ""
         self.save_parameters = {}
 
-    def add_task(self, task: BatchTask | list[BatchTask]):
+    def add_task(self, task: BatchTask | list[BatchTask]) -> None:
         if isinstance(task, list):
             for el in task:
                 self.queue.put(el)
         else:
             self.queue.put(task)
 
-    def progress_info(self, name: str, text: str, num: int):
+    def progress_info(self, name: str, text: str, num: int) -> None:
         self.progress_signal.emit(text, num, name, self.index)
 
-    def run_calculation(self):  # noqa: PLR0912  # FIXME
+    def run_calculation(self) -> None:  # noqa: PLR0912  # FIXME
         while not self.queue.empty():
             task: BatchTask = self.queue.get()
             if isinstance(task.data, str):
@@ -109,6 +109,6 @@ class BatchProceed(QThread):
         self.index = 0
         self.execution_done.emit()
 
-    def run(self):
+    def run(self) -> None:
         self.index = 0
         self.run_calculation()

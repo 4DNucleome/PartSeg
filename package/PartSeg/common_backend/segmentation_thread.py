@@ -1,9 +1,13 @@
 import dataclasses
 import logging
+from typing import Any
 
+import numpy as np
+from numpy import typing as npt
 from qtpy.QtCore import QMutex, QThread, Signal
 
 from PartSegCore.segmentation.algorithm_base import ROIExtractionAlgorithm, ROIExtractionResult
+from PartSegImage import Image
 
 
 class SegmentationThread(QThread):
@@ -26,25 +30,25 @@ class SegmentationThread(QThread):
     exception_occurred = Signal(Exception)
     """Signal emitted when some exception occur during calculation. """
 
-    def __init__(self, algorithm: ROIExtractionAlgorithm):
+    def __init__(self, algorithm: ROIExtractionAlgorithm) -> None:
         super().__init__()
         self.finished.connect(self.finished_task)
         self.algorithm = algorithm
         self.clean_later = False
-        self.cache = None
-        self._image = None
-        self._mask = None
+        self.cache: tuple[tuple[Any, ...], dict[str, Any]] | None = None
+        self._image: Image | None = None
+        self._mask: npt.NDArray[np.integer | np.bool_] | None = None
         self.mutex = QMutex()
         self.rerun = False, QThread.InheritPriority
 
-    def get_info_text(self):
+    def get_info_text(self) -> str:
         """Proxy for :py:meth:`.SegmentationAlgorithm.get_info_text`."""
         return self.algorithm.get_info_text()
 
-    def send_info(self, text, num):
+    def send_info(self, text: str, num: int) -> None:
         self.progress_signal.emit(text, num)
 
-    def run(self):
+    def run(self) -> None:
         """Run the calculation."""
         if self.algorithm.image is None:
             # assertion for running algorithm without image
@@ -69,7 +73,7 @@ class SegmentationThread(QThread):
 
         self.execution_done.emit(segment_data)
 
-    def finished_task(self):
+    def finished_task(self) -> None:
         """
         Handle calculation finish. Check if cache is not empty.
         In such case start calculation again with new parameters.
@@ -94,7 +98,7 @@ class SegmentationThread(QThread):
             self.clean_later = False
         self.mutex.unlock()
 
-    def clean(self):
+    def clean(self) -> None:
         """
         Clean cache if thread is running. Call :py:meth:`SegmentationAlgorithm.clean` otherwise.
         """
@@ -105,7 +109,7 @@ class SegmentationThread(QThread):
             self.algorithm.clean()
         self.mutex.unlock()
 
-    def set_parameters(self, *args, **kwargs):
+    def set_parameters(self, *args: Any, **kwargs: Any) -> None:
         """
         Check if calculation is running.
         If yes then cache parameters until it finish, otherwise call :py:meth:`.SegmentationAlgorithm.set_parameters`.
@@ -118,7 +122,7 @@ class SegmentationThread(QThread):
             self.algorithm.set_parameters(*args, **kwargs)
         self.mutex.unlock()
 
-    def set_image(self, image):
+    def set_image(self, image: Image | None) -> None:
         """
         Check if calculation is running.
         If yes then cache parameters until it finish, otherwise call :py:meth:`.SegmentationAlgorithm.set_image`.
@@ -132,7 +136,7 @@ class SegmentationThread(QThread):
             self.algorithm.set_image(image)
         self.mutex.unlock()
 
-    def set_mask(self, mask):
+    def set_mask(self, mask: npt.NDArray[np.integer | np.bool_] | None) -> None:
         """
         Check if calculation is running.
         If yes then cache parameters until it finish, otherwise call :py:meth:`.SegmentationAlgorithm.set_mask`.
@@ -146,7 +150,7 @@ class SegmentationThread(QThread):
             self.algorithm.set_mask(mask)
         self.mutex.unlock()
 
-    def start(self, priority: "QThread.Priority" = QThread.InheritPriority):
+    def start(self, priority: "QThread.Priority" = QThread.InheritPriority) -> None:
         """
         If calculation is running remember to restart it with new parameters.
 

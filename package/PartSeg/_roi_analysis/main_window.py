@@ -1,8 +1,14 @@
 import os
+from collections.abc import Callable, Mapping
 from contextlib import suppress
+from pathlib import Path
+from typing import Any, Literal
 
+import numpy as np
+from napari.utils.events import Event
+from numpy import typing as npt
 from qtpy.QtCore import QByteArray, Qt
-from qtpy.QtGui import QIcon, QKeyEvent, QKeySequence, QResizeEvent
+from qtpy.QtGui import QCloseEvent, QIcon, QKeyEvent, QKeySequence, QResizeEvent, QShowEvent
 from qtpy.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -47,11 +53,11 @@ from PartSegCore.analysis.analysis_utils import SegmentationPipeline, Segmentati
 from PartSegCore.analysis.io_utils import create_history_element_from_project
 from PartSegCore.analysis.save_functions import save_dict
 from PartSegCore.io_utils import WrongFileTypeException
-from PartSegCore.project_info import HistoryElement, calculate_mask_from_project
+from PartSegCore.project_info import HistoryElement, ProjectInfoBase, calculate_mask_from_project
 from PartSegCore.roi_info import ROIInfo
 from PartSegCore.segmentation.algorithm_base import ROIExtractionResult
 from PartSegCore.utils import EventedDict
-from PartSegImage import TiffImageReader
+from PartSegImage import Image, TiffImageReader
 
 CONFIG_FOLDER = os.path.join(state_store.save_folder, "analysis")
 
@@ -63,7 +69,7 @@ class Options(QWidget):
         channel_control2: ChannelProperty,
         left_image: ResultImageView,
         synchronize: SynchronizeView,
-    ):
+    ) -> None:
         super().__init__()
         self._settings = settings
         self.left_panel = left_image
@@ -117,7 +123,7 @@ class Options(QWidget):
         settings.roi_changed.connect(self._refresh_compare_btn)
         settings.image_changed.connect(self._reset_compare_btn)
 
-    def setup_ui(self):
+    def setup_ui(self) -> None:
         layout = QVBoxLayout()
         layout2 = QHBoxLayout()
         layout2.setSpacing(1)
@@ -147,16 +153,16 @@ class Options(QWidget):
         self.setLayout(layout)
 
     @ensure_main_thread
-    def _update_profiles(self):
+    def _update_profiles(self) -> None:
         self.update_combo_box(self.choose_profile, self._settings.roi_profiles)
         self.update_tooltips()
 
     @ensure_main_thread
-    def _update_pipelines(self):
+    def _update_pipelines(self) -> None:
         self.update_combo_box(self.choose_pipe, self._settings.roi_pipelines)
         self.update_tooltips()
 
-    def compare_action(self):
+    def compare_action(self) -> None:
         if self.compare_btn.text() == "Compare":
             self._settings.set_segmentation_to_compare(self._settings.roi_info)
             self.compare_btn.setText("Remove")
@@ -164,11 +170,11 @@ class Options(QWidget):
             self._settings.set_segmentation_to_compare(ROIInfo(None))
             self.compare_btn.setText("Compare")
 
-    def calculation_finished(self):
+    def calculation_finished(self) -> None:
         self.execute_btn.setDisabled(self.interactive_use.isChecked())
         self.interactive_use.setEnabled(True)
 
-    def save_pipeline(self):
+    def save_pipeline(self) -> None:
         history = self._settings.get_history()
         if not history:
             QMessageBox.information(self, "No mask created", "There is no new mask created", QMessageBox.Ok)
@@ -210,7 +216,7 @@ class Options(QWidget):
             self._settings.dump()
             break
 
-    def choose_pipeline(self, text):
+    def choose_pipeline(self, text: str) -> None:
         if text == "<none>":
             return
         pipeline = self._settings.roi_pipelines[text]
@@ -226,7 +232,7 @@ class Options(QWidget):
             self.algorithm_choose_widget.change_algorithm(pipeline.segmentation.algorithm, pipeline.segmentation.values)
         self.choose_pipe.setCurrentIndex(0)
 
-    def update_tooltips(self):
+    def update_tooltips(self) -> None:
         for i in range(1, self.choose_profile.count()):
             if self.choose_profile.itemData(i, Qt.ItemDataRole.ToolTipRole) is not None:
                 continue
@@ -243,7 +249,7 @@ class Options(QWidget):
             self.choose_pipe.setItemData(i, tool_tip_text, Qt.ItemDataRole.ToolTipRole)
 
     @staticmethod
-    def update_combo_box(combo_box: QComboBox, dkt: dict):
+    def update_combo_box(combo_box: QComboBox, dkt: Mapping[str, Any]) -> None:
         current_names = set(dkt.keys())
         prev_names = {combo_box.itemText(i) for i in range(1, combo_box.count())}
         new_names = current_names - prev_names
@@ -258,14 +264,14 @@ class Options(QWidget):
         if len(new_names) > 0:
             combo_box.addItems(sorted(new_names))
 
-    def keyPressEvent(self, event: QKeyEvent):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         if (
             event.key() in [Qt.Key.Key_Enter, Qt.Key.Key_Return]
             and event.modifiers() == Qt.KeyboardModifier.ControlModifier
         ):
             self.execute_btn.click()
 
-    def save_profile(self):
+    def save_profile(self) -> None:
         widget: InteractiveAlgorithmSettingsWidget = self.algorithm_choose_widget.current_widget()
         while True:
             text, ok = QInputDialog.getText(self, "Profile Name", "Input profile name here")
@@ -284,7 +290,7 @@ class Options(QWidget):
             self._settings.dump()
             break
 
-    def change_profile(self, val):
+    def change_profile(self, val: str) -> None:
         self.choose_profile.setToolTip("")
         if val == "<none>":
             return
@@ -298,14 +304,14 @@ class Options(QWidget):
         self.interactive_use.setChecked(interactive)
 
     @property
-    def segmentation(self):
+    def segmentation(self) -> npt.NDArray[np.integer] | None:
         return self._settings.roi
 
     @property
-    def interactive(self):
+    def interactive(self) -> bool:
         return self.interactive_use.isChecked()
 
-    def hide_left_panel(self, val):
+    def hide_left_panel(self, val: bool) -> None:
         self._settings.set_in_profile("hide_left_panel", val)
         if val:
             self.synchronize_val = self.synchronize_checkbox.isChecked()
@@ -315,20 +321,20 @@ class Options(QWidget):
         self.synchronize_checkbox.setDisabled(val)
         self.left_panel.parent().setHidden(val)
 
-    def interactive_change(self, val):
+    def interactive_change(self, val: int) -> None:
         if val:
             self.execute_algorithm()
 
-    def algorithm_change(self, val):
+    def algorithm_change(self, val: str) -> None:
         self._settings.set("current_algorithm", val)
         if self.interactive:
             self.execute_algorithm()
 
-    def interactive_algorithm_execute(self):
+    def interactive_algorithm_execute(self) -> None:
         if self.interactive:
             self.execute_algorithm()
 
-    def execute_algorithm(self):
+    def execute_algorithm(self) -> None:
         widget: InteractiveAlgorithmSettingsWidget = self.algorithm_choose_widget.current_widget()
         if self._settings.image.is_time and not widget.algorithm.support_time():
             QMessageBox.information(
@@ -345,24 +351,24 @@ class Options(QWidget):
         self.interactive_use.setDisabled(True)
         widget.execute()
 
-    def execution_done(self, segmentation: ROIExtractionResult):
+    def execution_done(self, segmentation: ROIExtractionResult) -> None:
         if segmentation.info_text:
             QMessageBox.information(self, "Algorithm info", segmentation.info_text)
         self._settings.set_segmentation_result(segmentation)
         self.label.setText(self.sender().get_info_text())
 
-    def _refresh_compare_btn(self):
+    def _refresh_compare_btn(self) -> None:
         self.compare_btn.setEnabled(bool(self._settings.roi_info.bound_info))
 
-    def _reset_compare_btn(self):
+    def _reset_compare_btn(self) -> None:
         self.compare_btn.setText("Compare")
 
-    def showEvent(self, _event):
+    def showEvent(self, _event: QShowEvent) -> None:
         self.hide_left_panel_chk.setChecked(self._settings.get_from_profile("hide_left_panel", False))
 
 
 class MainMenu(BaseMainMenu):
-    def __init__(self, settings: PartSettings, main_window):
+    def __init__(self, settings: PartSettings, main_window: "MainWindow") -> None:
         super().__init__(settings, main_window)
         self.settings = settings
         self.open_btn = QPushButton("Open")
@@ -387,20 +393,20 @@ class MainMenu(BaseMainMenu):
         self.batch_processing_btn.clicked.connect(self.batch_window)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
-    def resizeEvent(self, event: QResizeEvent):
+    def resizeEvent(self, event: QResizeEvent) -> None:
         if event.size().width() < 800:
             self.batch_processing_btn.setVisible(False)
         else:
             self.batch_processing_btn.setVisible(True)
 
-    def keyPressEvent(self, event: QKeyEvent):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.matches(QKeySequence.Save):
             self.save_file()
         elif event.matches(QKeySequence.Open):
             self.load_data()
         super().keyPressEvent(event)
 
-    def save_file(self):
+    def save_file(self) -> None:
         base_values = self.settings.get("save_parameters", {})
         dial = PSaveDialog(
             save_dict,
@@ -422,7 +428,7 @@ class MainMenu(BaseMainMenu):
                 return
             base_values[selected_filter] = values
 
-            def exception_hook(exception):  # pragma: no cover
+            def exception_hook(exception: Exception) -> None:  # pragma: no cover
                 if isinstance(exception, ValueError):
                     show_warning("Save error", f"Error during saving\n{exception}", exception=exception)
                 else:
@@ -433,15 +439,15 @@ class MainMenu(BaseMainMenu):
             )
             dial2.exec_()
 
-    def mask_manager(self):
+    def mask_manager(self) -> None:
         if self.settings.roi is None:
             QMessageBox.information(self, "No segmentation", "Cannot create mask without segmentation")
             return
         dial = MaskDialog(self.settings)
         dial.exec_()
 
-    def load_data(self):
-        def exception_hook(exception):
+    def load_data(self) -> None:
+        def exception_hook(exception: Exception) -> None:
             if isinstance(exception, WrongFileTypeException):
                 show_warning(
                     OPEN_ERROR,
@@ -475,7 +481,7 @@ class MainMenu(BaseMainMenu):
         except ValueError as e:  # pragma: no cover
             show_warning("Open error", f"{e}", exception=e)
 
-    def batch_window(self):
+    def batch_window(self) -> None:
         if self.main_window.batch_window is None:
             self.main_window.batch_window = BatchWindow(self.settings)
             self.main_window.batch_window.show()
@@ -485,7 +491,7 @@ class MainMenu(BaseMainMenu):
         else:
             self.main_window.batch_window.show()
 
-    def advanced_window_show(self):
+    def advanced_window_show(self) -> None:
         if self.main_window.advanced_window.isVisible():
             self.main_window.advanced_window.activateWindow()
         else:
@@ -494,7 +500,7 @@ class MainMenu(BaseMainMenu):
 
 class MaskDialog(MaskDialogBase):
     # FIXME add tests
-    def next_mask(self):
+    def next_mask(self) -> None:
         project_info: ProjectTuple = self.settings.get_project_info()
         mask_property = self.mask_widget.get_mask_property()
         self.settings.set("mask_manager.mask_property", mask_property)
@@ -515,7 +521,7 @@ class MaskDialog(MaskDialogBase):
         self.settings.mask = mask
         self.close()
 
-    def prev_mask(self):
+    def prev_mask(self) -> None:
         history: HistoryElement = self.settings.history_pop()
         algorithm_name = self.settings.last_executed_algorithm
         algorithm_values = self.settings.get_algorithm(f"algorithms.{algorithm_name}")
@@ -539,8 +545,13 @@ class MainWindow(BaseMainWindow):
     initial_image_path = PartSegData.segmentation_analysis_default_image
 
     def __init__(  # noqa: PLR0915
-        self, config_folder=CONFIG_FOLDER, title="PartSeg", settings=None, signal_fun=None, initial_image=None
-    ):
+        self,
+        config_folder: str | Path = CONFIG_FOLDER,
+        title: str = "PartSeg",
+        settings: PartSettings | None = None,
+        signal_fun: Callable[[], Any] | None = None,
+        initial_image: Image | Literal[False] | None = None,
+    ) -> None:
         super().__init__(config_folder, title, settings, load_functions.load_dict, signal_fun)
         self.channel_info = "result_image"
         self.files_num = 2
@@ -607,7 +618,7 @@ class MainWindow(BaseMainWindow):
             geometry = self.settings.get_from_profile("main_window_geometry")
             self.restoreGeometry(QByteArray.fromHex(bytes(geometry, "ascii")))
 
-    def _setup_menu_bar(self):
+    def _setup_menu_bar(self) -> None:
         menu_bar = self.menuBar()
         file_menu = menu_bar.addMenu("File")
         file_menu.addAction("&Open").triggered.connect(self.main_menu.load_data)
@@ -634,22 +645,22 @@ class MainWindow(BaseMainWindow):
         help_menu.addAction("State directory").triggered.connect(self.show_settings_directory)
         help_menu.addAction("About").triggered.connect(self.show_about_dialog)
 
-    def _toggle_scale_bar(self):
+    def _toggle_scale_bar(self) -> None:
         self.raw_image.toggle_scale_bar()
         self.result_image.toggle_scale_bar()
         super()._toggle_scale_bar()
 
-    def toggle_left_panel(self):
+    def toggle_left_panel(self) -> None:
         self.options_panel.hide_left_panel(not self.settings.get_from_profile("hide_left_panel"))
 
-    def image_read(self):
+    def image_read(self) -> None:
         super().image_read()
         self.options_panel.interactive_algorithm_execute()
 
-    def reload(self):
+    def reload(self) -> None:
         self.options_panel.algorithm_choose_widget.reload(algorithm_description.AnalysisAlgorithmSelection)
 
-    def closeEvent(self, event):
+    def closeEvent(self, event: QCloseEvent) -> None:
         self.settings.set_in_profile("main_window_geometry", self.saveGeometry().toHex().data().decode("ascii"))
         self.options_panel.algorithm_choose_widget.recursive_get_values()
         if self.batch_window is not None:
@@ -672,15 +683,15 @@ class MainWindow(BaseMainWindow):
         super().closeEvent(event)
 
     @staticmethod
-    def get_project_info(file_path, image, roi_info=None):
+    def get_project_info(file_path: str, image: Image, roi_info: ROIInfo | None = None) -> ProjectTuple:
         if roi_info is None:
             roi_info = ROIInfo(None)
         return ProjectTuple(file_path=file_path, image=image, roi_info=roi_info)
 
-    def set_data(self, data):
+    def set_data(self, data: ProjectInfoBase | list[ProjectInfoBase] | None) -> None:
         self.main_menu.set_data(data)
 
-    def change_theme(self, event):
+    def change_theme(self, event: Event) -> None:
         self.raw_image.set_theme(self.settings.theme_name)
         self.result_image.set_theme(self.settings.theme_name)
         super().change_theme(event)

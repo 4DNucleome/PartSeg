@@ -25,21 +25,21 @@ from PartSegCore.analysis.algorithm_description import AnalysisAlgorithmSelectio
 
 
 class ObjectPreviewProtocol(typing.Protocol):
-    def preview_object(self, ob):
+    def preview_object(self, ob: typing.Any) -> None:
         raise NotImplementedError
 
 
 class ObjectPreview(QTextEdit):
     """Base class for viewer used by :py:class:`ExportDialog` to preview data."""
 
-    def preview_object(self, ob):
+    def preview_object(self, ob: typing.Any) -> None:
         raise NotImplementedError
 
 
 class StringViewer(ObjectPreview):
     """Simple __str__ serialization."""
 
-    def preview_object(self, ob):
+    def preview_object(self, ob: typing.Any) -> None:
         self.setText(str(ob))
 
 
@@ -49,13 +49,18 @@ class ProfileDictViewer(ObjectPreview):
     Serialized using :py:meth:`ObjectPreview.pretty_print`.
     """
 
-    def preview_object(self, ob: ROIExtractionProfile):
+    def preview_object(self, ob: ROIExtractionProfile) -> None:
         text = ob.pretty_print(AnalysisAlgorithmSelection.__register__)
         self.setText(text)
 
 
 class ExportDialog(QDialog):
-    def __init__(self, export_dict, viewer, parent=None):
+    def __init__(
+        self,
+        export_dict: typing.Mapping[str, typing.Any],
+        viewer: type[ObjectPreviewProtocol],
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent=parent)
         self.setWindowTitle("Export")
         self.export_dict = export_dict
@@ -99,7 +104,7 @@ class ExportDialog(QDialog):
         layout.addLayout(btn_layout)
         self.setLayout(layout)
 
-    def checked_change(self, item):
+    def checked_change(self, item: QListWidgetItem) -> None:
         if item.checkState() == Qt.CheckState.Unchecked:
             self.checked_num -= 1
         else:
@@ -109,20 +114,20 @@ class ExportDialog(QDialog):
         else:
             self.export_btn.setEnabled(True)
 
-    def preview(self):
+    def preview(self) -> None:
         if self.list_view.currentItem() is None:
             return  # TODO check this
         name = str(self.list_view.currentItem().text())
         self.viewer.preview_object(self.export_dict[name])
 
-    def check_change(self):
+    def check_change(self) -> None:
         item = self.list_view.currentItem()  # type: QListWidgetItem
         index = self.list_view.currentRow()
         checked = item.checkState() == Qt.CheckState.Checked
         self.check_state[index] = checked
         self.export_btn.setEnabled(np.any(self.check_state))
 
-    def uncheck_all(self):
+    def uncheck_all(self) -> None:
         for index in range(self.list_view.count()):
             item = self.list_view.item(index)
             item.setCheckState(Qt.CheckState.Unchecked)
@@ -130,7 +135,7 @@ class ExportDialog(QDialog):
         self.export_btn.setDisabled(True)
         self.checked_num = 0
 
-    def check_all(self):
+    def check_all(self) -> None:
         for index in range(self.list_view.count()):
             item = self.list_view.item(index)
             item.setCheckState(Qt.CheckState.Checked)
@@ -138,7 +143,7 @@ class ExportDialog(QDialog):
         self.check_state[...] = True
         self.export_btn.setDisabled(False)
 
-    def get_export_list(self):
+    def get_export_list(self) -> list[str]:
         res = []
         for num in range(self.list_view.count()):
             item = self.list_view.item(num)
@@ -146,7 +151,7 @@ class ExportDialog(QDialog):
                 res.append(str(item.text()))
         return res
 
-    def get_checked(self):
+    def get_checked(self) -> list[str]:
         return self.get_export_list()
 
 
@@ -158,7 +163,7 @@ class ImportDialog(QDialog):
         viewer: type[ObjectPreviewProtocol],
         expected_type: type | None = None,
         parent: QWidget | None = None,
-    ):
+    ) -> None:
         """
         :param import_dict: dict with data to import
         :param local_dict: dict with data already in project
@@ -225,7 +230,7 @@ class ImportDialog(QDialog):
         self.list_view.itemChanged.connect(self.checked_change)
         self.setup_ui(ommit_count)
 
-    def setup_ui(self, ommit_count):
+    def setup_ui(self, ommit_count: int) -> None:
         layout = QVBoxLayout()
         info_layout = QHBoxLayout()
         info_layout.addWidget(self.list_view, 2)
@@ -251,10 +256,12 @@ class ImportDialog(QDialog):
         layout.addLayout(btn_layout)
         self.setLayout(layout)
 
-    def rename_func(self, ob_name, new_name_field, rename_radio):
+    def rename_func(
+        self, ob_name: str, new_name_field: QLineEdit, rename_radio: QRadioButton
+    ) -> typing.Callable[[], None]:
         end_reg = re.compile(r"(.*) \((\d+)\)$")
 
-        def in_func():
+        def in_func() -> None:
             if not rename_radio.isChecked() or str(new_name_field.text()).strip():
                 return
 
@@ -271,14 +278,14 @@ class ImportDialog(QDialog):
 
         return in_func
 
-    def block_import(self, radio_btn, name_field):
-        def inner_func():
+    def block_import(self, radio_btn: QRadioButton, name_field: QLineEdit) -> typing.Callable[[], None]:
+        def inner_func() -> None:
             text = str(name_field.text()).strip()
             self.import_btn.setDisabled(not text and radio_btn.isChecked())
 
         return inner_func
 
-    def preview(self):
+    def preview(self) -> None:
         item = self.list_view.currentItem()
         name = str(item.text(0))
         self.viewer.preview_object(self.import_dict[name])
@@ -287,7 +294,7 @@ class ImportDialog(QDialog):
         else:
             self.local_viewer.clear()
 
-    def checked_change(self, item, _):
+    def checked_change(self, item: QTreeWidgetItem, _: int) -> None:
         if item.checkState(0) == Qt.CheckState.Unchecked:
             self.checked_num -= 1
             if self.list_view.itemWidget(item, 1) is not None:
@@ -305,7 +312,7 @@ class ImportDialog(QDialog):
         else:
             self.import_btn.setEnabled(True)
 
-    def get_import_list(self):
+    def get_import_list(self) -> list[tuple[str, str]]:
         res = []
         for index in range(self.list_view.topLevelItemCount()):
             item = self.list_view.topLevelItem(index)
@@ -318,14 +325,14 @@ class ImportDialog(QDialog):
                     res.append((name, name))
         return res
 
-    def uncheck_all(self):
+    def uncheck_all(self) -> None:
         for index in range(self.list_view.topLevelItemCount()):
             item = self.list_view.topLevelItem(index)
             item.setCheckState(0, Qt.CheckState.Unchecked)
         self.import_btn.setDisabled(True)
         self.checked_num = 0
 
-    def check_all(self):
+    def check_all(self) -> None:
         for index in range(self.list_view.topLevelItemCount()):
             item = self.list_view.topLevelItem(index)
             item.setCheckState(0, Qt.CheckState.Checked)

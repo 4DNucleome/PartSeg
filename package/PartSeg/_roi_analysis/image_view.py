@@ -16,7 +16,7 @@ class ResultImageView(ImageView):
     :type _settings PartSettings:
     """
 
-    def __init__(self, settings: PartSettings, channel_property: ChannelProperty, name: str):
+    def __init__(self, settings: PartSettings, channel_property: ChannelProperty, name: str) -> None:
         super().__init__(settings, channel_property, name)
         self._channel_control_top = True
         self.only_border = QCheckBox("")
@@ -51,26 +51,26 @@ class ResultImageView(ImageView):
         self.settings.connect_to_profile(f"{self.name}.image_state.only_border", self._set_border_from_settings)
         self.settings.connect_to_profile(f"{self.name}.image_state.opacity", self._set_opacity_from_settings)
 
-    def _set_border(self, value: bool):
+    def _set_border(self, value: bool) -> None:
         self.settings.set_in_profile(f"{self.name}.image_state.only_border", value)
 
-    def _set_opacity(self, value: float):
+    def _set_opacity(self, value: float) -> None:
         self.settings.set_in_profile(f"{self.name}.image_state.opacity", value)
 
-    def _set_border_from_settings(self):
+    def _set_border_from_settings(self) -> None:
         self.only_border.setChecked(self.settings.get_from_profile(f"{self.name}.image_state.only_border", False))
 
-    def _set_opacity_from_settings(self):
+    def _set_opacity_from_settings(self) -> None:
         self.opacity.setValue(self.settings.get_from_profile(f"{self.name}.image_state.opacity", 1))
 
-    def _set_roi_alternative_version(self, name: str):
+    def _set_roi_alternative_version(self, name: str) -> None:
         self.roi_alternative_selection = name
         self.update_roi_border()
 
-    def any_roi(self):
+    def any_roi(self) -> bool:
         return any(image_info.roi is not None for image_info in self.image_info.values())
 
-    def available_alternatives(self):
+    def available_alternatives(self) -> set[str]:
         available_alternatives = set()
         for image_info in self.image_info.values():
             if image_info.roi_info.alternative:
@@ -88,7 +88,7 @@ class ResultImageView(ImageView):
         self.only_border.setVisible(show)
         self.update_alternatives()
 
-    def update_alternatives(self):
+    def update_alternatives(self) -> None:
         alternatives = self.available_alternatives()
         self.roi_alternative_select.setVisible(bool(alternatives))
         text = self.roi_alternative_select.currentText()
@@ -101,7 +101,7 @@ class ResultImageView(ImageView):
             self.roi_alternative_select.setCurrentIndex(values.index(text))
         self.roi_alternative_select.blockSignals(block)
 
-    def resizeEvent(self, event: QResizeEvent):
+    def resizeEvent(self, event: QResizeEvent) -> None:
         if event.size().width() > 800 and not self._channel_control_top:
             w = self.btn_layout2.takeAt(0).widget()
             channel_control_index = self.btn_layout.indexOf(self.search_roi_btn) + 1
@@ -123,7 +123,7 @@ class ResultImageView(ImageView):
 
 
 class CompareImageView(ResultImageView):
-    def __init__(self, settings: PartSettings, channel_property: ChannelProperty, name: str):
+    def __init__(self, settings: PartSettings, channel_property: ChannelProperty, name: str) -> None:
         super().__init__(settings, channel_property, name)
         settings.roi_changed.disconnect(self.set_roi)
         settings.roi_clean.disconnect(self.set_roi)
@@ -131,7 +131,7 @@ class CompareImageView(ResultImageView):
 
 
 class SynchronizeView(QObject):
-    def __init__(self, image_view1: ImageView, image_view2: ImageView, parent=None):
+    def __init__(self, image_view1: ImageView, image_view2: ImageView, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self.image_view1 = image_view1
         self.image_view2 = image_view2
@@ -139,11 +139,11 @@ class SynchronizeView(QObject):
         self.image_view1.view_changed.connect(self.synchronize_views)
         self.image_view2.view_changed.connect(self.synchronize_views)
 
-    def set_synchronize(self, val: bool):
+    def set_synchronize(self, val: bool) -> None:
         self.synchronize = val
 
     @Slot()
-    def synchronize_views(self):
+    def synchronize_views(self) -> None:
         if not self.synchronize or self.image_view1.isHidden() or self.image_view2.isHidden():
             return
         sender = self.sender()

@@ -22,7 +22,7 @@ class PartiallyConstDict(QObject, MutableMapping, Generic[T], metaclass=QtMeta):
     const_item_dict: ClassVar[dict[str, Any]] = {}
     """Dict with non removable elements"""
 
-    def __init__(self, editable_items):
+    def __init__(self, editable_items: MutableMapping[str, Any]) -> None:
         super().__init__()
         self.editable_items = editable_items
         self._order_dict = {
@@ -52,7 +52,7 @@ class PartiallyConstDict(QObject, MutableMapping, Generic[T], metaclass=QtMeta):
         except KeyError as e:
             raise KeyError(f"Element {key} not found") from e
 
-    def __delitem__(self, key: str):
+    def __delitem__(self, key: str) -> None:
         if key in self.const_item_dict:
             raise ValueError(f"Cannot delete base item {key}")
         item = self.editable_items[key]
@@ -60,7 +60,7 @@ class PartiallyConstDict(QObject, MutableMapping, Generic[T], metaclass=QtMeta):
         del self._order_dict[key]
         self.item_removed.emit(item)
 
-    def _refresh_order(self):
+    def _refresh_order(self) -> None:
         """Workaround for load data problem."""
         self._order_dict = {
             name: i for i, name in enumerate(itertools.chain(self.const_item_dict.keys(), self.editable_items.keys()))

@@ -19,7 +19,7 @@ IGNORE_FILE_PATH = (Path(state_store.save_folder) / ".." / IGNORE_FILE).resolve(
 
 
 class SurveyMessageBox(QMessageBox):
-    def __init__(self, survey_url: str, parent: QWidget = None):
+    def __init__(self, survey_url: str, parent: QWidget = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("PartSeg survey")
         self.setIcon(QMessageBox.Icon.Information)
@@ -36,14 +36,14 @@ class SurveyMessageBox(QMessageBox):
         self._open_btn.clicked.connect(self._open_survey)
         self._ignore_btn.clicked.connect(self._ignore_survey)
 
-    def _open_survey(self):
+    def _open_survey(self) -> None:
         webbrowser.open(self.survey_url)
 
-    def _ignore_survey(self):
+    def _ignore_survey(self) -> None:
         with IGNORE_FILE_PATH.open("w") as f_p:
             f_p.write(self.survey_url)
 
-    def exec_(self):
+    def exec_(self) -> int:
         result = super().exec_()
         if not IGNORE_FILE_PATH.parent.exists():
             IGNORE_FILE_PATH.parent.mkdir(parents=True)
@@ -57,13 +57,15 @@ class CheckSurveyThread(QThread):
     .. _PYPI: https://pypi.org/project/PartSeg/
     """
 
-    def __init__(self, survey_file_url="https://raw.githubusercontent.com/4DNucleome/PartSeg/develop/survey_url.txt"):
+    def __init__(
+        self, survey_file_url: str = "https://raw.githubusercontent.com/4DNucleome/PartSeg/develop/survey_url.txt"
+    ) -> None:
         super().__init__()
         self.survey_file_url = survey_file_url
         self.survey_url = ""
         self.finished.connect(self.show_version_info)
 
-    def run(self):
+    def run(self) -> None:
         """Check if there is any active survey."""
         if IGNORE_FILE_PATH.exists() and (time.time() - os.path.getmtime(IGNORE_FILE_PATH)) < 60 * 60 * 16:
             return
@@ -71,7 +73,7 @@ class CheckSurveyThread(QThread):
             self.survey_url = r.read().decode("utf-8").strip()
 
     @ensure_main_thread
-    def show_version_info(self):
+    def show_version_info(self) -> None:
         if os.path.exists(IGNORE_FILE_PATH):
             with open(IGNORE_FILE_PATH) as f_p:
                 old_survey_link = f_p.read().strip()

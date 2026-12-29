@@ -10,14 +10,14 @@ from PartSeg._launcher.check_version import IGNORE_FILE
 from PartSeg.common_backend import napari_get_settings
 
 
-def _parse_version(name):
+def _parse_version(name: str) -> packaging.version.Version | None:
     try:
         return packaging.version.parse(name)
     except packaging.version.InvalidVersion:
         return None
 
 
-def import_config():
+def import_config() -> None:
     """
     Check if settings folder for current version already exists.
 

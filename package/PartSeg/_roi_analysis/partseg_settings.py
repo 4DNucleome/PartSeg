@@ -1,5 +1,6 @@
 import typing
 from copy import deepcopy
+from pathlib import Path
 
 from qtpy.QtCore import Signal
 from typing_extensions import deprecated
@@ -39,7 +40,7 @@ class PartSettings(BaseSettings):
         "multiple_open_directory",
     ]
 
-    def __init__(self, json_path, profile_name="default"):
+    def __init__(self, json_path: str | Path, profile_name: str = "default") -> None:
         super().__init__(json_path, profile_name)
         self._mask = None
         self.compare_segmentation = None
@@ -52,7 +53,7 @@ class PartSettings(BaseSettings):
         self._measurement_profiles_dict.connect("", self.measurement_profiles_changed.emit, maxargs=0)
         self._batch_plans_dict.connect("", self.batch_plans_changed.emit, maxargs=0)
 
-    def fix_history(self, algorithm_name, algorithm_values):
+    def fix_history(self, algorithm_name: str, algorithm_values: dict[str, typing.Any]) -> None:
         """
         Set new algorithm parameters to.
 
@@ -64,14 +65,14 @@ class PartSettings(BaseSettings):
         )
 
     @staticmethod
-    def cmp_history_element(el1: HistoryElement, el2: HistoryElement):
+    def cmp_history_element(el1: HistoryElement, el2: HistoryElement) -> bool:
         return el1.mask_property == el2.mask_property
 
-    def set_segmentation_to_compare(self, segmentation: ROIInfo):
+    def set_segmentation_to_compare(self, segmentation: ROIInfo) -> None:
         self.compare_segmentation = segmentation
         self.compare_segmentation_change.emit(segmentation)
 
-    def _image_changed(self):
+    def _image_changed(self) -> None:
         super()._image_changed()
         self._mask = None
 
@@ -97,7 +98,7 @@ class PartSettings(BaseSettings):
             points=self.points,
         )
 
-    def set_project_info(self, data: ProjectTuple | MaskInfo | PointsInfo):
+    def set_project_info(self, data: ProjectTuple | MaskInfo | PointsInfo) -> None:
         if isinstance(data, MaskInfo):
             self.mask = data.mask_array
             return

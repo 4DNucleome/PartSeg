@@ -4,13 +4,14 @@ import os
 import tarfile
 import time
 import zipfile
+from collections.abc import Generator
 from contextlib import suppress
 from pathlib import Path
 
 import requests
 from openpyxl import load_workbook
 from qtpy.QtCore import QByteArray, Qt
-from qtpy.QtGui import QIcon
+from qtpy.QtGui import QCloseEvent, QIcon
 from qtpy.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -107,7 +108,7 @@ class ExportProjectDialog(QDialog):
 
         self._setup_ui()
 
-    def _setup_ui(self):
+    def _setup_ui(self) -> None:
         layout = QGridLayout()
 
         layout.addWidget(self.info_label, 0, 0, 1, 3)
@@ -145,11 +146,11 @@ class ExportProjectDialog(QDialog):
             geometry = self.settings.get_from_profile("export_window_geometry")
             self.restoreGeometry(QByteArray.fromHex(bytes(geometry, "ascii")))
 
-    def closeEvent(self, event) -> None:
+    def closeEvent(self, event: QCloseEvent) -> None:
         self.settings.set_in_profile("export_window_geometry", self.saveGeometry().toHex().data().decode("ascii"))
         super().closeEvent(event)
 
-    def _export_archive(self):
+    def _export_archive(self) -> None:
         self.info_label.setVisible(False)
         self.export_btn.setDisabled(True)
         self.export_to_zenodo_btn.setDisabled(True)
@@ -180,21 +181,21 @@ class ExportProjectDialog(QDialog):
             )
             self.worker.start()
 
-    def _export_finished(self):
+    def _export_finished(self) -> None:
         self.progress_bar.setVisible(False)
         self.progress_bar.setValue(0)
         self.worker = None
         self._check_if_enable_zenodo_btn()
         self._check_if_enable_export_btn()
 
-    def _export_returned(self, result):
+    def _export_returned(self, result: Path | str) -> None:
         self.info_label.setText(f"Export finished. {result}")
         self.info_label.setVisible(True)
 
-    def _progress(self, value: int):
+    def _progress(self, value: int) -> None:
         self.progress_bar.setValue(value)
 
-    def _export_to_zenodo(self):
+    def _export_to_zenodo(self) -> None:
         self.info_label.setVisible(False)
         self.export_btn.setDisabled(True)
         self.export_to_zenodo_btn.setDisabled(True)
@@ -232,16 +233,16 @@ class ExportProjectDialog(QDialog):
         self.settings.set("zenodo_orcid", self.zenodo_orcid.text())
         self.worker.start()
 
-    def _export_errored(self, value):
+    def _export_errored(self, value: Exception) -> None:
         self.info_label.setText(f"Error: {value}")
         self.info_label.setVisible(True)
 
-    def _could_export(self):
+    def _could_export(self) -> bool:
         dir_path = Path(self.base_folder.text())
         excel_path = Path(self.excel_path.text())
         return self._all_files_exists and dir_path.is_dir() and excel_path.exists() and excel_path.is_file()
 
-    def _check_if_enable_zenodo_btn(self):
+    def _check_if_enable_zenodo_btn(self) -> None:
         self.export_to_zenodo_btn.setEnabled(
             bool(
                 self._could_export()
@@ -253,10 +254,10 @@ class ExportProjectDialog(QDialog):
             )
         )
 
-    def _check_if_enable_export_btn(self):
+    def _check_if_enable_export_btn(self) -> None:
         self.export_btn.setEnabled(self._could_export())
 
-    def select_folder(self):
+    def select_folder(self) -> None:
         dial = SelectDirectoryDialog(
             settings=self.settings,
             settings_path=[IO_BATCH_DIRECTORY, OPEN_DIRECTORY],
@@ -266,7 +267,7 @@ class ExportProjectDialog(QDialog):
         if dial.exec_():
             self.base_folder.setText(dial.selectedFiles()[0])
 
-    def select_excel(self):
+    def select_excel(self) -> None:
         dial = PLoadDialog(LoadPlanExcel, settings=self.settings, path=IO_SAVE_DIRECTORY)
         if dial.exec_():
             file_path = str(dial.selectedFiles()[0])
@@ -274,7 +275,7 @@ class ExportProjectDialog(QDialog):
                 file_path += ".xlsx"
             self.excel_path.setText(file_path)
 
-    def _excel_path_changed(self):
+    def _excel_path_changed(self) -> None:
         excel_path = Path(self.excel_path.text())
         if not excel_path.exists() or not excel_path.is_file():
             return
@@ -328,7 +329,7 @@ def _extract_information_from_excel_to_export(
     return file_list
 
 
-def export_to_archive(excel_path: Path, base_folder: Path, target_path: Path):
+def export_to_archive(excel_path: Path, base_folder: Path, target_path: Path) -> Generator[int, None, Path]:
     """
     Export files to archive.
 
@@ -381,7 +382,7 @@ class ZenodoCreateError(ValueError):
     pass
 
 
-def sleep_with_rate(response: requests.Response):
+def sleep_with_rate(response: requests.Response) -> None:
     """Sleep with rate limit."""
     if "X-RateLimit-Remaining" not in response.headers:
         return
@@ -405,7 +406,7 @@ def export_to_zenodo(
     orcid: str,
     description: str,
     zenodo_url: str = "https://zenodo.org/api/deposit/depositions",
-):
+) -> Generator[int, None, str]:
     """
     Export project to Zenodo.
 

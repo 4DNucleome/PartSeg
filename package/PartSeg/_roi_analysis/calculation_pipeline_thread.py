@@ -1,4 +1,6 @@
 import numpy as np
+from numpy import typing as npt
+from qtpy.QtCore import QObject
 
 from PartSeg.common_backend.progress_thread import ProgressTread
 from PartSegCore.analysis.analysis_utils import SegmentationPipeline
@@ -9,7 +11,13 @@ from PartSegImage import Image
 class CalculatePipelineThread(ProgressTread):
     result: PipelineResult | None
 
-    def __init__(self, image: Image, mask: np.ndarray | None, pipeline: SegmentationPipeline, parent=None):
+    def __init__(
+        self,
+        image: Image,
+        mask: npt.NDArray[np.integer | np.bool_] | None,
+        pipeline: SegmentationPipeline,
+        parent: QObject | None = None,
+    ) -> None:
         """Class for running the segmentation pipeline in a separate thread.
 
         :param image: Image to process
@@ -23,7 +31,7 @@ class CalculatePipelineThread(ProgressTread):
         self.pipeline = pipeline
         self.result = None
 
-    def run(self):
+    def run(self) -> None:
         try:
             self.result = calculate_pipeline(
                 image=self.image, mask=self.mask, pipeline=self.pipeline, report_fun=self.info_function

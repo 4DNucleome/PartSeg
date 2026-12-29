@@ -2,7 +2,7 @@ from vispy.app import MouseEvent
 
 from PartSeg._roi_mask.stack_settings import StackSettings
 from PartSeg.common_gui.channel_control import ChannelProperty
-from PartSeg.common_gui.napari_image_view import ImageInfo, ImageView, LabelEnum
+from PartSeg.common_gui.napari_image_view import ColorInfo, ImageInfo, ImageView, LabelEnum
 
 
 class StackImageView(ImageView):
@@ -14,18 +14,18 @@ class StackImageView(ImageView):
 
     settings: StackSettings
 
-    def __init__(self, settings: StackSettings, channel_property: ChannelProperty, name: str):
+    def __init__(self, settings: StackSettings, channel_property: ChannelProperty, name: str) -> None:
         super().__init__(settings, channel_property, name)
         self.viewer_widget.canvas.events.mouse_press.connect(self.component_click)
 
-    def refresh_selected(self):
+    def refresh_selected(self) -> None:
         if (
             self.settings.get_from_profile(f"{self.name}.image_state.show_label", LabelEnum.Show_results)
             == LabelEnum.Show_selected
         ):
             self.update_roi_labeling()
 
-    def component_click(self, _event: MouseEvent):
+    def component_click(self, _event: MouseEvent) -> None:
         cords = self._coordinates()
         if cords is None:
             return
@@ -38,7 +38,7 @@ class StackImageView(ImageView):
             if component := image_info.roi_info.roi[tuple(moved_coords)]:
                 self.component_clicked.emit(component)
 
-    def get_roi_view_parameters(self, image_info: ImageInfo):
+    def get_roi_view_parameters(self, image_info: ImageInfo) -> ColorInfo:
         res = super().get_roi_view_parameters(image_info=image_info)
 
         if (

@@ -19,13 +19,13 @@ if TYPE_CHECKING:
 
 
 class Prepare(QThread):
-    def __init__(self, module: str):
+    def __init__(self, module: str) -> None:
         super().__init__()
         self.module = module
         self.result = None
         self.errors = {}
 
-    def run(self):
+    def run(self) -> None:
         if not self.module:  # pragma: no cover
             return
 
@@ -45,7 +45,7 @@ class Prepare(QThread):
 class PartSegGUILauncher(QWidget):
     launched = Signal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.lib_path = ""
         self.final_title = ""
@@ -75,40 +75,40 @@ class PartSegGUILauncher(QWidget):
         self.prepare.finished.connect(self.launch)
         self.wind = []
 
-    def launch_analysis(self):
+    def launch_analysis(self) -> None:
         self._launch_begin()
         self._launch_analysis()
         self.prepare.start()
 
-    def _launch_analysis(self):
+    def _launch_analysis(self) -> None:
         self.lib_path = "PartSeg._roi_analysis.main_window"
         self.final_title = f"{APP_NAME} {ANALYSIS_NAME}"
         self.prepare.module = self.lib_path
 
-    def launch_mask(self):
+    def launch_mask(self) -> None:
         self._launch_begin()
         self._launch_mask()
         self.prepare.start()
 
-    def _launch_mask(self):
+    def _launch_mask(self) -> None:
         self.lib_path = "PartSeg._roi_mask.main_window"
         self.final_title = f"{APP_NAME} {MASK_NAME}"
         self.prepare.module = self.lib_path
 
-    def _launch_begin(self):
+    def _launch_begin(self) -> None:
         self.progress.setVisible(True)
         self.progress.setRange(0, 0)
         self.analysis_button.setDisabled(True)
         self.mask_button.setDisabled(True)
         import_config()
 
-    def window_shown(self):
+    def window_shown(self) -> None:
         self.progress.setHidden(True)
         self.analysis_button.setEnabled(True)
         self.mask_button.setEnabled(True)
         self.launched.emit()
 
-    def launch(self):
+    def launch(self) -> None:
         if self.prepare.result is None:  # pragma: no cover
             self.close()
             return
@@ -130,7 +130,7 @@ class PartSegGUILauncher(QWidget):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, title):
+    def __init__(self, title: str) -> None:
         super().__init__()
         self.setWindowTitle(title)
         widget = PartSegGUILauncher(self)
@@ -139,7 +139,7 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(QIcon(os.path.join(icons_dir, "icon.png")))
         self._update_theme()
 
-    def _update_theme(self):
+    def _update_theme(self) -> None:
         napari_settings = napari_get_settings(state_store.save_folder)
         theme = get_theme(napari_settings.appearance.theme).to_rgb_dict()
         # TODO understand qss overwrite mechanism

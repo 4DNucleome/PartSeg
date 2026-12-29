@@ -1,11 +1,15 @@
 import os
-from collections.abc import Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from contextlib import suppress
 from functools import partial
+from pathlib import Path
+from typing import Any, Literal
 
 import numpy as np
-from qtpy.QtCore import QByteArray, Qt, Signal, Slot
-from qtpy.QtGui import QCloseEvent, QGuiApplication, QIcon, QKeySequence, QTextOption
+from napari.utils.events import Event
+from numpy import typing as npt
+from qtpy.QtCore import QByteArray, QEvent, Qt, Signal, Slot
+from qtpy.QtGui import QCloseEvent, QEnterEvent, QGuiApplication, QIcon, QKeySequence, QShowEvent, QTextOption
 from qtpy.QtWidgets import (
     QAbstractSpinBox,
     QCheckBox,
@@ -57,8 +61,9 @@ from PartSegCore.mask import io_functions
 from PartSegCore.mask.algorithm_description import MaskAlgorithmSelection
 from PartSegCore.mask.history_utils import create_history_element_from_segmentation_tuple
 from PartSegCore.mask.io_functions import LoadROI, LoadROIFromTIFF, LoadROIParameters, MaskProjectTuple, SaveROI
-from PartSegCore.project_info import HistoryElement, HistoryProblem, calculate_mask_from_project
+from PartSegCore.project_info import HistoryElement, HistoryProblem, ProjectInfoBase, calculate_mask_from_project
 from PartSegCore.roi_info import ROIInfo
+from PartSegCore.segmentation.algorithm_base import ROIExtractionResult
 from PartSegImage import Image, TiffImageReader
 
 CONFIG_FOLDER = os.path.join(state_store.save_folder, "mask")
@@ -66,11 +71,11 @@ CONFIG_FOLDER = os.path.join(state_store.save_folder, "mask")
 
 class MaskDialog(MaskDialogBase):
     # FIXME add tests
-    def __init__(self, settings: StackSettings):
+    def __init__(self, settings: StackSettings) -> None:
         super().__init__(settings)
         self.settings = settings
 
-    def next_mask(self):
+    def next_mask(self) -> None:
         project_info: MaskProjectTuple = self.settings.get_project_info()
         mask_property = self.mask_widget.get_mask_property()
         self.settings.set("mask_manager.mask_property", mask_property)
@@ -86,7 +91,7 @@ class MaskDialog(MaskDialogBase):
         self.settings.chosen_components_widget.un_check_all()
         self.close()
 
-    def prev_mask(self):
+    def prev_mask(self) -> None:
         history: HistoryElement = self.settings.history_pop()
         history.arrays.seek(0)
         seg = np.load(history.arrays)
@@ -104,7 +109,7 @@ class MaskDialog(MaskDialogBase):
 class MainMenu(BaseMainMenu):
     image_loaded = Signal()
 
-    def __init__(self, settings: StackSettings, main_window):
+    def __init__(self, settings: StackSettings, main_window: "MainWindow") -> None:
         """
         :type settings: StackSettings
         :param settings: object to store application state
@@ -147,12 +152,12 @@ class MainMenu(BaseMainMenu):
         layout.addWidget(self.measurements_btn)
         self.setLayout(layout)
 
-    def simple_measurement(self):
+    def simple_measurement(self) -> None:
         if self.measurements_window is None:
             self.measurements_window = SimpleMeasurements(self.settings)
         self.measurements_window.show()
 
-    def mask_manager(self):
+    def mask_manager(self) -> None:
         if self.settings.roi is None:
             QMessageBox.information(self, "No segmentation", "Cannot create mask without segmentation")
             return
@@ -162,15 +167,15 @@ class MainMenu(BaseMainMenu):
         dial = MaskDialog(self.settings)
         dial.exec_()
 
-    def show_advanced_window(self):
+    def show_advanced_window(self) -> None:
         if self.advanced_window is None:
             self.advanced_window = AdvancedWindow(self.settings, ["channelcontrol"], reload_list=[self.reload])
         self.advanced_window.show()
 
-    def reload(self):
+    def reload(self) -> None:
         self.parent().parent().options_panel.algorithm_options.algorithm_choose_widget.reload(MaskAlgorithmSelection)
 
-    def load_image(self):
+    def load_image(self) -> None:
         # TODO move segmentation with image load to load_segmentaion
         dial = PLoadDialog(
             io_functions.load_dict,
@@ -223,7 +228,7 @@ class MainMenu(BaseMainMenu):
         self.settings.image = image
         return True
 
-    def load_segmentation(self):
+    def load_segmentation(self) -> None:
         settings_path = OPEN_DIRECTORY if self.settings.get("sync_dirs", False) else "io.open_segmentation_directory"
         dial = PLoadDialog(
             {
@@ -238,7 +243,7 @@ class MainMenu(BaseMainMenu):
             return
         load_property = dial.get_result()
 
-        def exception_hook(exception):
+        def exception_hook(exception: Exception) -> None:
             mess = QMessageBox(self)
             if isinstance(exception, ValueError) and exception.args[0] == "Segmentation do not fit to image":
                 mess.warning(self, "Open error", "Segmentation do not fit to image")
@@ -296,7 +301,7 @@ class MainMenu(BaseMainMenu):
         self.segmentation_dialog.set_parameters_dict(result.roi_extraction_parameters)
         self.segmentation_dialog.show()
 
-    def save_segmentation(self):
+    def save_segmentation(self) -> None:
         if self.settings.roi is None:
             QMessageBox.warning(self, "No segmentation", "No segmentation to save")
             return
@@ -314,7 +319,7 @@ class MainMenu(BaseMainMenu):
             return
         save_location, _selected_filter, save_class, values = dial.get_result()
 
-        def exception_hook(exception):
+        def exception_hook(exception: Exception) -> None:
             QMessageBox.critical(
                 self, "Save error", f"Error on disc operation. Text: {exception}", QMessageBox.StandardButton.Ok
             )
@@ -328,7 +333,7 @@ class MainMenu(BaseMainMenu):
         )
         dial.exec_()
 
-    def save_result(self):
+    def save_result(self) -> None:
         if self.settings.image_path is not None and QMessageBox.StandardButton.Yes == QMessageBox.question(
             self,
             "Copy",
@@ -368,7 +373,7 @@ class MainMenu(BaseMainMenu):
             ):
                 self.save_result()
 
-        def exception_hook(exception):
+        def exception_hook(exception: Exception) -> None:
             QMessageBox.critical(
                 self, "Save error", f"Error on disc operation. Text: {exception}", QMessageBox.StandardButton.Ok
             )
@@ -386,14 +391,14 @@ class ComponentCheckBox(QCheckBox):
     mouse_enter = Signal(int)
     mouse_leave = Signal(int)
 
-    def __init__(self, number: int, parent=None):
+    def __init__(self, number: int, parent: QWidget | None = None) -> None:
         super().__init__(str(number), parent)
         self.number = number
 
-    def enterEvent(self, _event):
+    def enterEvent(self, _event: QEnterEvent) -> None:
         self.mouse_enter.emit(self.number)
 
-    def leaveEvent(self, _event):
+    def leaveEvent(self, _event: QEvent) -> None:
         self.mouse_leave.emit(self.number)
 
 
@@ -406,10 +411,10 @@ class ChosenComponents(QScrollArea):
     mouse_enter = Signal(int)
     mouse_leave = Signal(int)
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.setWidget(QWidget(self))
-        self.check_box = {}
+        self.check_box: dict[int, ComponentCheckBox] = {}
         self.check_all_btn = QPushButton("Select all")
         self.check_all_btn.clicked.connect(self.check_all)
         self.un_check_all_btn = QPushButton("Unselect all")
@@ -426,12 +431,12 @@ class ChosenComponents(QScrollArea):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
-    def other_component_choose(self, num):
+    def other_component_choose(self, num: int) -> None:
         check = self.check_box[num]
         check.setChecked(not check.isChecked())
         self.ensureWidgetVisible(check)
 
-    def check_all(self):
+    def check_all(self) -> None:
         prev = self.blockSignals(True)
         try:
             for el in self.check_box.values():
@@ -440,7 +445,7 @@ class ChosenComponents(QScrollArea):
             self.blockSignals(prev)
         self.check_change_signal.emit()
 
-    def un_check_all(self):
+    def un_check_all(self) -> None:
         prev = self.blockSignals(True)
         try:
             for el in self.check_box.values():
@@ -449,7 +454,7 @@ class ChosenComponents(QScrollArea):
             self.blockSignals(prev)
         self.check_change_signal.emit()
 
-    def remove_components(self):
+    def remove_components(self) -> None:
         self.check_layout.clear()
         for el in self.check_box.values():
             el.deleteLater()
@@ -458,7 +463,7 @@ class ChosenComponents(QScrollArea):
             el.mouse_enter.disconnect()
         self.check_box.clear()
 
-    def set_components(self, components_index, chosen_components: Sequence[int] | None = None):
+    def set_components(self, components_index: Iterable[int], chosen_components: Sequence[int] | None = None) -> None:
         if chosen_components is None:
             chosen_components = []
         chosen_components = set(chosen_components)
@@ -479,7 +484,7 @@ class ChosenComponents(QScrollArea):
         self.update()
         self.check_change_signal.emit()
 
-    def set_chosen(self, chosen_components: Sequence[int]):
+    def set_chosen(self, chosen_components: Sequence[int]) -> None:
         prev = self.blockSignals(True)
         chosen_components = set(chosen_components)
         try:
@@ -489,10 +494,10 @@ class ChosenComponents(QScrollArea):
             self.blockSignals(prev)
         self.check_change_signal.emit()
 
-    def check_change(self):
+    def check_change(self) -> None:
         self.check_change_signal.emit()
 
-    def change_state(self, num, val):
+    def change_state(self, num: int, val: bool) -> None:
         self.check_box[num].setChecked(val)
         self.ensureWidgetVisible(self.check_box[num])
 
@@ -500,17 +505,17 @@ class ChosenComponents(QScrollArea):
         # TODO Check what situation create report of id ID: af9b57f074264169b4353aa1e61d8bc2
         return False if num >= len(self.check_box) else self.check_box[num].isChecked()
 
-    def get_chosen(self):
+    def get_chosen(self) -> list[int]:
         return [num for num, check in self.check_box.items() if check.isChecked()]
 
-    def get_mask(self):
+    def get_mask(self) -> np.ndarray[tuple[int], np.dtype[np.uint8]]:
         res = [0]
         res.extend(check.isChecked() for _, check in sorted(self.check_box.items()))
         return np.array(res, dtype=np.uint8)
 
 
 class AlgorithmOptions(QWidget):
-    def __init__(self, settings: StackSettings, image_view: StackImageView):  # noqa: PLR0915
+    def __init__(self, settings: StackSettings, image_view: StackImageView) -> None:  # noqa: PLR0915
         super().__init__()
         self.settings = settings
         self.view_name = image_view.name
@@ -566,7 +571,7 @@ class AlgorithmOptions(QWidget):
         self.progress_bar.setHidden(True)
         self.progress_info_lab = QLabel()
         self.progress_info_lab.setHidden(True)
-        self.file_list = []
+        self.file_list: Collection[str] = []
         self.batch_process = BatchProceed()
         self.batch_process.progress_signal.connect(self.progress_info)
         self.batch_process.error_signal.connect(self.execution_all_error)
@@ -630,37 +635,37 @@ class AlgorithmOptions(QWidget):
         settings.connect_to_profile(f"{self.view_name}.image_state.opacity", self._set_opacity_from_settings)
         settings.connect_to_profile(f"{self.view_name}.image_state.show_label", self._set_show_label_from_settings)
 
-    def _set_border_mode(self, value: bool):
+    def _set_border_mode(self, value: bool) -> None:
         self.settings.set_in_profile(f"{self.view_name}.image_state.only_border", value)
 
-    def _set_border_thick(self, value: int):
+    def _set_border_thick(self, value: int) -> None:
         self.settings.set_in_profile(f"{self.view_name}.image_state.border_thick", value)
 
-    def _set_opacity(self, value: float):
+    def _set_opacity(self, value: float) -> None:
         self.settings.set_in_profile(f"{self.view_name}.image_state.opacity", value)
 
-    def _set_show_label(self, value: LabelEnum):
+    def _set_show_label(self, value: LabelEnum) -> None:
         self.settings.set_in_profile(f"{self.view_name}.image_state.show_label", value)
 
-    def _set_border_mode_from_settings(self):
+    def _set_border_mode_from_settings(self) -> None:
         self.only_borders.setChecked(self.settings.get_from_profile(f"{self.view_name}.image_state.only_border", True))
 
-    def _set_border_thick_from_settings(self):
+    def _set_border_thick_from_settings(self) -> None:
         self.borders_thick.setValue(self.settings.get_from_profile(f"{self.view_name}.image_state.border_thick", 1))
 
-    def _set_opacity_from_settings(self):
+    def _set_opacity_from_settings(self) -> None:
         self.opacity.setValue(self.settings.get_from_profile(f"{self.view_name}.image_state.opacity", 1.0))
 
-    def _set_show_label_from_settings(self):
+    def _set_show_label_from_settings(self) -> None:
         self.show_result.setCurrentEnum(
             self.settings.get_from_profile(f"{self.view_name}.image_state.show_label", LabelEnum.Show_results)
         )
 
     @Slot(int)
-    def set_keep_chosen_components(self, val):
+    def set_keep_chosen_components(self, val: bool) -> None:
         self.settings.set_keep_chosen_components(val)
 
-    def save_parameters(self):
+    def save_parameters(self) -> None:
         dial = PSaveDialog(
             io_functions.save_parameters_dict, system_widget=False, settings=self.settings, path=IO_SAVE_DIRECTORY
         )
@@ -672,29 +677,29 @@ class AlgorithmOptions(QWidget):
             project_info=self.algorithm_choose_widget.current_parameters(),
         )
 
-    def file_list_change(self, val):
+    def file_list_change(self, val: Collection[str]) -> None:
         self.file_list = val
         if len(self.file_list) > 0 and not self.block_execute_all_btn:
             self.execute_all_btn.setEnabled(True)
         else:
             self.execute_all_btn.setDisabled(True)
 
-    def get_chosen_components(self):
+    def get_chosen_components(self) -> list[int]:
         return sorted(self.choose_components.get_chosen())
 
     @property
-    def segmentation(self):
+    def segmentation(self) -> npt.NDArray[np.integer] | None:
         return self.settings.roi
 
     @segmentation.setter
-    def segmentation(self, val):
+    def segmentation(self, val: npt.NDArray[np.integer] | ROIInfo | None) -> None:
         self.settings.roi = val
 
-    def _image_changed(self):
+    def _image_changed(self) -> None:
         self.settings.roi = None
         self.choose_components.set_components([], [])
 
-    def _execute_in_background_init(self):
+    def _execute_in_background_init(self) -> None:
         if self.batch_process.isRunning():
             return
         self.progress_bar2.setVisible(True)
@@ -705,7 +710,7 @@ class AlgorithmOptions(QWidget):
         self.execute_btn.setDisabled(True)
         self.batch_process.start()
 
-    def execute_in_background(self):
+    def execute_in_background(self) -> None:
         # TODO check if components are properly passed
         widget = self.algorithm_choose_widget.current_widget()
         segmentation_profile = widget.get_segmentation_profile()
@@ -714,7 +719,7 @@ class AlgorithmOptions(QWidget):
         self.progress_bar2.setRange(0, self.progress_bar2.maximum() + 1)
         self._execute_in_background_init()
 
-    def execute_all_action(self):
+    def execute_all_action(self) -> None:
         dial = PSaveDialog(
             SaveROI,
             settings=self.settings,
@@ -736,10 +741,10 @@ class AlgorithmOptions(QWidget):
         self.progress_bar2.setRange(0, self.progress_bar2.maximum() + len(self.file_list))
         self._execute_in_background_init()
 
-    def execution_all_error(self, text):
+    def execution_all_error(self, text: str) -> None:
         QMessageBox.warning(self, "Proceed error", text)
 
-    def execution_all_done(self):
+    def execution_all_done(self) -> None:
         if not self.batch_process.queue.empty():
             self._execute_in_background_init()
             return
@@ -751,7 +756,7 @@ class AlgorithmOptions(QWidget):
         self.progress_bar2.setHidden(True)
         self.progress_info_lab.setHidden(True)
 
-    def execute_action(self):
+    def execute_action(self) -> None:
         self.execute_btn.setDisabled(True)
         self.execute_all_btn.setDisabled(True)
         self.block_execute_all_btn = True
@@ -771,7 +776,7 @@ class AlgorithmOptions(QWidget):
         widget.execute()
         self.chosen_list = chosen
 
-    def progress_info(self, text, num, file_name="", file_num=0):
+    def progress_info(self, text: str, num: int, file_name: str = "", file_num: int = 0) -> None:
         self.progress_info_lab.setVisible(True)
         if file_name:
             self.progress_info_lab.setText(file_name + "\n" + text)
@@ -780,7 +785,7 @@ class AlgorithmOptions(QWidget):
         self.progress_bar.setValue(num)
         self.progress_bar2.setValue(file_num)
 
-    def execution_finished(self):
+    def execution_finished(self) -> None:
         self.execute_btn.setEnabled(True)
         self.block_execute_all_btn = False
         if len(self.file_list) > 0:
@@ -789,16 +794,16 @@ class AlgorithmOptions(QWidget):
         self.progress_info_lab.setHidden(True)
         self.choose_components.setDisabled(False)
 
-    def execution_result_set(self, result):
+    def execution_result_set(self, result: ROIExtractionResult) -> None:
         self.settings.set_segmentation_result(result)
 
-    def showEvent(self, _):
+    def showEvent(self, _: QShowEvent) -> None:
         widget = self.algorithm_choose_widget.current_widget()
         widget.image_changed(self.settings.image)
 
 
 class ImageInformation(QWidget):
-    def __init__(self, settings: StackSettings, parent=None):
+    def __init__(self, settings: StackSettings, parent: QWidget | None = None) -> None:
         """:type settings: ImageSettings"""
         super().__init__(parent)
         self._settings = settings
@@ -851,20 +856,20 @@ class ImageInformation(QWidget):
         self._settings.connect_("sync_dirs", self._set_sync_dirs)
 
     @Slot(int)
-    def set_multiple_files(self, val):
+    def set_multiple_files(self, val: int) -> None:
         self._settings.set("multiple_files_widget", val)
 
     @Slot(int)
-    def set_sync_dirs(self, val):
+    def set_sync_dirs(self, val: int) -> None:
         self._settings.set("sync_dirs", val)
 
-    def _set_multiple_files(self):
+    def _set_multiple_files(self) -> None:
         self.multiple_files.setChecked(self._settings.get("multiple_files_widget", True))
 
-    def _set_sync_dirs(self):
+    def _set_sync_dirs(self) -> None:
         self.sync_dirs.setChecked(self._settings.get("sync_dirs", False))
 
-    def update_spacing(self, index=None):
+    def update_spacing(self, index: Any = None) -> None:
         units_value = self.units.currentEnum()
         if index is not None:
             self._settings.set("units_value", units_value)
@@ -877,14 +882,14 @@ class ImageInformation(QWidget):
         else:
             self.spacing[2].setDisabled(False)
 
-    def set_image_path(self, value):
+    def set_image_path(self, value: str) -> None:
         self.path.setText(f"<b>Path:</b> {value}")
         self.update_spacing()
 
-    def image_spacing_change(self):
+    def image_spacing_change(self) -> None:
         self._settings.image_spacing = [el.value() / UNIT_SCALE[self.units.currentIndex()] for el in self.spacing[::-1]]
 
-    def showEvent(self, _a0):
+    def showEvent(self, _a0: QShowEvent) -> None:
         units_value = self._settings.get("units_value", Units.nm)
         for el, val in zip(self.spacing, self._settings.image_spacing[::-1], strict=True):
             el.setValue(val * UNIT_SCALE[units_value.value])
@@ -896,7 +901,7 @@ class ImageInformation(QWidget):
 
 
 class Options(QTabWidget):
-    def __init__(self, settings, image_view, parent=None):
+    def __init__(self, settings: StackSettings, image_view: StackImageView, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._settings = settings
         self.algorithm_options = AlgorithmOptions(settings, image_view)
@@ -912,7 +917,7 @@ class Options(QTabWidget):
         self.setMinimumWidth(370)
         self.setCurrentIndex(2)
 
-    def get_chosen_components(self):
+    def get_chosen_components(self) -> list[int]:
         return self.algorithm_options.get_chosen_components()
 
 
@@ -926,8 +931,13 @@ class MainWindow(BaseMainWindow):
     initial_image_path = PartSegData.segmentation_mask_default_image
 
     def __init__(
-        self, config_folder=CONFIG_FOLDER, title="PartSeg", settings=None, signal_fun=None, initial_image=None
-    ):
+        self,
+        config_folder: str | Path = CONFIG_FOLDER,
+        title: str = "PartSeg",
+        settings: StackSettings | None = None,
+        signal_fun: Callable[[], Any] | None = None,
+        initial_image: Image | Literal[False] | None = None,
+    ) -> None:
         super().__init__(config_folder, title, settings, io_functions.load_dict, signal_fun)
         self.channel_info = "channelcontrol"
         self.channel_control = ChannelProperty(self.settings, start_name="channelcontrol")
@@ -981,7 +991,7 @@ class MainWindow(BaseMainWindow):
             geometry = self.settings.get_from_profile("main_window_geometry")
             self.restoreGeometry(QByteArray.fromHex(bytes(geometry, "ascii")))
 
-    def _setup_menu_bar(self):
+    def _setup_menu_bar(self) -> None:
         menu_bar = self.menuBar()
         file_menu = menu_bar.addMenu("File")
         file_menu.addAction("&Open").triggered.connect(self.main_menu.load_image)
@@ -1005,11 +1015,11 @@ class MainWindow(BaseMainWindow):
         help_menu.addAction("State directory").triggered.connect(self.show_settings_directory)
         help_menu.addAction("About").triggered.connect(self.show_about_dialog)
 
-    def _toggle_scale_bar(self):
+    def _toggle_scale_bar(self) -> None:
         self.image_view.toggle_scale_bar()
         super()._toggle_scale_bar()
 
-    def closeEvent(self, event: QCloseEvent):
+    def closeEvent(self, event: QCloseEvent) -> None:
         self.settings.set_in_profile("main_window_geometry", self.saveGeometry().toHex().data().decode("ascii"))
         self.options_panel.algorithm_options.algorithm_choose_widget.recursive_get_values()
         self.main_menu.segmentation_dialog.close()
@@ -1025,7 +1035,7 @@ class MainWindow(BaseMainWindow):
         super().closeEvent(event)
 
     @staticmethod
-    def get_project_info(file_path, image, roi_info=None):
+    def get_project_info(file_path: str, image: Image, roi_info: ROIInfo | None = None) -> MaskProjectTuple:
         if roi_info is None:
             roi_info = ROIInfo(None)
         return MaskProjectTuple(
@@ -1035,10 +1045,10 @@ class MainWindow(BaseMainWindow):
             roi_extraction_parameters=dict.fromkeys(roi_info.bound_info),
         )
 
-    def set_data(self, data):
+    def set_data(self, data: ProjectInfoBase | list[ProjectInfoBase] | None) -> None:
         self.main_menu.set_data(data)
 
     # @ensure_main_thread
-    def change_theme(self, event):
+    def change_theme(self, event: Event) -> None:
         self.image_view.set_theme(self.settings.theme_name)
         super().change_theme(event)
