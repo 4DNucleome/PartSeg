@@ -85,7 +85,7 @@ class ROIInfo:
         if name == "ROI" or name not in self.alternative:
             return max(self.bound_info)
         if name not in self._alternative_component_size:
-            self._alternative_component_size[name] = np.max(self.alternative[name])
+            self._alternative_component_size[name] = int(np.max(self.alternative[name]))
         return self._alternative_component_size[name]
 
     def __str__(self):

@@ -228,6 +228,13 @@ class TestImageView:
         image_view.update_roi_border()
         assert np.all(image_view.image_info[str(tmp_path / "test2.tiff")].roi.data != roi)
 
+    def test_alternative_max_label_of_dtype_colors(self, base_settings, image_view, tmp_path):
+        roi = np.ones(base_settings.image.get_channel(0).shape, dtype=np.uint8)
+        base_settings.roi = ROIInfo(roi, alternative={"test": roi * 255})
+        image_view.roi_alternative_selection = "test"
+        colors = image_view.get_roi_view_parameters(image_view.image_info[str(tmp_path / "test2.tiff")])
+        assert set(colors) == {None, *range(256)}
+
     def test_marking_component(self, base_settings, image_view, tmp_path):
         roi = np.zeros(base_settings.image.get_channel(0).shape, dtype=np.uint8)
         roi[..., 2:-2, 2:-2, 2:-2] = 1
