@@ -14,12 +14,14 @@ from PartSegImage.image import Image, minimal_dtype
 class BaseImageWriter(ABC):
     @classmethod
     @abstractmethod
-    def save(cls, image: Image, save_path: str | BytesIO | Path, compression: str | None = "ADOBE_DEFLATE") -> None:
+    def save(
+        cls, image: Image, save_path: str | BytesIO | Path, compression: str | int | None = "ADOBE_DEFLATE"
+    ) -> None:
         pass
 
     @classmethod
     @abstractmethod
-    def save_mask(cls, image: Image, save_path: str | Path, compression: str | None = "ADOBE_DEFLATE") -> None:
+    def save_mask(cls, image: Image, save_path: str | Path, compression: str | int | None = "ADOBE_DEFLATE") -> None:
         pass
 
 
@@ -65,7 +67,9 @@ class ImageWriter(BaseImageWriter):
         return metadata
 
     @classmethod
-    def save(cls, image: Image, save_path: str | BytesIO | Path, compression: str | None = "ADOBE_DEFLATE") -> None:
+    def save(
+        cls, image: Image, save_path: str | BytesIO | Path, compression: str | int | None = "ADOBE_DEFLATE"
+    ) -> None:
         """
         Save image as tiff to path or buffer.
 
@@ -85,7 +89,7 @@ class ImageWriter(BaseImageWriter):
         cls._save(data, save_path, metadata, compression)
 
     @classmethod
-    def save_mask(cls, image: Image, save_path: str | Path, compression: str | None = "ADOBE_DEFLATE") -> None:
+    def save_mask(cls, image: Image, save_path: str | Path, compression: str | int | None = "ADOBE_DEFLATE") -> None:
         """
         Save mask connected to image as tiff to path or buffer.
 
@@ -110,7 +114,7 @@ class ImageWriter(BaseImageWriter):
         data: np.ndarray,
         save_path: str | BytesIO | Path,
         metadata: dict[str, typing.Any] | None = None,
-        compression: str | None = "ADOBE_DEFLATE",
+        compression: str | int | None = "ADOBE_DEFLATE",
     ) -> None:
         # TODO change to ome TIFF
         imwrite(
@@ -127,7 +131,7 @@ class IMAGEJImageWriter(BaseImageWriter):
     """class for saving TIFF images."""
 
     @classmethod
-    def save(cls, image: Image, save_path: str | BytesIO | Path, compression: str | None = "") -> None:
+    def save(cls, image: Image, save_path: str | BytesIO | Path, compression: str | int | None = "") -> None:
         """
         Save image as tiff to path or buffer.
 
@@ -156,7 +160,7 @@ class IMAGEJImageWriter(BaseImageWriter):
         cls._save(data, save_path, resolution, metadata)
 
     @classmethod
-    def save_mask(cls, image: Image, save_path: str | Path, compression: str | None = "") -> None:
+    def save_mask(cls, image: Image, save_path: str | Path, compression: str | int | None = "") -> None:
         """
         Save mask connected to image as tiff to path or buffer.
 
