@@ -5,7 +5,9 @@ At this moment controlling colormaps tabs and developer PartSegCore.
 
 import importlib
 import logging
+from collections.abc import Callable, Sequence
 from contextlib import suppress
+from typing import Any
 
 from qtpy.QtCore import QByteArray, Qt
 from qtpy.QtGui import QCloseEvent
@@ -53,7 +55,7 @@ class DevelopTab(QWidget):
     This is taken from :py:mod:`PartSegImage.image_reader`
     """
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent=parent)
 
         # noinspection PyArgumentList
@@ -64,7 +66,7 @@ class DevelopTab(QWidget):
         layout.setRowStretch(1, 1)
         self.setLayout(layout)
 
-    def reload_algorithm_action(self):
+    def reload_algorithm_action(self) -> None:
         """Reload plugins and algorithms."""
         msg = "Reloading %s"
         for val in register.reload_module_list:
@@ -87,7 +89,7 @@ class DevelopTab(QWidget):
 
 
 class MaskControl(QWidget):
-    def __init__(self, settings: ViewSettings, parent=None):
+    def __init__(self, settings: ViewSettings, parent: QWidget | None = None) -> None:
         super().__init__(parent=parent)
         self.settings = settings
         self.color_picker = QColorDialog()
@@ -120,21 +122,21 @@ class MaskControl(QWidget):
         layout.addLayout(layout2)
         self.setLayout(layout)
 
-    def set_color_preview(self, color):
+    def set_color_preview(self, color: Sequence[int]) -> None:
         self.current_mask_color_preview.set_color(color)
 
-    def change_color(self):
+    def change_color(self) -> None:
         color = self.color_picker.currentColor()
         color = (color.red(), color.green(), color.blue())
         self.settings.set_in_profile("mask_presentation_color", color)
         self.set_color_preview(color)
 
-    def change_opacity(self):
+    def change_opacity(self) -> None:
         self.settings.set_in_profile("mask_presentation_opacity", self.opacity_spin.value())
 
 
 class Appearance(QWidget):
-    def __init__(self, settings: ViewSettings):
+    def __init__(self, settings: ViewSettings) -> None:
         super().__init__()
         self.settings = settings
 
@@ -172,25 +174,25 @@ class Appearance(QWidget):
         layout.setRowStretch(6, 1)
         self.setLayout(layout)
 
-    def change_scale_bar_ticks(self):
+    def change_scale_bar_ticks(self) -> None:
         self.settings.set_in_profile("scale_bar_ticks", self.scale_bar_ticks.isChecked())
 
-    def _update_scale_bar_ticks(self):
+    def _update_scale_bar_ticks(self) -> None:
         self.scale_bar_ticks.setChecked(self.settings.get_from_profile("scale_bar_ticks", True))
 
-    def change_zoom_factor(self):
+    def change_zoom_factor(self) -> None:
         self.settings.set_in_profile(SEARCH_ZOOM_FACTOR_STR, self.zoom_factor_spin_box.value())
 
-    def _update_zoom_factor(self):
+    def _update_zoom_factor(self) -> None:
         self.zoom_factor_spin_box.setValue(self.settings.get_from_profile(SEARCH_ZOOM_FACTOR_STR))
 
-    def change_theme(self):
+    def change_theme(self) -> None:
         self.settings.theme_name = self.layout_list.currentText()
 
-    def change_render_mode(self, text):
+    def change_render_mode(self, text: str) -> None:
         self.settings.set_in_profile(RENDERING_MODE_NAME_STR, text)
 
-    def _update_render_mode(self):
+    def _update_render_mode(self) -> None:
         self.labels_render_cmb.setCurrentText(
             self.settings.get_from_profile(RENDERING_MODE_NAME_STR, RENDERING_LIST[0])
         )
@@ -201,7 +203,7 @@ class ColorControl(QTabWidget):
     Class for storage all settings for labels and colormaps.
     """
 
-    def __init__(self, settings: BaseSettings, image_view_names: list[str]):
+    def __init__(self, settings: BaseSettings, image_view_names: list[str]) -> None:
         super().__init__()
         self.appearance = Appearance(settings)
         self.colormap_editor = PColormapCreator(settings)
@@ -220,10 +222,10 @@ class ColorControl(QTabWidget):
         self.addTab(self.label_editor, "Create labels")
         self.addTab(self.mask_control, "Mask marking")
 
-    def _set_label_editor(self):
+    def _set_label_editor(self) -> None:
         self.setCurrentWidget(self.label_editor)
 
-    def _set_colormap_editor(self):
+    def _set_colormap_editor(self) -> None:
         self.setCurrentWidget(self.colormap_editor)
 
 
@@ -239,7 +241,13 @@ class AdvancedWindow(QTabWidget):
     :param parent: parent widget
     """
 
-    def __init__(self, settings: BaseSettings, image_view_names: list[str], reload_list=None, parent=None):
+    def __init__(
+        self,
+        settings: BaseSettings,
+        image_view_names: list[str],
+        reload_list: list[Callable[[], Any]] | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
         self.color_control = ColorControl(settings, image_view_names)
         self.settings = settings
@@ -264,7 +272,7 @@ class AdvancedWindow(QTabWidget):
 
 
 class ImageMetadata(QWidget):
-    def __init__(self, settings: PartSettings, parent=None):
+    def __init__(self, settings: PartSettings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.settings = settings
         self._dict_viewer = DictViewer(self.settings.image.metadata if self.settings.image else None)
@@ -275,7 +283,7 @@ class ImageMetadata(QWidget):
         self.setLayout(layout)
         self.settings.image_changed.connect(self.update_metadata)
 
-    def update_metadata(self):
+    def update_metadata(self) -> None:
         self._dict_viewer.set_data(self.settings.image.metadata)
         text = ", ".join(
             f"{name}: {color}"

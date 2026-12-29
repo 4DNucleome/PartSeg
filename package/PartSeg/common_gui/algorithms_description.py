@@ -9,9 +9,11 @@ from enum import Enum
 import numpy as np
 from magicgui.widgets import ComboBox, EmptyWidget, Widget, create_widget
 from napari.layers.base import Layer
+from numpy import typing as npt
+from psygnal import SignalInstance as PsygnalSignalInstance
 from pydantic import BaseModel
-from qtpy.QtCore import QMargins, QObject, Signal
-from qtpy.QtGui import QHideEvent, QPainter, QPaintEvent, QResizeEvent
+from qtpy.QtCore import QMargins, QObject, Signal, SignalInstance
+from qtpy.QtGui import QHideEvent, QPainter, QPaintEvent, QResizeEvent, QShowEvent
 from qtpy.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -58,7 +60,9 @@ logger = logging.getLogger(__name__)
 ignore_logger(__name__)
 
 
-def recursive_update(d, u):
+def recursive_update(
+    d: typing.MutableMapping[str, typing.Any] | None, u: typing.Mapping[str, typing.Any]
+) -> typing.MutableMapping[str, typing.Any]:
     if not isinstance(d, typing.MutableMapping):
         d = {}
     for k, v in u.items():
@@ -66,7 +70,7 @@ def recursive_update(d, u):
     return d
 
 
-def _pretty_print(data, indent=2) -> str:
+def _pretty_print(data: typing.Any, indent: int = 2) -> str:
     if isinstance(data, typing.Mapping):
         res = "\n"
         for k, v in data.items():
@@ -76,28 +80,28 @@ def _pretty_print(data, indent=2) -> str:
 
 
 class ProfileSelect(QComboBox):
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent=parent)
-        self._settings = None
+        self._settings: BaseSettings | None = None
 
-    def _update_choices(self):
+    def _update_choices(self) -> None:
         if hasattr(self._settings, "roi_profiles"):
             self.clear()
             self.addItems(list(self._settings.roi_profiles.keys()))
 
-    def set_settings(self, settings: BaseSettings):
+    def set_settings(self, settings: BaseSettings) -> None:
         self._settings = settings
         if hasattr(self._settings, "roi_profiles"):
             self._settings.roi_profiles.setted.connect(self._update_choices)
             self._settings.roi_profiles.deleted.connect(self._update_choices)
         self._update_choices()
 
-    def get_value(self):
+    def get_value(self) -> ROIExtractionProfile | None:
         if self._settings is not None and hasattr(self._settings, "roi_profiles") and self.currentText():
             return self._settings.roi_profiles[self.currentText()]
         return None
 
-    def set_value(self, value):
+    def set_value(self, value: ROIExtractionProfile | None) -> None:
         if (
             self._settings is not None
             and hasattr(self._settings, "roi_profiles")
@@ -107,7 +111,7 @@ class ProfileSelect(QComboBox):
 
 
 class QtAlgorithmProperty(AlgorithmProperty):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: typing.Any, **kwargs: typing.Any) -> None:
         super().__init__(*args, **kwargs)
         self._widget = self._get_field()
         self.change_fun = self.get_change_signal(self._widget)
@@ -115,18 +119,18 @@ class QtAlgorithmProperty(AlgorithmProperty):
         with suppress(TypeError, ValueError):
             self._setter(self._widget, self.default_value)
 
-    def get_value(self):
+    def get_value(self) -> typing.Any:
         return self._getter(self._widget)
 
-    def is_multiline(self):
+    def is_multiline(self) -> bool:
         return getattr(self._widget, "__multiline__", False)
 
-    def recursive_get_values(self):
+    def recursive_get_values(self) -> typing.Any:
         if isinstance(self._widget, SubAlgorithmWidget):
             return self._widget.recursive_get_values()
         return self.get_value()
 
-    def set_value(self, val):
+    def set_value(self, val: typing.Any) -> None:
         """Set value of widget."""
         try:
             return self._setter(self._widget, val)
@@ -142,7 +146,7 @@ class QtAlgorithmProperty(AlgorithmProperty):
         return self._widget
 
     @classmethod
-    def from_algorithm_property(cls, ob: str | AlgorithmProperty):
+    def from_algorithm_property(cls, ob: str | AlgorithmProperty) -> "QtAlgorithmProperty | QLabel | Hline":
         """
         Create class instance base on :py:class:`.AlgorithmProperty` instance
         If ob is string equal to `hline` or that contains only
@@ -171,7 +175,7 @@ class QtAlgorithmProperty(AlgorithmProperty):
         raise ValueError(f"unknown parameter type {type(ob)} of {ob}")
 
     @staticmethod
-    def _get_numeric_field(ap: AlgorithmProperty):
+    def _get_numeric_field(ap: AlgorithmProperty) -> CustomSpinBox | CustomDoubleSpinBox:
         if issubclass(ap.value_type, int):
             res = CustomSpinBox()
             if not isinstance(ap.default_value, int):
@@ -191,7 +195,7 @@ class QtAlgorithmProperty(AlgorithmProperty):
         return res
 
     @classmethod
-    def _get_field_from_value_type(cls, ap: AlgorithmProperty):
+    def _get_field_from_value_type(cls, ap: AlgorithmProperty) -> QObject | Widget:
         if issubclass(ap.value_type, Channel):
             res = ChannelComboBox(parent=None)
             res.change_channels_num(10)
@@ -258,7 +262,7 @@ class QtAlgorithmProperty(AlgorithmProperty):
         return res
 
     @staticmethod
-    def get_change_signal(widget: QWidget | Widget):  # noqa: PLR0911
+    def get_change_signal(widget: QWidget | Widget) -> SignalInstance | PsygnalSignalInstance:  # noqa: PLR0911
         if isinstance(widget, Widget):
             return widget.changed
         if isinstance(widget, QComboBox):
@@ -321,30 +325,30 @@ class QtAlgorithmProperty(AlgorithmProperty):
 class FieldsList(QObject):
     changed = Signal()
 
-    def __init__(self, field_list: list[QtAlgorithmProperty]):
+    def __init__(self, field_list: list[QtAlgorithmProperty]) -> None:
         super().__init__()
         self.field_list = field_list
         for el in field_list:
             el.change_fun.connect(self._changed_wrap)
 
-    def get_value(self):
+    def get_value(self) -> dict[str, typing.Any]:
         return {el.name: el.get_value() for el in self.field_list}
 
-    def _changed_wrap(self, val=None):
+    def _changed_wrap(self, val: typing.Any = None) -> None:
         self.changed.emit()
 
-    def set_value(self, val):
+    def set_value(self, val: dict[str, typing.Any] | BaseModel) -> None:
         if isinstance(val, dict):
             self._set_value_dkt(val)
         else:
             self._set_value_base_model(val)
 
-    def _set_value_base_model(self, val):
+    def _set_value_base_model(self, val: BaseModel) -> None:
         for el in self.field_list:
             if hasattr(val, el.name):
                 el.set_value(getattr(val, el.name))
 
-    def _set_value_dkt(self, val: dict):
+    def _set_value_dkt(self, val: dict[str, typing.Any]) -> None:
         for el in self.field_list:
             if el.name in val:
                 el.set_value(val[el.name])
@@ -353,7 +357,7 @@ class FieldsList(QObject):
 class ListInput(QWidget):
     change_signal = Signal()
 
-    def __init__(self, property_el: QtAlgorithmProperty, length):
+    def __init__(self, property_el: QtAlgorithmProperty, length: int) -> None:
         super().__init__()
         self.input_list = [property_el.from_algorithm_property(property_el) for _ in range(length)]
         layout = QVBoxLayout()
@@ -362,24 +366,26 @@ class ListInput(QWidget):
             layout.addWidget(el.get_field())
         self.setLayout(layout)
 
-    def get_value(self):
+    def get_value(self) -> list[typing.Any]:
         return [x.get_value() for x in self.input_list]
 
-    def set_value(self, value):
+    def set_value(self, value: typing.Any) -> None:
         if not isinstance(value, (list, tuple)):
             value = [value for _ in range(len(self.input_list))]
         for f, val in zip(self.input_list, value, strict=True):
             f.set_value(val)
 
 
-def _any_arguments(fun):
-    def _any():
+def _any_arguments(fun: typing.Callable[[], typing.Any]) -> typing.Callable[[], None]:
+    def _any() -> None:
         fun()
 
     return _any
 
 
-FieldAllowedTypes: typing.TypeAlias = list[AlgorithmProperty] | type[BaseModel] | type[AlgorithmDescribeBase]
+FieldAllowedTypes: typing.TypeAlias = (
+    typing.Sequence[AlgorithmProperty | str] | type[BaseModel] | type[AlgorithmDescribeBase]
+)
 
 
 class FormWidget(QWidget):
@@ -389,11 +395,11 @@ class FormWidget(QWidget):
     def __init__(
         self,
         fields: FieldAllowedTypes,
-        start_values=None,
-        dimension_num=1,
+        start_values: typing.MutableMapping[str, typing.Any] | None = None,
+        dimension_num: int = 1,
         settings: BaseSettings | None = None,
-        parent=None,
-    ):
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent=parent)
         if start_values is None:
             start_values = {}
@@ -413,7 +419,7 @@ class FormWidget(QWidget):
         self.setLayout(layout)
         self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Minimum)
 
-    def _element_list(self, fields: FieldAllowedTypes):
+    def _element_list(self, fields: FieldAllowedTypes) -> typing.Iterable[QtAlgorithmProperty]:
         if inspect.isclass(fields) and issubclass(fields, AlgorithmDescribeBase):
             if fields.__new_style__:
                 self._model_class = fields.__argument_class__
@@ -426,12 +432,17 @@ class FormWidget(QWidget):
         return self._element_list_map(fields)
 
     @staticmethod
-    def _element_list_map(fields):
+    def _element_list_map(fields: typing.Iterable[AlgorithmProperty | str]) -> typing.Iterable[QtAlgorithmProperty]:
         return map(QtAlgorithmProperty.from_algorithm_property, fields)
 
     def _add_to_layout(
-        self, layout, ap: QtAlgorithmProperty, start_values: typing.MutableMapping, settings, add_to_widget_dict=True
-    ):
+        self,
+        layout: QFormLayout,
+        ap: QtAlgorithmProperty,
+        start_values: typing.MutableMapping[str, typing.Any],
+        settings: BaseSettings | None,
+        add_to_widget_dict: bool = True,
+    ) -> None:
         label = QLabel(ap.user_name)
         if ap.help_text:
             label.setToolTip(ap.help_text)
@@ -468,24 +479,24 @@ class FormWidget(QWidget):
             with suppress(KeyError, ValueError, TypeError):
                 ap.set_value(start_values[ap.name])
 
-    def has_elements(self):
+    def has_elements(self) -> bool:
         return len(self.widgets_dict) > 0
 
-    def get_values(self):
+    def get_values(self) -> dict[str, typing.Any] | BaseModel:
         res = {name: el.get_value() for name, el in self.widgets_dict.items()}
         return self._model_class(**res) if self._model_class is not None else res
 
-    def recursive_get_values(self):
+    def recursive_get_values(self) -> dict[str, typing.Any]:
         return {name: el.recursive_get_values() for name, el in self.widgets_dict.items()}
 
-    def set_values(self, values: dict | BaseModel):
+    def set_values(self, values: typing.Mapping[str, typing.Any] | BaseModel) -> None:
         if isinstance(values, BaseModel):
             values = dict(values)
         for name, value in values.items():
             if name in self.widgets_dict:
                 self.widgets_dict[name].set_value(value)
 
-    def image_changed(self, image: Image):
+    def image_changed(self, image: Image) -> None:
         if not image:
             return
         for channel_widget in self.channels_chose:
@@ -498,7 +509,7 @@ class FormWidget(QWidget):
 class SubAlgorithmWidget(QWidget):
     values_changed = Signal()
 
-    def __init__(self, algorithm_property: AlgorithmProperty):
+    def __init__(self, algorithm_property: AlgorithmProperty) -> None:
         super().__init__()
         if not isinstance(algorithm_property.possible_values, typing.MutableMapping):
             raise ValueError(
@@ -508,7 +519,7 @@ class SubAlgorithmWidget(QWidget):
             raise ValueError(
                 f"algorithm_property.default_value should be str. It is {type(algorithm_property.default_value)}"
             )
-        self.starting_values = {}
+        self.starting_values: typing.MutableMapping[str, typing.Any] = {}
         self.property = algorithm_property
         self.widgets_dict: dict[str, FormWidget] = {}
         # TODO protect for recursion
@@ -535,7 +546,10 @@ class SubAlgorithmWidget(QWidget):
         self.setLayout(layout)
 
     @staticmethod
-    def _get_form_widget(algorithm_property, start_values=None):
+    def _get_form_widget(
+        algorithm_property: AlgorithmProperty | type[AlgorithmDescribeBase],
+        start_values: typing.MutableMapping[str, typing.Any] | None = None,
+    ) -> FormWidget:
         if isinstance(algorithm_property, AlgorithmProperty):
             calc_class = algorithm_property.possible_values[algorithm_property.default_value]
         else:
@@ -544,10 +558,10 @@ class SubAlgorithmWidget(QWidget):
         widget.layout().setContentsMargins(0, 0, 0, 0)
         return widget
 
-    def set_starting(self, starting_values):
+    def set_starting(self, starting_values: typing.MutableMapping[str, typing.Any]) -> None:
         self.starting_values = starting_values
 
-    def set_values(self, val: typing.Mapping):
+    def set_values(self, val: typing.Mapping) -> None:
         if isinstance(val, BaseModel):
             val = dict(val)
         if not isinstance(val, typing.Mapping):
@@ -558,7 +572,7 @@ class SubAlgorithmWidget(QWidget):
         if val["name"] in self.widgets_dict:
             self.widgets_dict[val["name"]].set_values(val["values"])
 
-    def recursive_get_values(self):
+    def recursive_get_values(self) -> dict[str, dict[str, typing.Any]]:
         return {name: el.recursive_get_values() for name, el in self.widgets_dict.items()}
 
     def get_values(self) -> dict[str, typing.Any]:
@@ -566,13 +580,13 @@ class SubAlgorithmWidget(QWidget):
         values = self.widgets_dict[name].get_values()
         return {"name": name, "values": values}
 
-    def change_channels_num(self, image: Image):
+    def change_channels_num(self, image: Image) -> None:
         for i in range(self.layout().count()):
             el = self.layout().itemAt(i)
             if el.widget() and isinstance(el.widget(), FormWidget):
                 typing.cast("FormWidget", el.widget()).image_changed(image)
 
-    def algorithm_choose(self, name):
+    def algorithm_choose(self, name: str) -> None:
         if name not in self.widgets_dict:
             if name not in self.property.possible_values:
                 return
@@ -593,11 +607,11 @@ class SubAlgorithmWidget(QWidget):
             self.setVisible(False)
         self.values_changed.emit()
 
-    def showEvent(self, _event):
+    def showEvent(self, _event: QShowEvent) -> None:
         # workaround for changing size
         self.tmp_widget.hide()
 
-    def paintEvent(self, event: QPaintEvent):
+    def paintEvent(self, event: QPaintEvent) -> None:
         name = self.choose.currentText()
         if (
             name in self.widgets_dict
@@ -613,7 +627,9 @@ class BaseAlgorithmSettingsWidget(QScrollArea):
     values_changed = Signal()
     algorithm_thread: SegmentationThread
 
-    def __init__(self, settings: BaseSettings, algorithm: type[ROIExtractionAlgorithm], parent=None):
+    def __init__(
+        self, settings: BaseSettings, algorithm: type[ROIExtractionAlgorithm], parent: QWidget | None = None
+    ) -> None:
         """
         For algorithm which works on one channel.
         """
@@ -642,10 +658,12 @@ class BaseAlgorithmSettingsWidget(QScrollArea):
         self.setWidgetResizable(True)
 
     @property
-    def name(self):
+    def name(self) -> str:
         return self.algorithm.get_name()
 
-    def _form_widget(self, algorithm, start_values) -> FormWidget:
+    def _form_widget(
+        self, algorithm: type[ROIExtractionAlgorithm], start_values: typing.MutableMapping[str, typing.Any]
+    ) -> FormWidget:
         return FormWidget(
             algorithm,
             start_values=start_values,
@@ -653,7 +671,7 @@ class BaseAlgorithmSettingsWidget(QScrollArea):
         )
 
     @staticmethod
-    def exception_occurred(exc: Exception):
+    def exception_occurred(exc: Exception) -> None:
         if isinstance(exc, SegmentationLimitException):
             mess = QMessageBox()
             mess.setIcon(QMessageBox.Critical)
@@ -673,27 +691,27 @@ class BaseAlgorithmSettingsWidget(QScrollArea):
         dial = ErrorDialog(exc, "Error during segmentation", f"{QApplication.instance().applicationName()}")
         dial.exec_()
 
-    def show_info(self, text):
+    def show_info(self, text: str) -> None:
         self.info_label.setText(text)
         self.info_label.setVisible(bool(text))
 
-    def image_changed(self, image: Image):
+    def image_changed(self, image: Image) -> None:
         self.form_widget.image_changed(image)
         self.algorithm_thread.set_image(image)
 
-    def set_mask(self, mask):
+    def set_mask(self, mask: npt.NDArray[np.integer | np.bool_] | None) -> None:
         self.algorithm_thread.set_mask(mask)
 
-    def mask(self) -> np.ndarray | None:
+    def mask(self) -> npt.NDArray[np.integer | np.bool_] | None:
         return self.algorithm_thread.algorithm.mask
 
-    def set_values(self, values_dict):
+    def set_values(self, values_dict: typing.Mapping[str, typing.Any] | BaseModel) -> None:
         self.form_widget.set_values(values_dict)
 
-    def get_values(self):
+    def get_values(self) -> dict[str, typing.Any] | BaseModel:
         return self.form_widget.get_values()
 
-    def execute(self, exclude_mask=None):
+    def execute(self, exclude_mask: npt.NDArray[np.integer | np.bool_] | None = None) -> None:
         values = self.get_values()
         self.settings.set_algorithm(f"algorithms.{self.name}", deepcopy(values))
         if isinstance(values, dict):
@@ -702,24 +720,30 @@ class BaseAlgorithmSettingsWidget(QScrollArea):
             self.algorithm_thread.set_parameters(values)
         self.algorithm_thread.start()
 
-    def hideEvent(self, a0: QHideEvent):
+    def hideEvent(self, a0: QHideEvent) -> None:
         self.algorithm_thread.clean()
 
-    def resizeEvent(self, event: QResizeEvent):
+    def resizeEvent(self, event: QResizeEvent) -> None:
         if self.height() < self.form_widget.height():
             self.setMinimumWidth(self.form_widget.width() + 20)
         else:
             self.setMinimumWidth(self.form_widget.width() + 10)
         super().resizeEvent(event)
 
-    def recursive_get_values(self):
+    def recursive_get_values(self) -> dict[str, typing.Any]:
         return self.form_widget.recursive_get_values()
 
 
 class InteractiveAlgorithmSettingsWidget(BaseAlgorithmSettingsWidget):
     algorithm_thread: SegmentationThread
 
-    def __init__(self, settings, algorithm: type[ROIExtractionAlgorithm], selector: list[QWidget], parent=None):
+    def __init__(
+        self,
+        settings: BaseSettings,
+        algorithm: type[ROIExtractionAlgorithm],
+        selector: list[QWidget],
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(settings, algorithm, parent=parent)
         self.selector = selector[:]
         self.algorithm_thread.finished.connect(self.enable_selector)
@@ -728,16 +752,16 @@ class InteractiveAlgorithmSettingsWidget(BaseAlgorithmSettingsWidget):
         if hasattr(settings, "mask_changed"):
             settings.mask_changed.connect(self.change_mask)
 
-    def change_mask(self):
+    def change_mask(self) -> None:
         if not self.isVisible():
             return
         self.algorithm_thread.algorithm.set_mask(self.settings.mask)
 
-    def disable_selector(self):
+    def disable_selector(self) -> None:
         for el in self.selector:
             el.setDisabled(True)
 
-    def enable_selector(self):
+    def enable_selector(self) -> None:
         for el in self.selector:
             el.setEnabled(True)
 
@@ -755,7 +779,9 @@ class AlgorithmChooseBase(QWidget):
 
     algorithm_dict: dict[str, InteractiveAlgorithmSettingsWidget]
 
-    def __init__(self, settings: BaseSettings, algorithms: type[AlgorithmSelection], parent=None):
+    def __init__(
+        self, settings: BaseSettings, algorithms: type[AlgorithmSelection], parent: QWidget | None = None
+    ) -> None:
         super().__init__(parent=parent)
         self.settings = settings
         self.algorithms = algorithms
@@ -773,10 +799,12 @@ class AlgorithmChooseBase(QWidget):
         layout.addLayout(self.stack_layout)
         self.setLayout(layout)
 
-    def _algorithm_widget(self, settings, val) -> InteractiveAlgorithmSettingsWidget:
+    def _algorithm_widget(
+        self, settings: BaseSettings, val: type[ROIExtractionAlgorithm]
+    ) -> InteractiveAlgorithmSettingsWidget:
         return InteractiveAlgorithmSettingsWidget(settings, val, [], parent=self)
 
-    def add_widgets_to_algorithm(self):
+    def add_widgets_to_algorithm(self) -> None:
         self.algorithm_choose.blockSignals(True)
         self.algorithm_choose.clear()
         for name, val in self.algorithms.__register__.items():
@@ -794,7 +822,7 @@ class AlgorithmChooseBase(QWidget):
         if name:
             self.algorithm_choose.setCurrentText(name)
 
-    def reload(self, algorithms=None):
+    def reload(self, algorithms: type[AlgorithmSelection] | None = None) -> None:
         if algorithms is not None:
             self.algorithms = algorithms
         for _ in range(self.stack_layout.count()):
@@ -805,16 +833,16 @@ class AlgorithmChooseBase(QWidget):
             widget.algorithm_thread.progress_signal.disconnect()
             widget.values_changed.disconnect()
             widget.deleteLater()
-        self.algorithm_dict = {}
+        self.algorithm_dict: dict[str, InteractiveAlgorithmSettingsWidget] = {}
         self.add_widgets_to_algorithm()
 
-    def updated_algorithm(self):
+    def updated_algorithm(self) -> None:
         self.change_algorithm(
             self.settings.last_executed_algorithm,
             self.settings.get_algorithm(f"algorithms.{self.settings.last_executed_algorithm}"),
         )
 
-    def recursive_get_values(self):
+    def recursive_get_values(self) -> dict[str, dict[str, typing.Any]]:
         result = {key: widget.recursive_get_values() for key, widget in self.algorithm_dict.items()}
 
         self.settings.set_algorithm(
@@ -823,7 +851,7 @@ class AlgorithmChooseBase(QWidget):
         )
         return result
 
-    def change_algorithm(self, name, values: dict | None = None):
+    def change_algorithm(self, name: str, values: typing.Mapping[str, typing.Any] | BaseModel | None = None) -> None:
         self.settings.set_algorithm("current_algorithm", name)
         widget = typing.cast("InteractiveAlgorithmSettingsWidget", self.stack_layout.currentWidget())
         blocked = self.blockSignals(True)
@@ -849,16 +877,18 @@ class AlgorithmChooseBase(QWidget):
         widget = self.current_widget()
         return ROIExtractionProfile(name="", algorithm=widget.name, values=widget.get_values())
 
-    def get_info_text(self):
+    def get_info_text(self) -> str:
         return self.current_widget().algorithm_thread.get_info_text()
 
 
 class AlgorithmChoose(AlgorithmChooseBase):
-    def __init__(self, settings: BaseSettings, algorithms: type[AlgorithmSelection], parent=None):
+    def __init__(
+        self, settings: BaseSettings, algorithms: type[AlgorithmSelection], parent: QWidget | None = None
+    ) -> None:
         super().__init__(settings, algorithms, parent)
         self.settings.image_changed.connect(self.image_changed)
 
-    def image_changed(self):
+    def image_changed(self) -> None:
         current_widget = typing.cast("InteractiveAlgorithmSettingsWidget", self.stack_layout.currentWidget())
         prev_block = self.blockSignals(True)
         current_widget.image_changed(self.settings.image)
@@ -868,11 +898,11 @@ class AlgorithmChoose(AlgorithmChooseBase):
         self.value_changed.emit()
 
 
-def _value_get(self: Widget):
+def _value_get(self: Widget) -> typing.Any:
     return self.value
 
 
-def _value_set(self: Widget, value: typing.Any):
+def _value_set(self: Widget, value: typing.Any) -> None:
     if isinstance(self, ComboBox) and issubclass(self.annotation, Layer) and isinstance(value, str):
         for el in self.choices:
             if el.name == value:

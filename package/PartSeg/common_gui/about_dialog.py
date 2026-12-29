@@ -4,13 +4,13 @@ from importlib import metadata
 from packaging.version import parse as parse_version
 from qtpy import QT_VERSION
 from qtpy.QtCore import Qt
-from qtpy.QtWidgets import QDialog, QGridLayout, QLabel, QPushButton
+from qtpy.QtWidgets import QDialog, QGridLayout, QLabel, QPushButton, QWidget
 
 import PartSeg
 from PartSeg.common_gui.universal_gui_part import TextShow
 
 
-def get_links():
+def get_links() -> tuple[str, str]:
     source_code = "https://github.com/4DNucleome/PartSeg"
     homepage = "https://partseg.github.io/"
     for item in metadata.metadata("PartSeg").get_all("Project-URL"):
@@ -23,7 +23,7 @@ def get_links():
 
 
 class AboutDialog(QDialog):
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent=parent)
         homepage, source_code = get_links()
         self.setWindowTitle("About PartSeg")

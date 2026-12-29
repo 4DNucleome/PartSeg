@@ -13,7 +13,7 @@ class NumpyQImage(QImage):
     Class for fix problem with PySide2 QImage implementation (non copied buffer).
     """
 
-    def __init__(self, image: np.ndarray):
+    def __init__(self, image: np.ndarray) -> None:
         super().__init__(
             image.data,
             image.shape[1],

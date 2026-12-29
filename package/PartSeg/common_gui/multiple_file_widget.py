@@ -1,9 +1,11 @@
 import os
 from collections import Counter, defaultdict
+from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 from pathlib import Path
+from typing import Any
 
-from qtpy.QtCore import Qt, QTimer, Signal, Slot
+from qtpy.QtCore import QEvent, QPoint, Qt, QTimer, Signal, Slot
 from qtpy.QtGui import QFontMetrics, QMouseEvent, QResizeEvent
 from qtpy.QtWidgets import (
     QAbstractItemView,
@@ -38,13 +40,13 @@ class MultipleFilesTreeWidget(QTreeWidget):
     context_compare = Signal(QTreeWidgetItem)
     context_forget = Signal(QTreeWidgetItem)
 
-    def __init__(self, compare, parent=None):
+    def __init__(self, compare: bool, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.compare = compare
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(self.showContextMenu)
 
-    def showContextMenu(self, point):
+    def showContextMenu(self, point: QPoint) -> None:
         item = self.itemAt(point)
         if item is None:
             return
@@ -62,16 +64,16 @@ class MultipleFilesTreeWidget(QTreeWidget):
         menu.addAction(action)
         menu.exec_(self.mapToGlobal(point))
 
-    def set_show_compare(self, compare: bool):
+    def set_show_compare(self, compare: bool) -> None:
         self.compare = compare
 
-    def mouseMoveEvent(self, event):  # pylint: disable=no-self-use
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:  # pylint: disable=no-self-use
         QApplication.setOverrideCursor(Qt.CursorShape.ArrowCursor)
         super().mouseMoveEvent(event)
 
 
 class LoadRecentFiles(QDialog):
-    def __init__(self, settings: BaseSettings, parent=None):
+    def __init__(self, settings: BaseSettings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.settings = settings
         self.file_list = QListWidget()
@@ -114,7 +116,9 @@ class LoadRecentFiles(QDialog):
 class MultipleFileWidget(QWidget):
     _add_state = Signal(object, bool)
 
-    def __init__(self, settings: BaseSettings, load_dict: dict[str, LoadBase], compare_in_context_menu=False):
+    def __init__(
+        self, settings: BaseSettings, load_dict: Mapping[str, type[LoadBase]], compare_in_context_menu: bool = False
+    ) -> None:
         super().__init__()
         self.settings = settings
         self.state_dict: dict[str, dict[str, ProjectInfoBase]] = defaultdict(dict)
@@ -162,7 +166,7 @@ class MultipleFileWidget(QWidget):
         self.settings.connect_("multiple_files_widget", self.view_changed)
         self.view_changed()
 
-    def load_recent(self):
+    def load_recent(self) -> None:
         dial = LoadRecentFiles(self.settings, self)
         if not dial.exec_():
             return
@@ -172,7 +176,12 @@ class MultipleFileWidget(QWidget):
         )
         dial_fun.exec_()
 
-    def load_recent_fun(self, load_list, range_changed, step_changed):
+    def load_recent_fun(
+        self,
+        load_list: Sequence[tuple[Sequence[str | Path], str]],
+        range_changed: Callable[[int, int], Any],
+        step_changed: Callable[[int], Any],
+    ) -> None:
         range_changed(0, len(load_list))
         for i, (file_list, method) in enumerate(load_list):
             load_class = self.load_register[method]
@@ -182,10 +191,12 @@ class MultipleFileWidget(QWidget):
         for file_list, method in reversed(load_list):
             self.settings.add_last_files_multiple(file_list, method)
 
-    def view_changed(self):
+    def view_changed(self) -> None:
         self.setVisible(self.settings.get("multiple_files_widget", False))
 
-    def execute_load_files(self, load_data: LoadProperty, range_changed, step_changed):
+    def execute_load_files(
+        self, load_data: LoadProperty, range_changed: Callable[[int, int], Any], step_changed: Callable[[int], Any]
+    ) -> None:
         range_changed(0, len(load_data.load_location))
         loaded_list = []
         for i, el in enumerate(load_data.load_location, 1):
@@ -204,7 +215,7 @@ class MultipleFileWidget(QWidget):
         for el in reversed(loaded_list):
             self.settings.add_last_files_multiple(*el)
 
-    def load_files(self):
+    def load_files(self) -> None:
         dial = MultipleLoadDialog(self.load_register, self.settings.get_path_history())
         dial.setDirectory(self.settings.get("io.multiple_open_directory", str(Path.home())))
         dial.selectNameFilter(self.settings.get("io.multiple_open_filter", next(iter(self.load_register.keys()))))
@@ -227,7 +238,7 @@ class MultipleFileWidget(QWidget):
                 errors_message.setDetailedText(text)
                 errors_message.exec_()
 
-    def load_state(self, item, _column=1):
+    def load_state(self, item: QTreeWidgetItem, _column: int = 1) -> None:
         if item.parent() is None:
             return
         file_name = self.file_list[self.file_view.indexOfTopLevelItem(item.parent())]
@@ -238,7 +249,7 @@ class MultipleFileWidget(QWidget):
         except AttributeError:
             self.settings.set_project_info(project_info)
 
-    def load_compare(self, item):
+    def load_compare(self, item: QTreeWidgetItem) -> None:
         if item.parent() is None:
             return
         file_name = self.file_list[self.file_view.indexOfTopLevelItem(item.parent())]
@@ -250,12 +261,12 @@ class MultipleFileWidget(QWidget):
         if hasattr(self.settings, "set_segmentation_to_compare"):
             self.settings.set_segmentation_to_compare(project_info.roi_info)
 
-    def save_state(self):
+    def save_state(self) -> None:
         state: ProjectInfoBase = self.settings.get_project_info()
         custom_name = self.custom_names_chk.isChecked()
         self.save_state_action(state, custom_name)
 
-    def save_state_action(self, state: ProjectInfoBase, custom_name):
+    def save_state_action(self, state: ProjectInfoBase, custom_name: bool) -> None:
         # TODO left ellipsis
         if isinstance(state, list):
             self.add_states(state)
@@ -297,7 +308,7 @@ class MultipleFileWidget(QWidget):
         sub_dict[name] = state
         self.state_dict_count[state.file_path] += 1
 
-    def forget(self):
+    def forget(self) -> None:
         if not self.forget_btn.isEnabled():
             return
         self.forget_btn.setDisabled(True)
@@ -305,11 +316,11 @@ class MultipleFileWidget(QWidget):
         self.forget_action(item)
         QTimer().singleShot(500, self.enable_forget)
 
-    def forget_all(self):
+    def forget_all(self) -> None:
         for index in range(self.file_view.topLevelItemCount(), -1, -1):
             self.forget_action(self.file_view.topLevelItem(index))
 
-    def forget_action(self, item):
+    def forget_action(self, item: QTreeWidgetItem | None) -> None:
         if item is None:
             return
         if isinstance(item.parent(), QTreeWidgetItem):
@@ -333,10 +344,10 @@ class MultipleFileWidget(QWidget):
             self.file_view.takeTopLevelItem(index)
 
     @Slot()
-    def enable_forget(self):
+    def enable_forget(self) -> None:
         self.forget_btn.setEnabled(True)
 
-    def resizeEvent(self, event: QResizeEvent):
+    def resizeEvent(self, event: QResizeEvent) -> None:
         metric = QFontMetrics(self.file_view.font())
         width = self.file_view.width() - 45
         for i, text in enumerate(self.file_list):
@@ -344,11 +355,11 @@ class MultipleFileWidget(QWidget):
             item: QTreeWidgetItem = self.file_view.topLevelItem(i)
             item.setText(0, clipped_text)
 
-    def mousePressEvent(self, event: QMouseEvent):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.x() > self.width() - 20:
             self.last_point = event.pos()
 
-    def mouseMoveEvent(self, event: QMouseEvent):
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if event.x() > self.width() - 20:
             QApplication.setOverrideCursor(Qt.CursorShape.SplitHCursor)
         else:
@@ -361,27 +372,27 @@ class MultipleFileWidget(QWidget):
 
         self.setMinimumWidth(new_width)
 
-    def leaveEvent(self, _):  # pylint: disable=no-self-use
+    def leaveEvent(self, _: QEvent) -> None:  # pylint: disable=no-self-use
         QApplication.setOverrideCursor(Qt.CursorShape.ArrowCursor)
 
-    def mouseReleaseEvent(self, event: QMouseEvent):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         self.last_point = None
 
-    def set_compare_in_context_menu(self, compare: bool):
+    def set_compare_in_context_menu(self, compare: bool) -> None:
         self.file_view.set_show_compare(compare)
 
-    def add_states(self, states: list[ProjectInfoBase]):
+    def add_states(self, states: list[ProjectInfoBase]) -> None:
         """Add multiple states to widget."""
         for el in states:
             self.save_state_action(el, False)
 
 
 class MultipleLoadDialog(CustomLoadDialog):
-    def __init__(self, load_register, history=None):
+    def __init__(self, load_register: Mapping[str, type[LoadBase]], history: list[str] | None = None) -> None:
         load_register = {key: val for key, val in load_register.items() if not val.partial()}
         super().__init__(load_register=load_register, history=history)
         self.setFileMode(QFileDialog.FileMode.ExistingFiles)
 
-    def accept(self):
+    def accept(self) -> None:
         self.files_list.extend(self.selectedFiles())
         QFileDialog.accept(self)

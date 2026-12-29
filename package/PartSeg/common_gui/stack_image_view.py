@@ -18,7 +18,7 @@ max_step = log(1.2, step)
 
 
 class ColorBar(QLabel):
-    def __init__(self, settings: ViewSettings, image_view: list[ImageView] | ImageView):
+    def __init__(self, settings: ViewSettings, image_view: list[ImageView] | ImageView) -> None:
         """Widget for color bar.
 
         param settings: view settings
@@ -33,11 +33,11 @@ class ColorBar(QLabel):
                 el.channel_control.change_channel.connect(self.update_colormap)
         else:
             image_view.channel_control.change_channel.connect(self.update_colormap)
-        self.range = None
+        self.range: tuple[float, float] | None = None
         self.round_range = None
         self.setFixedWidth(80)
 
-    def update_colormap(self, name, channel_id):
+    def update_colormap(self, name: str, channel_id: int) -> None:
         fixed_range = self._settings.get_from_profile(f"{name}.lock_{channel_id}", False)
         gamma = self._settings.get_from_profile(f"{name}.gamma_value_{channel_id}", 1)
         if fixed_range:
@@ -63,7 +63,7 @@ class ColorBar(QLabel):
         self.repaint()
 
     @staticmethod
-    def round_base(val):
+    def round_base(val: float) -> int:
         if val > 10000:
             return 1000
         if val > 1000:
@@ -71,12 +71,12 @@ class ColorBar(QLabel):
         return 10 if val > 100 else 1
 
     @staticmethod
-    def number_of_marks(val):
+    def number_of_marks(val: float) -> int:
         if val < 500:
             return 6
         return 21 if val > 1300 else 11
 
-    def paintEvent(self, event: QtGui.QPaintEvent):
+    def paintEvent(self, event: QtGui.QPaintEvent) -> None:
         bar_width = 30
 
         if self.image is None:

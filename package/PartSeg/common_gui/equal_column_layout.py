@@ -1,7 +1,7 @@
 from enum import Enum
 
 from qtpy.QtCore import QRect, QSize
-from qtpy.QtWidgets import QLayout, QLayoutItem
+from qtpy.QtWidgets import QLayout, QLayoutItem, QWidget
 
 
 class LayoutPosition(Enum):
@@ -10,14 +10,14 @@ class LayoutPosition(Enum):
 
 
 class EqualColumnLayout(QLayout):
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._item_list: list[QLayoutItem] = []
 
-    def addItem(self, item: QLayoutItem):
+    def addItem(self, item: QLayoutItem) -> None:
         self._item_list.append(item)
 
-    def setGeometry(self, rect: QRect):
+    def setGeometry(self, rect: QRect) -> None:
         super().setGeometry(rect)
         self.calc_position(rect)
 
@@ -31,13 +31,13 @@ class EqualColumnLayout(QLayout):
             width += ob_size.width()
         return QSize(width, height)
 
-    def itemAt(self, p_int):
+    def itemAt(self, p_int: int) -> QLayoutItem | None:
         try:
             return self._item_list[p_int]
         except IndexError:
             return None
 
-    def takeAt(self, p_int):
+    def takeAt(self, p_int: int) -> QLayoutItem | None:
         try:
             return self._item_list.pop(p_int)
         except IndexError:
@@ -46,7 +46,7 @@ class EqualColumnLayout(QLayout):
     def count(self) -> int:
         return len(self._item_list)
 
-    def calc_position(self, rect: QRect):
+    def calc_position(self, rect: QRect) -> None:
         columns = sum(1 for el in self._item_list if el.widget() and el.widget().isVisible())
 
         if columns == 0:
@@ -59,7 +59,7 @@ class EqualColumnLayout(QLayout):
             el.setGeometry(QRect(x, rect.y(), element_width, rect.height()))
             x += element_width
 
-    def deleteLater(self):
+    def deleteLater(self) -> None:
         for el in self._item_list:
             if el.widget():
                 el.widget().deleteLater()
@@ -68,7 +68,7 @@ class EqualColumnLayout(QLayout):
         self._item_list = []
         super().deleteLater()
 
-    def __del__(self):
+    def __del__(self) -> None:
         for el in self._item_list:
             if el.widget():
                 el.widget().deleteLater()

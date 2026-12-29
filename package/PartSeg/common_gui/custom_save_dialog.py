@@ -3,12 +3,14 @@ import typing
 from contextlib import suppress
 from pathlib import Path
 
-from qtpy.QtWidgets import QDialog, QFileDialog, QGridLayout, QPushButton, QStackedWidget
+from pydantic import BaseModel
+from qtpy.QtWidgets import QDialog, QFileDialog, QGridLayout, QPushButton, QStackedWidget, QWidget
 
-from PartSeg.common_gui.algorithms_description import FormWidget
+from PartSeg.common_gui.algorithms_description import FieldAllowedTypes, FormWidget
 from PartSeg.common_gui.custom_load_dialog import IORegister, LoadRegisterFileDialog
 from PartSegCore.algorithm_describe_base import get_fields_from_algorithm
 from PartSegCore.io_utils import SaveBase
+from PartSegImage import Image
 
 if typing.TYPE_CHECKING:  # pragma: no cover
     from PartSeg.common_backend.base_settings import BaseSettings
@@ -17,8 +19,8 @@ if typing.TYPE_CHECKING:  # pragma: no cover
 class SaveProperty(typing.NamedTuple):
     save_destination: str | list[str]
     selected_filter: str
-    save_class: SaveBase
-    parameters: dict
+    save_class: type[SaveBase]
+    parameters: dict[str, typing.Any] | BaseModel
 
 
 class FormDialog(QDialog):
@@ -26,7 +28,14 @@ class FormDialog(QDialog):
     def widget_class() -> type[FormWidget]:
         return FormWidget
 
-    def __init__(self, fields, values=None, image=None, settings=None, parent=None):
+    def __init__(
+        self,
+        fields: FieldAllowedTypes,
+        values: dict[str, typing.Any] | BaseModel | None = None,
+        image: Image | None = None,
+        settings: "BaseSettings | None" = None,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
         self.widget = self.widget_class()(fields, settings=settings)
         if values is not None:
@@ -43,10 +52,10 @@ class FormDialog(QDialog):
         layout.addWidget(self.accept_btn, 1, 1)
         self.setLayout(layout)
 
-    def get_values(self):
+    def get_values(self) -> dict[str, typing.Any] | BaseModel:
         return self.widget.get_values()
 
-    def set_values(self, values):
+    def set_values(self, values: dict[str, typing.Any] | BaseModel) -> None:
         return self.widget.set_values(values)
 
 
@@ -54,21 +63,21 @@ class CustomSaveDialog(LoadRegisterFileDialog):
     def __init__(
         self,
         save_register: IORegister,
-        system_widget=True,
-        base_values: dict | None = None,
-        parent=None,
-        caption="Save file",
+        system_widget: bool = True,
+        base_values: dict[str, typing.Any] | None = None,
+        parent: QWidget | None = None,
+        caption: str = "Save file",
         history: list[str] | None = None,
-        file_mode=QFileDialog.FileMode.AnyFile,
-    ):
+        file_mode: QFileDialog.FileMode = QFileDialog.FileMode.AnyFile,
+    ) -> None:
         super().__init__(save_register, caption, parent)
         self.setFileMode(file_mode)
         self.setOption(QFileDialog.Option.DontUseNativeDialog, not system_widget)
         self.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
         self.filterSelected.connect(self.change_filter)
         self.accepted_native = False
-        self.values = {}
-        self.names = []
+        self.values: dict[str, typing.Any] | BaseModel = {}
+        self.names: list[str] = []
         if history is not None:
             history = self.history() + history
             self.setHistory(history)
@@ -93,7 +102,7 @@ class CustomSaveDialog(LoadRegisterFileDialog):
             self.stack_widget = widget
             self.selectNameFilter(self.names[0])
 
-    def change_parameters(self, text):
+    def change_parameters(self, text: str) -> None:
         if not hasattr(self, "stack_widget"):
             return
         with suppress(ValueError):
@@ -103,7 +112,7 @@ class CustomSaveDialog(LoadRegisterFileDialog):
             else:
                 self.stack_widget.hide()
 
-    def selectNameFilter(self, filter_name: str):
+    def selectNameFilter(self, filter_name: str) -> None:
         with suppress(IndexError):
             self.change_parameters(filter_name)
         super().selectNameFilter(filter_name)
@@ -111,13 +120,13 @@ class CustomSaveDialog(LoadRegisterFileDialog):
             ext = self.io_register[filter_name].get_default_extension()
             self.setDefaultSuffix(ext)
 
-    def change_filter(self, current_filter):
+    def change_filter(self, current_filter: str) -> None:
         if current_filter not in self.io_register:
             return
         ext = self.io_register[current_filter].get_default_extension()
         self.setDefaultSuffix(ext)
 
-    def accept(self):
+    def accept(self) -> None:
         self.accepted_native = True
         if hasattr(self, "stack_widget"):
             self.values = typing.cast("FormWidget", self.stack_widget.currentWidget()).get_values()
@@ -155,13 +164,13 @@ class PSaveDialog(CustomSaveDialog):
         settings: "BaseSettings",
         path: str,
         default_directory: str | None = None,
-        filter_path="",
-        system_widget=True,
-        base_values: dict | None = None,
-        parent=None,
-        caption="Save file",
-        file_mode=QFileDialog.FileMode.AnyFile,
-    ):
+        filter_path: str = "",
+        system_widget: bool = True,
+        base_values: dict[str, typing.Any] | None = None,
+        parent: QWidget | None = None,
+        caption: str = "Save file",
+        file_mode: QFileDialog.FileMode = QFileDialog.FileMode.AnyFile,
+    ) -> None:
         if default_directory is None:
             default_directory = str(Path.home())
         super().__init__(
@@ -180,7 +189,7 @@ class PSaveDialog(CustomSaveDialog):
         if self.filter_path:
             self.selectNameFilter(self.settings.get(self.filter_path, ""))
 
-    def accept(self):
+    def accept(self) -> None:
         super().accept()
         if self.result() != QDialog.DialogCode.Accepted:
             return

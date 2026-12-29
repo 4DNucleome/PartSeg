@@ -1,4 +1,5 @@
 import os
+from collections.abc import Collection, Iterable
 from functools import partial
 from glob import glob
 from pathlib import Path
@@ -30,7 +31,7 @@ IO_BATCH_DIRECTORY = "io.batch_directory"
 
 
 class AcceptFiles(QDialog):
-    def __init__(self, files):
+    def __init__(self, files: Collection[str]) -> None:
         super().__init__()
         self.ok = QPushButton("Add", self)
         self.ok.clicked.connect(self.accept)
@@ -55,18 +56,18 @@ class AcceptFiles(QDialog):
         layout.addLayout(butt_layout)
         self.setLayout(layout)
 
-    def selection_changed(self):
+    def selection_changed(self) -> None:
         if self.files.selectedItems().count() == 0:
             self.ok.setDisabled(True)
         else:
             self.ok.setEnabled(True)
 
-    def get_files(self):
+    def get_files(self) -> list[str]:
         return [str(item.text()) for item in self.files.selectedItems()]
 
 
 class FileListItem(QListWidgetItem):
-    def __init__(self, file_path):
+    def __init__(self, file_path: str) -> None:
         size = os.stat(file_path).st_size
         size = float(size) / (1024**2)
         super().__init__(f"{file_path:s} ({size:.2f} MB)")
@@ -75,7 +76,7 @@ class FileListItem(QListWidgetItem):
 
 
 class FileListWidget(QListWidget):
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
 
@@ -85,12 +86,17 @@ class AddFiles(QWidget):
 
     file_list_changed = Signal(set)
 
-    def __init__(self, settings: BaseSettings, parent=None, btn_layout=QHBoxLayout):
+    def __init__(
+        self,
+        settings: BaseSettings,
+        parent: QWidget | None = None,
+        btn_layout: type[QHBoxLayout | QVBoxLayout] = QHBoxLayout,
+    ) -> None:
         """TODO: to be defined1."""
         super().__init__(parent)
         self.mask_list: list[MaskMapper] = []
         self.settings = settings
-        self.files_to_proceed = set()
+        self.files_to_proceed: set[str] = set()
         self.paths_input = QLineEdit(self)
         self.add_suffix_btn = QPushButton("*[0-9].tif", self)
         self.add_suffix_btn.clicked.connect(self.add_suffix_action)
@@ -125,11 +131,11 @@ class AddFiles(QWidget):
         self.setAcceptDrops(True)
         self.selected_files.customContextMenuRequested.connect(self.files_context_menu)
 
-    def add_suffix_action(self):
+    def add_suffix_action(self) -> None:
         if self.paths_input.text() and not self.paths_input.text().endswith(self.add_suffix_btn.text()):
             self.paths_input.setText(os.path.join(self.paths_input.text(), self.add_suffix_btn.text()))
 
-    def files_context_menu(self, point: QPoint):
+    def files_context_menu(self, point: QPoint) -> None:
         element = self.selected_files.itemAt(point)
         if element is None:
             return
@@ -142,24 +148,24 @@ class AddFiles(QWidget):
         menu.addAction("Delete").triggered.connect(self.delete_element)
         menu.exec_(self.selected_files.mapToGlobal(point))
 
-    def _load_file(self):
+    def _load_file(self) -> None:
         file_path = self.selected_files.item(self.selected_files.currentRow()).file_path
         self.settings._load_files_call([file_path])  # pylint: disable=protected-access
 
-    def _load_file_with_mask(self, mask_mapper: MaskMapper):
+    def _load_file_with_mask(self, mask_mapper: MaskMapper) -> None:
         file_path = self.selected_files.item(self.selected_files.currentRow()).file_path
         mask_path = mask_mapper.get_mask_path(file_path)
         self.settings._load_files_call([file_path, mask_path])  # pylint: disable=protected-access
 
-    def dragEnterEvent(self, event: QDragEnterEvent):  # pylint: disable=no-self-use
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:  # pylint: disable=no-self-use
         if event.mimeData().hasFormat("text/plain"):
             event.acceptProposedAction()
 
-    def dropEvent(self, event: QDropEvent):
+    def dropEvent(self, event: QDropEvent) -> None:
         files_list = event.mimeData().text().split("\n")
         self.parse_drop_file_list(files_list)
 
-    def parse_drop_file_list(self, files_list):
+    def parse_drop_file_list(self, files_list: Iterable[str]) -> None:
         res_list = []
         base_path = self.paths_input.text()
         is_broken_path = "*" in base_path or not os.path.isdir(base_path)
@@ -184,7 +190,7 @@ class AddFiles(QWidget):
         else:
             self.update_files_list(res_list)
 
-    def find_all(self):
+    def find_all(self) -> None:
         # When it fails again then there is a need to provide test
         # with input that causes crash
         paths = glob(str(self.paths_input.text()))
@@ -196,7 +202,7 @@ class AddFiles(QWidget):
         else:
             QMessageBox.warning(self, "No new files", "No new files found", QMessageBox.StandardButton.Ok)
 
-    def update_files_list(self, paths):
+    def update_files_list(self, paths: Collection[str]) -> None:
         dialog = AcceptFiles(paths)
         if dialog.exec_():
             new_paths = dialog.get_files()
@@ -205,7 +211,7 @@ class AddFiles(QWidget):
             self.files_to_proceed.update(new_paths)
             self.file_list_changed.emit(self.files_to_proceed)
 
-    def select_files(self):
+    def select_files(self) -> None:
         dial = QFileDialog(self, "Select files")
         dial.setDirectory(self.settings.get(IO_BATCH_DIRECTORY, self.settings.get(OPEN_DIRECTORY, str(Path.home()))))
         dial.setFileMode(QFileDialog.FileMode.ExistingFiles)
@@ -217,7 +223,7 @@ class AddFiles(QWidget):
             self.files_to_proceed.update(new_paths)
             self.file_list_changed.emit(self.files_to_proceed)
 
-    def select_directory(self):
+    def select_directory(self) -> None:
         dial = SelectDirectoryDialog(
             settings=self.settings,
             settings_path=[IO_BATCH_DIRECTORY, OPEN_DIRECTORY],
@@ -227,10 +233,10 @@ class AddFiles(QWidget):
         if dial.exec_():
             self.paths_input.setText(dial.selectedFiles()[0])
 
-    def file_chosen(self):
+    def file_chosen(self) -> None:
         self.delete_button.setEnabled(len(self.selected_files.selectedItems()) != 0)
 
-    def delete_element(self):
+    def delete_element(self) -> None:
         item: FileListItem
         for item in self.selected_files.selectedItems():
             self.files_to_proceed.remove(item.file_path)
@@ -239,11 +245,11 @@ class AddFiles(QWidget):
         if self.selected_files.count() == 0:
             self.delete_button.setEnabled(False)
 
-    def clean(self):
+    def clean(self) -> None:
         self.selected_files.clear()
         self.files_to_proceed.clear()
         self.file_list_changed.emit(self.files_to_proceed)
         self.delete_button.setEnabled(False)
 
-    def get_paths(self):
+    def get_paths(self) -> list[str]:
         return sorted(self.files_to_proceed)

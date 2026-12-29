@@ -1,8 +1,11 @@
 """Modal widget, copied from ``napari._qt.dialog.modal``."""
 
+from collections.abc import Sequence
+from typing import Any
+
 from qtpy.QtCore import QPoint, QRect, Qt
 from qtpy.QtGui import QCursor, QGuiApplication, QKeyEvent
-from qtpy.QtWidgets import QDialog, QFrame, QVBoxLayout
+from qtpy.QtWidgets import QDialog, QFrame, QVBoxLayout, QWidget
 
 
 class QtPopup(QDialog):
@@ -34,7 +37,7 @@ class QtPopup(QDialog):
         Layout of the popup dialog box.
     """
 
-    def __init__(self, parent):
+    def __init__(self, parent: QWidget | None) -> None:
         super().__init__(parent)
         self.setObjectName("QtModalPopup")
         self.setModal(False)  # if False, then clicking anywhere else closes it
@@ -46,7 +49,7 @@ class QtPopup(QDialog):
         self.layout().addWidget(self.frame)
         self.layout().setContentsMargins(0, 0, 0, 0)
 
-    def show_above_mouse(self, *args):
+    def show_above_mouse(self, *args: Any) -> None:
         """Show popup dialog above the mouse cursor position."""
         pos = QCursor().pos()  # mouse position
         szhint = self.sizeHint()
@@ -54,14 +57,14 @@ class QtPopup(QDialog):
         self.move(pos)
         self.show()
 
-    def show_right_of_mouse(self, *args):
+    def show_right_of_mouse(self, *args: Any) -> None:
         pos = QCursor().pos()  # mouse position
         szhint = self.sizeHint()
         pos -= QPoint(-14, szhint.height() // 4)
         self.move(pos)
         self.show()
 
-    def move_to(self, position="top", *, win_ratio=0.9, min_length=0):
+    def move_to(self, position: str | Sequence[int] = "top", *, win_ratio: float = 0.9, min_length: int = 0) -> None:
         """Move popup to a position relative to the QMainWindow.
 
         Parameters
@@ -122,7 +125,7 @@ class QtPopup(QDialog):
         top = max(min(screen_geometry.bottom() - height, top), screen_geometry.top())
         self.setGeometry(left, top, width, height)
 
-    def keyPressEvent(self, event: QKeyEvent):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         """Close window on return, else pass event through to super class.
 
         Parameters

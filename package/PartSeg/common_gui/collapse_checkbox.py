@@ -19,7 +19,7 @@ class CollapseCheckbox(QCheckBox):
     :param parent: parent widget
     """
 
-    def __init__(self, info_text: str = "", parent: QWidget | None = None):
+    def __init__(self, info_text: str = "", parent: QWidget | None = None) -> None:
         """Check box for hide widgets.
 
         param info_text: text to be shown
@@ -33,24 +33,24 @@ class CollapseCheckbox(QCheckBox):
         self.text_size = metrics.size(Qt.TextFlag.TextSingleLine, info_text)
         self.info_text = info_text
 
-    def add_hide_element(self, val: QWidget):
+    def add_hide_element(self, val: QWidget) -> None:
         """
         Add widget which visibility should be controlled by CollapseCheckbox.
         """
         self.hide_list.append(val)
 
-    def remove_hide_element(self, val: QWidget):
+    def remove_hide_element(self, val: QWidget) -> None:
         """
         Stop controlling widget visibility by CollapseCheckbox.
         """
         with suppress(ValueError):
             self.hide_list.remove(val)
 
-    def hide_element(self, a0: int):
+    def hide_element(self, a0: int) -> None:
         for el in self.hide_list:
             el.setHidden(bool(a0))
 
-    def paintEvent(self, event: QtGui.QPaintEvent):
+    def paintEvent(self, event: QtGui.QPaintEvent) -> None:
         painter = QPainter(self)
         color = painter.pen().color()
         painter.save()

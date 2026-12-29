@@ -1,5 +1,7 @@
-from typing import NamedTuple
+from collections.abc import Mapping
+from typing import Any, NamedTuple
 
+from pydantic import BaseModel
 from qtpy.QtWidgets import QComboBox, QDialog, QGridLayout, QPushButton, QStackedWidget
 
 from PartSeg.common_gui.algorithms_description import FormWidget
@@ -8,12 +10,12 @@ from PartSegImage import Image
 
 
 class ImageAdjustTuple(NamedTuple):
-    values: dict
-    algorithm: TransformBase
+    values: dict[str, Any] | BaseModel
+    algorithm: type[TransformBase]
 
 
 class ImageAdjustmentDialog(QDialog):
-    def __init__(self, image: Image, transform_dict: dict[str, TransformBase] | None = None):
+    def __init__(self, image: Image, transform_dict: Mapping[str, type[TransformBase]] | None = None) -> None:
         super().__init__()
         if transform_dict is None:
             transform_dict = image_transform_dict
@@ -33,7 +35,7 @@ class ImageAdjustmentDialog(QDialog):
         self.process_btn = QPushButton("Process")
         self.process_btn.clicked.connect(self.process)
         self.transform_dict = transform_dict
-        self.result_val: ImageAdjustTuple = None
+        self.result_val: ImageAdjustTuple | None = None
 
         layout = QGridLayout()
         layout.addWidget(self.choose, 0, 0, 1, 3)
@@ -43,7 +45,7 @@ class ImageAdjustmentDialog(QDialog):
         self.setLayout(layout)
         self.setWindowTitle("Image adjustment")
 
-    def process(self):
+    def process(self) -> None:
         values = self.stacked.currentWidget().get_values()
         algorithm = self.transform_dict[self.choose.currentText()]
         self.result_val = ImageAdjustTuple(values, algorithm)
