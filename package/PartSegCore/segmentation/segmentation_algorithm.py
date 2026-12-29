@@ -3,8 +3,10 @@ from abc import ABC
 from collections.abc import Callable
 from itertools import product
 from math import ceil
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 import SimpleITK as sitk
 from local_migrator import register_class, rename_key
 from pydantic import Field
@@ -23,19 +25,21 @@ from PartSegImage.image import minimal_dtype
 
 
 class StackAlgorithm(ROIExtractionAlgorithm, ABC):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.channel_num = 0
 
     @classmethod
-    def support_time(cls):
+    def support_time(cls) -> bool:
         return False
 
     @classmethod
-    def support_z(cls):
+    def support_z(cls) -> bool:
         return True
 
-    def get_noise_filtered_channel(self, channel_idx, noise_removal):
+    def get_noise_filtered_channel(
+        self, channel_idx: int | str | Channel, noise_removal: NoiseFilterSelection
+    ) -> np.ndarray:
         channel = self.get_channel(channel_idx)
         return NoiseFilterSelection[noise_removal.name].noise_filter(channel, self.image.spacing, noise_removal.values)
 
@@ -53,10 +57,10 @@ class ThresholdPreview(StackAlgorithm):
     new_parameters: ThresholdPreviewParameters
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Only Threshold"
 
-    def calculation_run(self, report_fun) -> ROIExtractionResult:
+    def calculation_run(self, report_fun: Callable[[str, int], None]) -> ROIExtractionResult:
         image = self.get_noise_filtered_channel(self.new_parameters.channel, self.new_parameters.noise_filtering)
         report_fun("threshold", 0)
         res = (image > self.new_parameters.threshold).astype(np.uint8)
@@ -72,15 +76,15 @@ class ThresholdPreview(StackAlgorithm):
         report_fun("return", 4)
         return val
 
-    def get_info_text(self):
+    def get_info_text(self) -> str:
         return f"Threshold: {self.new_parameters.threshold}"
 
     @staticmethod
-    def get_steps_num():
+    def get_steps_num() -> int:
         return 3
 
 
-def _migrate_smooth_border(dkt: dict):
+def _migrate_smooth_border(dkt: dict[str, Any]) -> dict[str, Any]:
     if isinstance(dkt["smooth_border"], bool):
         dkt = dkt.copy()
         if dkt["smooth_border"] and "smooth_border_radius" in dkt:
@@ -97,7 +101,7 @@ def _migrate_smooth_border(dkt: dict):
     return dkt
 
 
-def _cast_use_convex(dkt: dict):
+def _cast_use_convex(dkt: dict[str, Any]) -> dict[str, Any]:
     if "use_convex" in dkt:
         dkt = dkt.copy()
         dkt["use_convex"] = bool(dkt["use_convex"])
@@ -133,32 +137,34 @@ class BaseThresholdAlgorithm(StackAlgorithm, ABC):
 
     new_parameters: BaseThresholdAlgorithmParameters
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
-        self.sizes = [0]
+        self.sizes: npt.NDArray[np.integer] | list[int] = [0]
 
-    def get_info_text(self):
+    def get_info_text(self) -> str:
         if len(self.sizes) > 1:
             return f"ROI sizes: {', '.join(map(str, self.sizes[1:]))}"
         return ""
 
 
 class BaseSingleThresholdAlgorithm(BaseThresholdAlgorithm, ABC):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
-        self.base_sizes = [0]
+        self.base_sizes: npt.NDArray[np.integer] | list[int] = [0]
 
     @staticmethod
-    def get_steps_num():
+    def get_steps_num() -> int:
         return 7
 
-    def _threshold_image(self, image: np.ndarray) -> np.ndarray:
+    def _threshold_image(self, image: npt.NDArray[np.number]) -> npt.NDArray[np.integer] | None:
         raise NotImplementedError
 
-    def _threshold_and_exclude(self, image, report_fun):
+    def _threshold_and_exclude(
+        self, image: npt.NDArray[np.number], report_fun: Callable[[str, int], None]
+    ) -> npt.NDArray[np.integer]:
         raise NotImplementedError
 
-    def _segmentation_calculation(self, binary_image):
+    def _segmentation_calculation(self, binary_image: npt.NDArray[np.integer]) -> npt.NDArray[np.integer]:
         return sitk.GetArrayFromImage(
             sitk.RelabelComponent(
                 sitk.ConnectedComponent(sitk.GetImageFromArray(binary_image), not self.new_parameters.side_connection),
@@ -166,7 +172,7 @@ class BaseSingleThresholdAlgorithm(BaseThresholdAlgorithm, ABC):
             )
         )
 
-    def calculation_run(self, report_fun):
+    def calculation_run(self, report_fun: Callable[[str, int], None]) -> ROIExtractionResult:
         report_fun("Noise removal", 0)
         image = self.get_noise_filtered_channel(self.new_parameters.channel, self.new_parameters.noise_filtering)
         mask = self._threshold_and_exclude(image, report_fun)
@@ -210,7 +216,7 @@ class BaseSingleThresholdAlgorithm(BaseThresholdAlgorithm, ABC):
             roi_annotation={i: {"voxels": v} for i, v in enumerate(self.sizes[1:], start=1)},
         )
 
-    def get_info_text(self):
+    def get_info_text(self) -> str:
         base_text = super().get_info_text()
         base_sizes = self.base_sizes[: self.sizes.size]
         if np.any(base_sizes != self.sizes):
@@ -219,24 +225,26 @@ class BaseSingleThresholdAlgorithm(BaseThresholdAlgorithm, ABC):
 
 
 class MorphologicalWatershed(BaseSingleThresholdAlgorithm):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.base_sizes = [0]
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Morphological Watersheed"
 
-    def _threshold_and_exclude(self, image, report_fun):
+    def _threshold_and_exclude(
+        self, image: npt.NDArray[np.number], report_fun: Callable[[str, int], None]
+    ) -> npt.NDArray[np.integer]:
         report_fun("Threshold calculation", 1)
-        threshold_algorithm: BaseThreshold = ThresholdSelection[self.new_parameters.threshold.name]
+        threshold_algorithm: type[BaseThreshold] = ThresholdSelection[self.new_parameters.threshold.name]
         mask, _thr_val = threshold_algorithm.calculate_mask(
             image, self.mask, self.new_parameters.threshold.values, operator.ge
         )
         report_fun("Threshold calculated", 2)
         return mask
 
-    def _segmentation_calculation(self, binary_image):
+    def _segmentation_calculation(self, binary_image: npt.NDArray[np.integer]) -> npt.NDArray[np.integer]:
         seg_image = sitk.GetImageFromArray(binary_image)
         distance_map = sitk.SignedMaurerDistanceMap(
             seg_image, insideIsPositive=False, squaredDistance=False, useImageSpacing=False
@@ -248,15 +256,17 @@ class MorphologicalWatershed(BaseSingleThresholdAlgorithm):
 
 class ThresholdAlgorithm(BaseSingleThresholdAlgorithm):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Threshold"
 
-    def _threshold_image(self, image: np.ndarray) -> np.ndarray | None:
+    def _threshold_image(self, image: npt.NDArray[np.number]) -> None:
         return None
 
-    def _threshold_and_exclude(self, image, report_fun):
+    def _threshold_and_exclude(
+        self, image: npt.NDArray[np.number], report_fun: Callable[[str, int], None]
+    ) -> npt.NDArray[np.integer]:
         report_fun("Threshold calculation", 1)
-        threshold_algorithm: BaseThreshold = ThresholdSelection[self.new_parameters.threshold.name]
+        threshold_algorithm: type[BaseThreshold] = ThresholdSelection[self.new_parameters.threshold.name]
         mask, _thr_val = threshold_algorithm.calculate_mask(
             image, self.mask, self.new_parameters.threshold.values, operator.ge
         )
@@ -312,7 +322,7 @@ class ThresholdFlowAlgorithm(BaseThresholdAlgorithm):
         )
 
         report_fun("Flow calculation", 5)
-        sprawl_algorithm: BaseWatershed = WatershedSelection[self.new_parameters.flow_type.name]
+        sprawl_algorithm: type[BaseWatershed] = WatershedSelection[self.new_parameters.flow_type.name]
         segmentation = sprawl_algorithm.sprawl(
             mask,
             core_objects,
@@ -339,7 +349,7 @@ class ThresholdFlowAlgorithm(BaseThresholdAlgorithm):
         )
 
     @staticmethod
-    def get_steps_num():
+    def get_steps_num() -> int:
         return 7
 
 
@@ -352,22 +362,24 @@ class AutoThresholdAlgorithm(BaseSingleThresholdAlgorithm):
     new_parameters: AutoThresholdAlgorithmParams
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Auto Threshold"
 
-    def _threshold_image(self, image: np.ndarray) -> np.ndarray:
+    def _threshold_image(self, image: npt.NDArray[np.number]) -> npt.NDArray[np.integer]:
         sitk_image = sitk.GetImageFromArray(image)
         sitk_mask = sitk.ThresholdMaximumConnectedComponents(sitk_image, self.new_parameters.suggested_size)
         # TODO what exactly it returns. Maybe it is already segmented.
         mask = sitk.GetArrayFromImage(sitk_mask)
         min_val = np.min(image[mask > 0])
-        threshold_algorithm: BaseThreshold = ThresholdSelection[self.new_parameters.threshold.name]
+        threshold_algorithm: type[BaseThreshold] = ThresholdSelection[self.new_parameters.threshold.name]
         mask2, thr_val = threshold_algorithm.calculate_mask(
             image, None, self.new_parameters.threshold.values, operator.le
         )
         return mask if thr_val < min_val else mask2
 
-    def _threshold_and_exclude(self, image, report_fun):
+    def _threshold_and_exclude(
+        self, image: npt.NDArray[np.number], report_fun: Callable[[str, int], None]
+    ) -> npt.NDArray[np.integer]:
         if self.mask is not None:
             report_fun("Components exclusion apply", 1)
             image[self.mask == 0] = 0
@@ -400,7 +412,7 @@ class CellFromNucleusFlow(StackAlgorithm):
     __argument_class__ = CellFromNucleusFlowParameters
     new_parameters: CellFromNucleusFlowParameters
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.found_nucleus = 0
 
@@ -434,7 +446,7 @@ class CellFromNucleusFlow(StackAlgorithm):
         )
 
         report_fun("Flow calculation", 5)
-        sprawl_algorithm: BaseWatershed = WatershedSelection[self.new_parameters.flow_type.name]
+        sprawl_algorithm: type[BaseWatershed] = WatershedSelection[self.new_parameters.flow_type.name]
         mean_brightness = np.mean(cell_channel[cell_mask > 0])
         if mean_brightness < cell_thr:
             mean_brightness = cell_thr + 10
@@ -466,11 +478,11 @@ class CellFromNucleusFlow(StackAlgorithm):
             },
         )
 
-    def get_info_text(self):
+    def get_info_text(self) -> str:
         return f"Fond nucleus: {self.found_nucleus}"
 
     @staticmethod
-    def get_steps_num():
+    def get_steps_num() -> int:
         return 9
 
     @classmethod
@@ -486,7 +498,7 @@ class SplitImageOnParts(StackAlgorithm):
     __argument_class__ = SplitImageOnPartsParameters
     new_parameters: SplitImageOnPartsParameters
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self._components_count = -1
 
@@ -511,11 +523,11 @@ class SplitImageOnParts(StackAlgorithm):
             parameters=self.get_segmentation_profile(),
         )
 
-    def get_info_text(self):
+    def get_info_text(self) -> str:
         return f"Split on {self._components_count} parts"
 
     @staticmethod
-    def get_steps_num():
+    def get_steps_num() -> int:
         return 2
 
     @classmethod

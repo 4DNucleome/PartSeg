@@ -1,12 +1,15 @@
 from abc import ABC, abstractmethod
-from collections.abc import Callable, MutableMapping
+from collections.abc import Callable, MutableMapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field
+from enum import Enum
 from textwrap import indent
 from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 from local_migrator import REGISTER, class_to_str
+from pydantic import BaseModel as PydanticBaseModel
 
 from PartSegCore.algorithm_describe_base import (
     AlgorithmDescribeBase,
@@ -21,7 +24,7 @@ from PartSegCore.utils import BaseModel, numpy_repr
 from PartSegImage import Channel, Image
 
 
-def calculate_operation_radius(radius, spacing, gauss_type):
+def calculate_operation_radius(radius: float, spacing: Sequence[float], gauss_type: Enum) -> float | list[float]:
     if gauss_type == RadiusType.R2D and len(spacing) == 3:
         spacing = spacing[1:]
     base = min(spacing)
@@ -31,7 +34,7 @@ def calculate_operation_radius(radius, spacing, gauss_type):
     return radius
 
 
-def dict_repr(dkt: MutableMapping) -> str:
+def dict_repr(dkt: MutableMapping[Any, Any]) -> str:
     """
     Calculate dict representation which use :py:func:`numpy_repr` for numpy representation.
 
@@ -66,17 +69,17 @@ class ROIExtractionResult:
     """
 
     # TODO add alternative representation using dict mapping.
-    roi: np.ndarray
+    roi: npt.NDArray[np.integer]
     parameters: ROIExtractionProfile
     additional_layers: dict[str, AdditionalLayerDescription] = field(default_factory=dict)
     info_text: str = ""
-    roi_annotation: dict = field(default_factory=dict)
+    roi_annotation: dict[int, Any] = field(default_factory=dict)
     alternative_representation: dict[str, np.ndarray] = field(default_factory=dict)
     file_path: str | None = None
     roi_info: ROIInfo | None = None
     points: np.ndarray | None = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if "ROI" in self.alternative_representation:
             raise ValueError("alternative_representation field cannot contain field with ROI key")
         for key, value in self.additional_layers.items():
@@ -89,7 +92,7 @@ class ROIExtractionResult:
                 ROIInfo(roi=self.roi, annotations=self.roi_annotation, alternative=self.alternative_representation),
             )
 
-    def __str__(self):  # pragma: no cover
+    def __str__(self) -> str:  # pragma: no cover
         return (
             f"ROIExtractionResult(roi=[shape: {self.roi.shape}, dtype: {self.roi.dtype},"
             f" max: {np.max(self.roi)}], parameters={self.parameters},"
@@ -98,7 +101,7 @@ class ROIExtractionResult:
             f" roi_annotation={dict_repr(self.roi_annotation)}"
         )
 
-    def __repr__(self):  # pragma: no cover
+    def __repr__(self) -> str:  # pragma: no cover
         return (
             f"ROIExtractionResult(roi=[shape: {self.roi.shape}, dtype: {self.roi.dtype}, "
             f"max: {np.max(self.roi)}], parameters={self.parameters}, "
@@ -111,7 +114,7 @@ class ROIExtractionResult:
 SegmentationResult = ROIExtractionResult
 
 
-def report_empty_fun(_x, _y):  # pragma: no cover # skipcq: PTC-W0049
+def report_empty_fun(_x: str, _y: int) -> None:  # pragma: no cover # skipcq: PTC-W0049
     pass
 
 
@@ -131,15 +134,15 @@ class ROIExtractionAlgorithm(AlgorithmDescribeBase, ABC):
     :ivar numpy.ndarray ~.mask: mask limiting segmentation area
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.image: Image | None = None
-        self.channel = None
-        self.segmentation = None
-        self._mask: np.ndarray | None = None
-        self.new_parameters: dict[str, Any] = {}
+        self.channel: npt.NDArray[np.number] | None = None
+        self.segmentation: npt.NDArray[np.integer] | None = None
+        self._mask: npt.NDArray[np.integer] | None = None
+        self.new_parameters: dict[str, Any] | PydanticBaseModel = {}
 
-    def __repr__(self):  # pragma: no cover
+    def __repr__(self) -> str:  # pragma: no cover
         if self.mask is None:
             mask_info = "mask=None"
         elif isinstance(self.mask, np.ndarray):
@@ -155,20 +158,20 @@ class ROIExtractionAlgorithm(AlgorithmDescribeBase, ABC):
             + indent(f"\nvalue={self.get_segmentation_profile().values!r})", " " * 4)
         )
 
-    def clean(self):
+    def clean(self) -> None:
         self.image = None
         self.segmentation = None
         self.channel = None
         self.mask = None
 
     @property
-    def mask(self) -> np.ndarray | None:
+    def mask(self) -> npt.NDArray[np.integer] | None:
         if self._mask is not None and not self.support_time():
             return self.image.clip_array(self._mask, t=0)
         return self._mask
 
     @mask.setter
-    def mask(self, val: np.ndarray | None):
+    def mask(self, val: npt.NDArray[np.integer | np.bool_] | None) -> None:
         if val is None:
             self._mask = None
             return
@@ -176,15 +179,15 @@ class ROIExtractionAlgorithm(AlgorithmDescribeBase, ABC):
 
     @classmethod
     @abstractmethod
-    def support_time(cls):
+    def support_time(cls) -> bool:
         raise NotImplementedError
 
     @classmethod
     @abstractmethod
-    def support_z(cls):
+    def support_z(cls) -> bool:
         raise NotImplementedError
 
-    def set_mask(self, mask):
+    def set_mask(self, mask: npt.NDArray[np.integer | np.bool_] | None) -> None:
         """Set mask which will limit segmentation area."""
         self.mask = mask
 
@@ -205,10 +208,10 @@ class ROIExtractionAlgorithm(AlgorithmDescribeBase, ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def get_info_text(self):
+    def get_info_text(self) -> str:
         raise NotImplementedError
 
-    def get_channel(self, channel_idx):
+    def get_channel(self, channel_idx: int | str | Channel) -> np.ndarray:
         if self.support_time():
             return self.image.get_data_by_axis(c=channel_idx)
         if self.image.is_time:
@@ -223,12 +226,12 @@ class ROIExtractionAlgorithm(AlgorithmDescribeBase, ABC):
             )
         return self.image.get_data_by_axis(c=channel_idx, t=0)
 
-    def set_image(self, image):
+    def set_image(self, image: Image | None) -> None:
         self.image = image
         self.channel = None
         self.mask = None
 
-    def set_parameters(self, _params=None, **kwargs):
+    def set_parameters(self, _params: dict[str, Any] | PydanticBaseModel | None = None, **kwargs: Any) -> None:
         # FIXME when drop python 3.7 use positional only argument
         if _params is not None:
             if isinstance(_params, dict):
@@ -252,12 +255,12 @@ class ROIExtractionAlgorithm(AlgorithmDescribeBase, ABC):
         return ROIExtractionProfile(name="", algorithm=self.get_name(), values=deepcopy(self.new_parameters))
 
     @staticmethod
-    def get_steps_num():
+    def get_steps_num() -> int:
         """Return number of algorithm steps if your algorithm report progress, else should return 0."""
         return 0
 
     @classmethod
-    def get_channel_parameter_name(cls):
+    def get_channel_parameter_name(cls) -> str:
         if cls.__new_style__:
             fields = base_model_to_algorithm_property(cls.__argument_class__)
         else:

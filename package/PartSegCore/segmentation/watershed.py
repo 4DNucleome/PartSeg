@@ -4,15 +4,16 @@ This module contains PartSeg wrappers for function for :py:mod:`..sprawl_utils.f
 
 import warnings
 from abc import ABC
-from collections.abc import Callable
+from collections.abc import Callable, Sequence, Sized
 from enum import Enum
 from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 from local_migrator import update_argument
 from pydantic import Field
 
-from PartSegCore.algorithm_describe_base import AlgorithmDescribeBase, AlgorithmSelection
+from PartSegCore.algorithm_describe_base import AlgorithmDescribeBase, AlgorithmSelection, Register
 from PartSegCore.segmentation.algorithm_base import SegmentationLimitException
 from PartSegCore.utils import BaseModel
 from PartSegCore_compiled_backend.multiscale_opening import MuType, PyMSO, calculate_mu
@@ -32,17 +33,17 @@ class BaseWatershed(AlgorithmDescribeBase, ABC):
     @classmethod
     def sprawl(
         cls,
-        sprawl_area: np.ndarray,
-        core_objects: np.ndarray,
-        data: np.ndarray,
+        sprawl_area: npt.NDArray[np.integer],
+        core_objects: npt.NDArray[np.integer],
+        data: npt.NDArray[np.number],
         components_num: int,
-        spacing,
+        spacing: Sequence[float],
         side_connection: bool,
         operator: Callable[[Any, Any], bool],
-        arguments: dict,
-        lower_bound,
-        upper_bound,
-    ):
+        arguments: BaseModel | dict[str, Any],
+        lower_bound: float,
+        upper_bound: float,
+    ) -> npt.NDArray[np.integer]:
         """
         Calculate sprawl.
 
@@ -64,23 +65,23 @@ class BaseWatershed(AlgorithmDescribeBase, ABC):
 
 class PathWatershed(BaseWatershed):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Path"
 
     @classmethod
     def sprawl(
         cls,
-        sprawl_area: np.ndarray,
-        core_objects: np.ndarray,
-        data: np.ndarray,
+        sprawl_area: npt.NDArray[np.integer],
+        core_objects: npt.NDArray[np.integer],
+        data: npt.NDArray[np.number],
         components_num: int,
-        spacing,
+        spacing: Sequence[float],
         side_connection: bool,
         operator: Callable[[Any, Any], bool],
-        arguments: dict,
-        lower_bound,
-        upper_bound,
-    ):
+        arguments: BaseModel | dict[str, Any],
+        lower_bound: float,
+        upper_bound: float,
+    ) -> npt.NDArray[np.integer]:
         path_sprawl = path_maximum_sprawl if operator(1, 0) else path_minimum_sprawl
         image = data.astype(np.float64)
         image[sprawl_area == 0] = 0
@@ -93,46 +94,46 @@ class DistanceWatershed(BaseWatershed):
     """Calculate Euclidean sprawl (watershed) with respect to image spacing."""
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Euclidean"
 
     @classmethod
     def sprawl(
         cls,
-        sprawl_area: np.ndarray,
-        core_objects: np.ndarray,
-        data: np.ndarray,
+        sprawl_area: npt.NDArray[np.integer],
+        core_objects: npt.NDArray[np.integer],
+        data: npt.NDArray[np.number],
         components_num: int,
-        spacing,
+        spacing: Sequence[float],
         side_connection: bool,
         operator: Callable[[Any, Any], bool],
-        arguments: dict,
-        lower_bound,
-        upper_bound,
-    ):
+        arguments: BaseModel | dict[str, Any],
+        lower_bound: float,
+        upper_bound: float,
+    ) -> npt.NDArray[np.integer]:
         neigh, dist = calculate_distances_array(spacing, get_neigh(side_connection))
         return euclidean_sprawl(sprawl_area, core_objects, components_num, neigh, dist)
 
 
 class FDTWatershed(BaseWatershed):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Fuzzy distance"
 
     @classmethod
     def sprawl(
         cls,
-        sprawl_area: np.ndarray,
-        core_objects: np.ndarray,
-        data: np.ndarray,
+        sprawl_area: npt.NDArray[np.integer],
+        core_objects: npt.NDArray[np.integer],
+        data: npt.NDArray[np.number],
         components_num: int,
-        spacing,
+        spacing: Sequence[float],
         side_connection: bool,
         operator: Callable[[Any, Any], bool],
-        arguments: dict,
-        lower_bound,
-        upper_bound,
-    ):
+        arguments: BaseModel | dict[str, Any],
+        lower_bound: float,
+        upper_bound: float,
+    ) -> npt.NDArray[np.integer]:
         image = data.astype(np.float64)
         image[sprawl_area == 0] = 0
         neigh, dist = calculate_distances_array(spacing, get_neigh(side_connection))
@@ -141,23 +142,23 @@ class FDTWatershed(BaseWatershed):
 
 class PathDistanceWatershed(BaseWatershed):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Path euclidean"
 
     @classmethod
     def sprawl(
         cls,
-        sprawl_area: np.ndarray,
-        core_objects: np.ndarray,
-        data: np.ndarray,
+        sprawl_area: npt.NDArray[np.integer],
+        core_objects: npt.NDArray[np.integer],
+        data: npt.NDArray[np.number],
         components_num: int,
-        spacing,
+        spacing: Sequence[float],
         side_connection: bool,
         operator: Callable[[Any, Any], bool],
-        arguments: dict,
-        lower_bound,
-        upper_bound,
-    ):
+        arguments: BaseModel | dict[str, Any],
+        lower_bound: float,
+        upper_bound: float,
+    ) -> npt.NDArray[np.integer]:
         mid = PathWatershed.sprawl(
             sprawl_area,
             core_objects,
@@ -193,24 +194,24 @@ class MSOWatershed(BaseWatershed):
     __argument_class__ = MSOWatershedParams
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "MultiScale Opening"
 
     @classmethod
     @update_argument("arguments")
     def sprawl(
         cls,
-        sprawl_area: np.ndarray,
-        core_objects: np.ndarray,
-        data: np.ndarray,
+        sprawl_area: npt.NDArray[np.integer],
+        core_objects: npt.NDArray[np.integer],
+        data: npt.NDArray[np.number],
         components_num: int,
-        spacing,
+        spacing: Sequence[float],
         side_connection: bool,
         operator: Callable[[Any, Any], bool],
         arguments: MSOWatershedParams,
-        lower_bound,
-        upper_bound,
-    ):
+        lower_bound: float,
+        upper_bound: float,
+    ) -> npt.NDArray[np.integer]:
         if components_num > 250:
             raise SegmentationLimitException("Current implementation of MSO do not support more than 250 components")
         mso = PyMSO()
@@ -253,7 +254,7 @@ WatershedSelection.register(FDTWatershed, old_names=["Fuzzy distance sprawl"])
 FlowMethodSelection = WatershedSelection
 
 
-def __getattr__(name):  # pragma: no cover
+def __getattr__(name: str) -> Register:  # pragma: no cover
     if name == "flow_dict":
         warnings.warn(
             "flow_dict is deprecated. Please use FlowMethodSelection instead", category=FutureWarning, stacklevel=2
@@ -267,7 +268,7 @@ def __getattr__(name):  # pragma: no cover
     raise AttributeError(f"module {__name__} has no attribute {name}")
 
 
-def get_neigh(sides):
+def get_neigh(sides: bool) -> "NeighType":
     return NeighType.sides if sides else NeighType.edges
 
 
@@ -276,11 +277,13 @@ class NeighType(Enum):
     edges = 18
     vertex = 26
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
-def calculate_distances_array(spacing, neigh_type: NeighType):
+def calculate_distances_array(
+    spacing: Sequence[float], neigh_type: NeighType
+) -> tuple[np.ndarray[tuple[int, int], np.dtype[np.int8]], np.ndarray[tuple[int], np.dtype[np.float64]]]:
     """
     :param spacing: image spacing
     :param neigh_type: neighbourhood type
@@ -299,7 +302,7 @@ def calculate_distances_array(spacing, neigh_type: NeighType):
     return neighbourhood_array, np.sqrt(np.sum((neighbourhood_array * normalized_spacing) ** 2, axis=1))
 
 
-def get_neighbourhood(spacing, neigh_type: NeighType):
+def get_neighbourhood(spacing: Sized, neigh_type: NeighType) -> np.ndarray[tuple[int, int], np.dtype[np.int8]]:
     if len(spacing) == 2:
         if neigh_type == NeighType.sides:
             return neighbourhood2d[:4]

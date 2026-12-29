@@ -1,12 +1,14 @@
 import warnings
 from abc import ABC
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 import SimpleITK as sitk
 from local_migrator import update_argument
 from pydantic import Field
 
-from PartSegCore.algorithm_describe_base import AlgorithmDescribeBase, AlgorithmSelection
+from PartSegCore.algorithm_describe_base import AlgorithmDescribeBase, AlgorithmSelection, Register
 from PartSegCore.segmentation.watershed import NeighType, get_neighbourhood
 from PartSegCore.utils import BaseModel
 
@@ -15,7 +17,9 @@ class BaseSmoothing(AlgorithmDescribeBase, ABC):
     __argument_class__ = BaseModel
 
     @classmethod
-    def smooth(cls, segmentation: np.ndarray, arguments: dict) -> np.ndarray:
+    def smooth(
+        cls, segmentation: npt.NDArray[np.integer], arguments: BaseModel | dict[str, Any]
+    ) -> npt.NDArray[np.integer]:
         raise NotImplementedError
 
 
@@ -25,7 +29,9 @@ class NoneSmoothing(BaseSmoothing):
         return "None"
 
     @classmethod
-    def smooth(cls, segmentation: np.ndarray, arguments: dict) -> np.ndarray:
+    def smooth(
+        cls, segmentation: npt.NDArray[np.integer], arguments: BaseModel | dict[str, Any]
+    ) -> npt.NDArray[np.integer]:
         return segmentation
 
 
@@ -42,7 +48,9 @@ class OpeningSmoothing(BaseSmoothing):
 
     @classmethod
     @update_argument("arguments")
-    def smooth(cls, segmentation: np.ndarray, arguments: OpeningSmoothingParams) -> np.ndarray:
+    def smooth(
+        cls, segmentation: npt.NDArray[np.integer], arguments: OpeningSmoothingParams
+    ) -> npt.NDArray[np.integer]:
         radius = arguments.smooth_border_radius
         if isinstance(radius, (int, float)):
             radius = [radius] * segmentation.ndim
@@ -71,7 +79,7 @@ class VoteSmoothing(BaseSmoothing):
 
     @classmethod
     @update_argument("arguments")
-    def smooth(cls, segmentation: np.ndarray, arguments: VoteSmoothingParams) -> np.ndarray:
+    def smooth(cls, segmentation: npt.NDArray[np.integer], arguments: VoteSmoothingParams) -> npt.NDArray[np.integer]:
         segmentation_bin = (segmentation > 0).astype(np.uint8)
         count_array = np.zeros(segmentation_bin.shape, dtype=segmentation.dtype)
         neighbourhood = get_neighbourhood(segmentation_bin.squeeze().shape, arguments.neighbourhood_type)
@@ -99,7 +107,9 @@ class IterativeVoteSmoothing(BaseSmoothing):
 
     @classmethod
     @update_argument("arguments")
-    def smooth(cls, segmentation: np.ndarray, arguments: IterativeSmoothingParams) -> np.ndarray:
+    def smooth(
+        cls, segmentation: npt.NDArray[np.integer], arguments: IterativeSmoothingParams
+    ) -> npt.NDArray[np.integer]:
         segmentation_bin = (segmentation > 0).astype(np.uint8)
         count_array = np.zeros(segmentation_bin.shape, dtype=segmentation.dtype)
         neighbourhood = get_neighbourhood(segmentation_bin.squeeze().shape, arguments.neighbourhood_type)
@@ -129,7 +139,7 @@ SmoothAlgorithmSelection.register(VoteSmoothing)
 SmoothAlgorithmSelection.register(IterativeVoteSmoothing)
 
 
-def __getattr__(name):  # pragma: no cover
+def __getattr__(name: str) -> Register:  # pragma: no cover
     if name == "smooth_dict":
         warnings.warn(
             "threshold_dict is deprecated. Please use SmoothAlgorithmSelection instead",
