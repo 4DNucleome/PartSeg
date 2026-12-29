@@ -237,6 +237,19 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
             iterator = iter(self._data_dict.keys())
         return res, iterator
 
+    def _get_row_values(self, name: str, component_info: list[tuple[int, int]]) -> list[MeasurementValueType]:
+        """Get value of a given measurement for each (roi component, mask component) pair."""
+        per_comp, area_type = self._type_dict[name]
+        val = self._data_dict[name]
+        if isinstance(val, str) or per_comp not in {PerComponent.Yes, PerComponent.Per_Mask_component}:
+            # an error message is a single value also for per component measurements
+            return [val] * len(component_info)
+        if area_type == AreaType.ROI:
+            segmentation_to_pos = {num: i for i, num in enumerate(self.components_info.roi_components)}
+            return [val[segmentation_to_pos[seg]] for seg, _mask in component_info]
+        mask_to_pos = {num: i for i, num in enumerate(self.components_info.mask_components)}
+        return [val[mask_to_pos[mask]] for _seg, mask in component_info]
+
     def get_separated(self, all_components=False) -> list[list[MeasurementValueType]]:
         """Get measurements separated for each component."""
         mask_components, roi_components = self.get_component_info(all_components)
@@ -251,19 +264,9 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
             if mask_components:
                 res[i].append(num[1])
 
-        mask_to_pos = {val: i for i, val in enumerate(self.components_info.mask_components)}
-        segmentation_to_pos = {val: i for i, val in enumerate(self.components_info.roi_components)}
-
         for el in iterator:
-            per_comp, area_type = self._type_dict[el]
-            val = self._data_dict[el]
-            for i, (seg, mask) in enumerate(component_info):
-                if per_comp not in {PerComponent.Yes, PerComponent.Per_Mask_component}:
-                    res[i].append(val)
-                elif area_type == AreaType.ROI:
-                    res[i].append(val[segmentation_to_pos[seg]])
-                else:
-                    res[i].append(val[mask_to_pos[mask]])
+            for row, val in zip(res, self._get_row_values(el, component_info), strict=True):
+                row.append(val)
         return res
 
 
@@ -474,14 +477,16 @@ class MeasurementProfile(BaseModel):
             roi_res, mask_res = right_res, left_res
         else:
             roi_res, mask_res = left_res, right_res
+        # labels of mask components may be not consecutive, for example in a single time frame
+        mask_res = dict(zip(segmentation_mask_map.mask_components, mask_res, strict=True))
         for val, num in zip(roi_res, segmentation_mask_map.roi_components, strict=True):
             mask_components = segmentation_mask_map.components_translation[num]
             if len(mask_components) != 1:  # pragma: no cover
                 raise ProhibitedDivision("Cannot calculate when object do not belongs to one mask area")
             if left_area == AreaType.ROI:
-                res.append(val / mask_res[mask_components[0] - 1])
+                res.append(val / mask_res[mask_components[0]])
             else:
-                res.append(mask_res[mask_components[0] - 1] / val)
+                res.append(mask_res[mask_components[0]] / val)
         res = np.array(res)
         return res, left_unit / right_unit, AreaType.ROI
         # TODO check this

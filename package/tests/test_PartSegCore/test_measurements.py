@@ -2058,6 +2058,70 @@ def test_ratio_mask_components(left, right, expected):
     npt.assert_allclose([row[-1] for row in result.get_separated()], expected)
 
 
+ROI_TO_MASK_WITHOUT_ROI = Node(
+    left=ROI_VOLUME_PER_COMPONENT,
+    op="/",
+    right=Leaf(name="Volume", area=AreaType.Mask_without_ROI, per_component=PerComponent.Yes),
+)
+
+
+@pytest.mark.parametrize(
+    "tree", [ROI_TO_MASK_WITHOUT_ROI, Node(left=MASK_VOLUME, op="/", right=ROI_TO_MASK_WITHOUT_ROI)]
+)
+def test_prohibited_division_message_in_each_component_row(tree):
+    mask = np.ones((1, 10, 20), dtype=np.uint8)
+    roi = np.zeros(mask.shape, dtype=np.uint8)
+    # more components than letters in message
+    for i in range(30):
+        roi[0, 2 * (i // 10), 2 * (i % 10)] = i + 1
+    image = Image(roi, spacing=(10**-9,) * 3, axes_order="ZYX", mask=mask)
+    profile = MeasurementProfile(
+        name="test",
+        chosen_fields=[
+            MeasurementEntry(name="ratio", calculation_tree=tree),
+            MeasurementEntry(name="volume", calculation_tree=ROI_VOLUME_PER_COMPONENT),
+        ],
+    )
+    result = profile.calculate(image, 0, roi, Units.nm)
+    assert result.get_component_info() == (False, True)
+    assert result.get_separated() == [[i, "This division is prohibited", 1] for i in range(1, 31)]
+    df = result.to_dataframe()
+    assert list(df.index) == list(range(1, 31))
+    assert set(df["ratio"]) == {"This division is prohibited"}
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "expected"),
+    [
+        (ROI_VOLUME_PER_COMPONENT, MASK_VOLUME_PER_COMPONENT, [10 / 200, 20 / 300]),
+        (MASK_VOLUME_PER_COMPONENT, ROI_VOLUME_PER_COMPONENT, [200 / 10, 300 / 20]),
+        (
+            Node(left=ROI_VOLUME, op="/", right=MASK_VOLUME_PER_COMPONENT),
+            ROI_VOLUME_PER_COMPONENT,
+            [30 / 200 / 10, 30 / 300 / 20],
+        ),
+    ],
+)
+def test_ratio_mask_labels_not_starting_from_one(left, right, expected):
+    """Mask component 1 exists only in the first time frame, so the second one contains labels 2 and 3."""
+    mask = np.zeros((2, 1, 10, 50), dtype=np.uint8)
+    mask[0] = 1
+    mask[1, :, :, :20] = 2
+    mask[1, :, :, 20:] = 3
+    roi = np.zeros(mask.shape, dtype=np.uint8)
+    roi[1, 0, 0, :10] = 1
+    roi[1, 0, 0, 20:40] = 2
+    image = Image(roi, spacing=(10**-9,) * 3, axes_order="TZYX", mask=mask)
+    profile = MeasurementProfile(
+        name="test",
+        chosen_fields=[MeasurementEntry(name="ratio", calculation_tree=Node(left=left, op="/", right=right))],
+    )
+    result = profile.calculate(image, 0, roi, Units.nm, time=1)
+    assert list(result.components_info.mask_components) == [2, 3]
+    assert result.get_component_info() == (False, True)
+    npt.assert_allclose([row[-1] for row in result.get_separated()], expected)
+
+
 class TestMeasurementResult:
     def test_simple(self):
         info = ComponentsInfo(np.arange(0), np.arange(0), {})
