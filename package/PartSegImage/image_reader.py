@@ -16,7 +16,7 @@ from defusedxml import ElementTree
 from oiffile import OifFile
 from packaging.version import parse as parse_version
 
-from PartSegImage.image import ChannelInfo, Image
+from PartSegImage.image import ChannelInfo, ColorMap, Image
 
 CZIFILE_ABOVE_2026_3_12 = parse_version(metadata.version("czifile")) >= parse_version("2026.3.12")
 TIFFFILE_GE_2026_5_2_AND_LT_2026_9_9 = (parse_version(metadata.version("tifffile")) >= parse_version("2026.5.2")) and (
@@ -66,7 +66,7 @@ class BaseImageReader:
         self.spacing: Sequence[float] = self.default_spacing
         self.time_increment = 1.0
         self.channel_names: list[str] = []
-        self.colors: list[typing.Any | None] = []
+        self.colors: Sequence[ColorMap | None] = []
         self.ranges: list[tuple[float, float]] = []
         self.callback_function: typing.Callable[[str, int], typing.Any]
         if callback_function is None:
@@ -564,7 +564,7 @@ class TiffImageReader(BaseImageReaderBuffer):
     @staticmethod
     def _read_imagej_colors(
         image_file: tifffile.TiffFile,
-    ) -> list[np.ndarray[tuple[int, int], np.dtype[np.uint8]]]:
+    ) -> list[np.ndarray[tuple[typing.Literal[3], int], np.dtype[np.uint8]]]:
         """
         Read colors from ImageJ metadata.
 
