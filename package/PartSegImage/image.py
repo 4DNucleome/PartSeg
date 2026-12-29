@@ -11,14 +11,23 @@ from functools import wraps
 from itertools import cycle, zip_longest
 
 import numpy as np
+import numpy.typing as npt
 from typing_extensions import deprecated
 
 from PartSegImage.channel_class import Channel
 
+if typing.TYPE_CHECKING:
+    from collections.abc import Callable, Collection, Iterable, Sequence
+    from pathlib import Path
+
 Spacing = tuple[float | int, ...]
 _IMAGE_DATA: typing.TypeAlias = list[np.ndarray] | np.ndarray
 
-_DEF = object()
+_DEF: typing.Any = object()
+
+P = typing.ParamSpec("P")
+T = typing.TypeVar("T")
+ScalarT = typing.TypeVar("ScalarT", bound=np.generic)
 FRAME_THICKNESS = 2
 
 DEFAULT_SCALE_FACTOR = 10**9
@@ -30,7 +39,7 @@ CH_PAR: dict[str, bool] = {"kw_only": True, "slots": True}
 @dataclass(**CH_PAR)
 class ChannelInfo:
     name: str
-    color_map: str | np.ndarray | tuple | list | None = None
+    color_map: str | np.ndarray | Sequence[int] | Sequence[Sequence[int]] | None = None
     contrast_limits: tuple[float, float] | None = None
 
 
@@ -39,10 +48,10 @@ class ChannelInfoFull:
     """Full channel information used in :py:class:`.Image`."""
 
     name: str
-    color_map: str | np.ndarray
+    color_map: str | npt.NDArray[np.uint8]
     contrast_limits: tuple[float, float]
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Normalize color_map to numpy array if it is not string."""
         if not isinstance(self.color_map, (str, np.ndarray)):
             self.color_map = np.array(self.color_map, dtype=np.uint8)
@@ -59,7 +68,7 @@ class ChannelInfoFull:
                 raise ValueError(message)
 
 
-def minimal_dtype(val: int):
+def minimal_dtype(val: int) -> type[np.uint8 | np.uint16 | np.uint32]:
     """
     Calculate minimal type to handle value in array.
 
@@ -72,11 +81,11 @@ def minimal_dtype(val: int):
 
 
 def reduce_array(
-    array: np.ndarray,
-    components: typing.Collection[int] | None = None,
+    array: npt.NDArray[np.integer],
+    components: Collection[int] | None = None,
     max_val: int | None = None,
-    dtype=None,
-) -> np.ndarray:
+    dtype: npt.DTypeLike | None = None,
+) -> npt.NDArray[np.integer]:
     """
     Relabel components from 1 to components_num with keeping order.
 
@@ -104,10 +113,10 @@ def reduce_array(
     return translate[array]
 
 
-def rename_argument(from_name: str, to_name: str, since_version: str):
-    def decorator(fun):
+def rename_argument(from_name: str, to_name: str, since_version: str) -> Callable[[Callable[P, T]], Callable[P, T]]:
+    def decorator(fun: Callable[P, T]) -> Callable[P, T]:
         @wraps(fun)
-        def _fun(*args, **kwargs):
+        def _fun(*args: typing.Any, **kwargs: typing.Any) -> T:
             if from_name in kwargs:
                 warnings.warn(
                     f"Argument {from_name} is deprecated since {since_version}. Use {to_name} instead",
@@ -122,9 +131,9 @@ def rename_argument(from_name: str, to_name: str, since_version: str):
     return decorator
 
 
-def positional_to_named(fun):
+def positional_to_named(fun: Callable[P, T]) -> Callable[P, T]:
     @wraps(fun)
-    def _fun(*args, **kwargs):
+    def _fun(*args: typing.Any, **kwargs: typing.Any) -> T:
         if len(args) > 2:
             warnings.warn(
                 "Since PartSeg 0.15.4 all arguments, except first one, should be named",
@@ -158,9 +167,9 @@ def positional_to_named(fun):
     return _fun
 
 
-def merge_into_channel_info(fun):
+def merge_into_channel_info(fun: Callable[P, None]) -> Callable[P, None]:
     @wraps(fun)
-    def _fun(*args, **kwargs):
+    def _fun(*args: typing.Any, **kwargs: typing.Any) -> None:
         if "channel_info" in kwargs:
             fun(*args, **kwargs)
             return None
@@ -219,10 +228,10 @@ class Image:
     axis_order = "CTZYX"
     array_axis_order: str
 
-    def __new__(cls, *args, **kwargs):
+    def __new__(cls, *args: typing.Any, **kwargs: typing.Any) -> typing.Self:
         if hasattr(cls, "return_order"):  # pragma: no cover
             warnings.warn("Using return_order is deprecated since PartSeg 0.11.0", DeprecationWarning, stacklevel=2)
-            cls.axis_order = cls.return_order
+            cls.axis_order = cls.return_order  # type: ignore[attr-defined]
         cls.array_axis_order = cls.axis_order.replace("C", "")
         return super().__new__(cls)
 
@@ -233,16 +242,16 @@ class Image:
         self,
         data: _IMAGE_DATA,
         *,
-        spacing: Spacing,
+        spacing: Sequence[float],
         time_increment: float = 1.0,
-        file_path=None,
-        mask: np.ndarray | None = None,
-        channel_info: list[ChannelInfo | ChannelInfoFull] | None = None,
+        file_path: str | Path | None = None,
+        mask: npt.NDArray[np.integer | np.bool_] | None = None,
+        channel_info: Sequence[ChannelInfo | ChannelInfoFull] | None = None,
         axes_order: str | None = None,
-        shift: Spacing | None = None,
+        shift: Sequence[float] | None = None,
         name: str = "",
-        metadata_dict: dict | None = None,
-    ):
+        metadata_dict: dict[str, typing.Any] | None = None,
+    ) -> None:
         # TODO add time distance to image spacing
         if axes_order is None:  # pragma: no cover
             warnings.warn(
@@ -260,20 +269,20 @@ class Image:
         self._time_increment = 1.0
         self.time_increment = time_increment
 
-        self._shift = tuple(shift) if shift is not None else (0,) * len(self._image_spacing)
+        self._shift: Spacing = tuple(shift) if shift is not None else (0,) * len(self._image_spacing)
         self.name = name
 
         self.file_path = file_path
 
-        self._mask_array = self._fit_mask(mask, data, axes_order)
+        self._mask_array: npt.NDArray[np.integer] | None = self._fit_mask(mask, data, axes_order)
         self._channel_info = self._adjust_channel_info(channel_info, self._channel_arrays)
-        self.metadata = dict(metadata_dict) if metadata_dict is not None else {}
+        self.metadata: dict[str, typing.Any] = dict(metadata_dict) if metadata_dict is not None else {}
 
     @staticmethod
     def _adjust_channel_info(
-        channel_info: list[ChannelInfo | ChannelInfoFull] | None,
-        channel_array: list[np.ndarray],
-        default_colors=("red", "blue", "green", "yellow", "magenta", "cyan"),
+        channel_info: Sequence[ChannelInfo | ChannelInfoFull] | None,
+        channel_array: Sequence[np.ndarray],
+        default_colors: Iterable[str] = ("red", "blue", "green", "yellow", "magenta", "cyan"),
     ) -> list[ChannelInfoFull]:
         default_colors = cycle(default_colors)
         if channel_info is None:
@@ -310,7 +319,7 @@ class Image:
         return res
 
     @staticmethod
-    def _check_data_dimensionality(data, axes_order):
+    def _check_data_dimensionality(data: _IMAGE_DATA, axes_order: str) -> None:
         if (isinstance(data, list) and any(x.ndim + 1 != len(axes_order) for x in data)) or (
             not isinstance(data, list) and data.ndim != len(axes_order)
         ):
@@ -323,14 +332,18 @@ class Image:
                 f"like length of axes_order (axis :{len(axes_order)}, ndim: {ndim}"
             )
 
-    def _fit_mask(self, mask, data, axes_order):
+    def _fit_mask(
+        self, mask: npt.NDArray[np.integer | np.bool_] | None, data: _IMAGE_DATA, axes_order: str
+    ) -> npt.NDArray[np.integer] | None:
         mask_array = self._prepare_mask(mask, data, axes_order)
         if mask_array is not None:
             mask_array = self.fit_mask_to_image(mask_array)
         return mask_array
 
     @classmethod
-    def _prepare_mask(cls, mask, data, axes_order) -> np.ndarray | None:
+    def _prepare_mask(
+        cls, mask: npt.NDArray[np.integer | np.bool_] | None, data: _IMAGE_DATA, axes_order: str
+    ) -> np.ndarray | None:
         if mask is None:
             return None
 
@@ -345,7 +358,7 @@ class Image:
         return cls.reorder_axes(mask, axes_order.replace("C", ""))
 
     @classmethod
-    def _split_data_on_channels(cls, data: np.ndarray | list[np.ndarray], axes_order: str) -> list[np.ndarray]:
+    def _split_data_on_channels(cls, data: _IMAGE_DATA, axes_order: str) -> list[np.ndarray]:
         if isinstance(data, list) and not axes_order.startswith("C"):  # pragma: no cover
             raise ValueError("When passing data as list of numpy arrays then Channel must be first axis.")
         if "C" not in axes_order:
@@ -369,7 +382,7 @@ class Image:
         return res
 
     @staticmethod
-    def _merge_channel_names(base_channel_names: list[str], new_channel_names: list[str]) -> list[str]:
+    def _merge_channel_names(base_channel_names: list[str], new_channel_names: Iterable[str]) -> list[str]:
         base_channel_names = base_channel_names[:]
         reg = re.compile(r"channel \d+")
         for name in new_channel_names:
@@ -396,10 +409,10 @@ class Image:
         return [x.contrast_limits for x in self._channel_info]
 
     @property
-    def default_coloring(self) -> list[str | np.ndarray]:
+    def default_coloring(self) -> list[str | npt.NDArray[np.uint8]]:
         return [x.color_map for x in self._channel_info]
 
-    def merge(self, image: Image, axis: str) -> Image:
+    def merge(self, image: Image, axis: str) -> typing.Self:
         """
         Produce new image merging image data along given axis. All metadata
         are obtained from self.
@@ -441,15 +454,15 @@ class Image:
         return self.axis_order.index("C")
 
     @property
-    def x_pos(self):
+    def x_pos(self) -> int:
         return self.array_axis_order.index("X")
 
     @property
-    def y_pos(self):
+    def y_pos(self) -> int:
         return self.array_axis_order.index("Y")
 
     @property
-    def time_pos(self):
+    def time_pos(self) -> int:
         """Time axis. Need to have 'T' in :py:attr:`axis_order`."""
         return self.array_axis_order.index("T")
 
@@ -464,7 +477,7 @@ class Image:
         return self._channel_arrays[0].dtype
 
     @staticmethod
-    def _reorder_axes(array: np.ndarray, input_axes: str, return_axes) -> np.ndarray:
+    def _reorder_axes(array: npt.NDArray[ScalarT], input_axes: str, return_axes: str) -> npt.NDArray[ScalarT]:
         if array.ndim != len(input_axes):
             raise ValueError(f"array.ndim ({array.ndim}) need to be equal to length of axes ('{input_axes}')")
         if input_axes == return_axes:
@@ -477,7 +490,7 @@ class Image:
         return np.moveaxis(array, axes_to_map, new_positions)
 
     @classmethod
-    def reorder_axes(cls, array: np.ndarray, axes: str) -> np.ndarray:
+    def reorder_axes(cls, array: npt.NDArray[ScalarT], axes: str) -> npt.NDArray[ScalarT]:
         """
         Reorder axes to internal storage format.
 
@@ -501,15 +514,15 @@ class Image:
 
     def substitute(
         self,
-        data=None,
-        image_spacing=None,
+        data: _IMAGE_DATA | None = None,
+        image_spacing: Sequence[float] | None = None,
         time_increment: float | None = None,
-        file_path=None,
-        mask=_DEF,
-        default_coloring=None,
-        ranges=None,
-        channel_names=None,
-    ) -> Image:
+        file_path: str | Path | None = None,
+        mask: npt.NDArray[np.integer | np.bool_] | None = _DEF,
+        default_coloring: Sequence[str | np.ndarray] | None = None,
+        ranges: Sequence[tuple[float, float]] | None = None,
+        channel_names: Sequence[str] | None = None,
+    ) -> typing.Self:
         """Create copy of image with substitution of not None elements."""
         data = self._channel_arrays if data is None else data
         image_spacing = self._image_spacing if image_spacing is None else image_spacing
@@ -536,7 +549,7 @@ class Image:
             metadata_dict=self.metadata,
         )
 
-    def set_mask(self, mask: np.ndarray | None, axes: str | None = None):
+    def set_mask(self, mask: npt.NDArray[np.integer | np.bool_] | None, axes: str | None = None) -> None:
         """
         Set mask for image, check if it has proper shape.
 
@@ -557,11 +570,11 @@ class Image:
         return self._channel_arrays[0]
 
     @property
-    def mask(self) -> np.ndarray | None:
+    def mask(self) -> npt.NDArray[np.integer] | None:
         return self._mask_array[:] if self._mask_array is not None else None
 
     @staticmethod
-    def _fit_array_to_image(base_shape, array: np.ndarray) -> np.ndarray:
+    def _fit_array_to_image(base_shape: Sequence[int], array: npt.NDArray[ScalarT]) -> npt.NDArray[ScalarT]:
         """Change shape of array with inserting single dimensional entries."""
         shape = list(array.shape)
         for i, el in enumerate(base_shape):
@@ -573,7 +586,7 @@ class Image:
             raise ValueError(f"Wrong array shape {shape} for {base_shape}")
         return np.reshape(array, shape)
 
-    def fit_array_to_image(self, array: np.ndarray) -> np.ndarray:
+    def fit_array_to_image(self, array: npt.NDArray[ScalarT]) -> npt.NDArray[ScalarT]:
         """
         Change shape of array with inserting single dimensional entries.
 
@@ -586,7 +599,7 @@ class Image:
         return self._fit_array_to_image(self._channel_arrays[0].shape, array)
 
     # noinspection DuplicatedCode
-    def fit_mask_to_image(self, array: np.ndarray) -> np.ndarray:
+    def fit_mask_to_image(self, array: np.ndarray) -> npt.NDArray[np.integer]:
         """
         Call :py:meth:`fit_array_to_image` and
         then relabel and change type to minimal
@@ -613,7 +626,7 @@ class Image:
             )
         return self._reorder_axes(self._channel_arrays[0], self.axis_order, "TZCYX")
 
-    def get_mask_for_save(self) -> np.ndarray | None:
+    def get_mask_for_save(self) -> npt.NDArray[np.integer] | None:
         """
         :return: if image has mask then return mask with axes in proper order
         """
@@ -657,11 +670,11 @@ class Image:
         return self._channel_arrays[0].shape[self.y_pos], self._channel_arrays[0].shape[self.x_pos]
 
     @property
-    def shape(self):
+    def shape(self) -> tuple[int, ...]:
         """Whole image shape. order of axes my change. Current order is in :py:attr:`return_order`."""
         return self._channel_arrays[0].shape
 
-    def swap_time_and_stack(self):
+    def swap_time_and_stack(self) -> typing.Self:
         """
         Swap time and stack axes.
         For example my be used to convert time image in 3d image.
@@ -685,7 +698,7 @@ class Image:
         """
         return {letter: i for i, letter in enumerate(cls.array_axis_order)}
 
-    def get_data_by_axis(self, **kwargs) -> np.ndarray:
+    def get_data_by_axis(self, **kwargs: int | slice | str | Channel) -> np.ndarray:
         """
         Get part of data extracted by sub axis. Axis is selected by single letter from :py:attr:`axis_order`.
 
@@ -709,16 +722,17 @@ class Image:
         axis_order = self.axis_order
         for name, value in kwargs.items():
             if name.upper() in axis_pos:
-                slices[axis_pos[name.upper()]] = value
+                slices[axis_pos[name.upper()]] = value  # type: ignore[assignment]
                 if isinstance(value, int):
                     axis_order = axis_order.replace(name.upper(), "")
 
         slices_t = tuple(slices)
         if isinstance(channel, int):
             return self._channel_arrays[channel][slices_t]
-        return np.stack([x[slices_t] for x in self._channel_arrays[channel]], axis=axis_order.index("C"))
+        channel_arrays = self._channel_arrays[channel]  # type: ignore[index]
+        return np.stack([x[slices_t] for x in channel_arrays], axis=axis_order.index("C"))
 
-    def clip_array(self, array: np.ndarray, **kwargs: int | slice) -> np.ndarray:
+    def clip_array(self, array: npt.NDArray[ScalarT], **kwargs: int | slice) -> npt.NDArray[ScalarT]:
         """
         Clip array by axis. Axis is selected by single letter from :py:attr:`axis_order`.
 
@@ -783,19 +797,19 @@ class Image:
         return self._time_increment
 
     @time_increment.setter
-    def time_increment(self, value: float):
+    def time_increment(self, value: float) -> None:
         """Set time spacing in seconds."""
         if value <= 0:
             raise ValueError("Time increment must be positive")
         self._time_increment = value
 
-    def normalized_scaling(self, factor=DEFAULT_SCALE_FACTOR) -> Spacing:
+    def normalized_scaling(self, factor: float = DEFAULT_SCALE_FACTOR) -> Spacing:
         if self.is_2d:
             return (1, 1, *tuple(np.multiply(self.spacing, factor)))
         return (1, *tuple(np.multiply(self.spacing, factor)))
 
     @property
-    def shift(self):
+    def shift(self) -> Spacing:
         return self._shift[1:] if self.is_2d else self._shift
 
     @property
@@ -803,7 +817,7 @@ class Image:
         """Alias for spacing."""
         return self.spacing
 
-    def set_spacing(self, value: Spacing):
+    def set_spacing(self, value: Sequence[float]) -> None:
         """Set image spacing."""
         if 0 in value:
             return
@@ -813,8 +827,20 @@ class Image:
             raise ValueError("Correction of spacing fail.")
         self._image_spacing = tuple(value)
 
+    @typing.overload
     @staticmethod
-    def _frame_array(array: np.ndarray | None, index_to_add: list[int], frame=FRAME_THICKNESS):
+    def _frame_array(array: None, index_to_add: Iterable[int], frame: int = ...) -> None: ...
+
+    @typing.overload
+    @staticmethod
+    def _frame_array(
+        array: npt.NDArray[ScalarT], index_to_add: Iterable[int], frame: int = ...
+    ) -> npt.NDArray[ScalarT]: ...
+
+    @staticmethod
+    def _frame_array(
+        array: npt.NDArray[ScalarT] | None, index_to_add: Iterable[int], frame: int = FRAME_THICKNESS
+    ) -> npt.NDArray[ScalarT] | None:
         if array is None:  # pragma: no cover
             return array
         result_shape = list(array.shape)
@@ -839,7 +865,7 @@ class Image:
         """
         return [array_axis.index(letter) for letter in important_axis]
 
-    def _frame_cut_area(self, cut_area: typing.Iterable[slice], frame: int):
+    def _frame_cut_area(self, cut_area: Iterable[slice], frame: int) -> list[slice]:
         cut_area = list(cut_area)
         important_axis = "XY" if self.is_2d else "XYZ"
         for ind in self.calc_index_to_frame(self.array_axis_order, important_axis):
@@ -851,9 +877,7 @@ class Image:
             )
         return cut_area
 
-    def _cut_image_slices(
-        self, cut_area: typing.Iterable[slice], frame: int
-    ) -> tuple[list[np.ndarray], np.ndarray | None]:
+    def _cut_image_slices(self, cut_area: Iterable[slice], frame: int) -> tuple[list[np.ndarray], np.ndarray | None]:
         new_mask = None
         cut_area = self._frame_cut_area(cut_area, frame)
         new_image = [x[tuple(cut_area)] for x in self._channel_arrays]
@@ -868,7 +892,9 @@ class Image:
         upper_bound = np.max(points, axis=1)
         return [slice(x, y + 1) for x, y in zip(lower_bound, upper_bound, strict=True)]
 
-    def _cut_with_roi(self, cut_area: np.ndarray, replace_mask: bool, frame: int):
+    def _cut_with_roi(
+        self, cut_area: np.ndarray, replace_mask: bool, frame: int
+    ) -> tuple[list[np.ndarray], np.ndarray | None]:
         new_mask = None
         cut_area = self.fit_array_to_image(cut_area)
         new_cut = tuple(self._roi_to_slices(cut_area))
@@ -892,11 +918,11 @@ class Image:
 
     def cut_image(
         self,
-        cut_area: np.ndarray | typing.Iterable[slice],
-        replace_mask=False,
+        cut_area: np.ndarray | Iterable[slice],
+        replace_mask: bool = False,
         frame: int = FRAME_THICKNESS,
         zero_out_cut_area: bool = True,
-    ) -> Image:
+    ) -> typing.Self:
         """
         Create new image base on mask or list of slices.
 
@@ -1005,14 +1031,14 @@ class Image:
         """Image brightness ranges for each channel."""
         return self.ranges[:]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return (
             f"{self.__class__} Shape {self._channel_arrays[0].shape}, dtype: {self._channel_arrays[0].dtype}, "
             f"labels: {self.channel_names}, coloring: {self.get_colors()} mask: {self.has_mask}"
         )
 
-    def __repr__(self):
-        mask_info = f"mask=True, mask_dtype={self._mask_array.dtype}" if self.mask is not None else "mask=False"
+    def __repr__(self) -> str:
+        mask_info = f"mask=True, mask_dtype={self._mask_array.dtype}" if self._mask_array is not None else "mask=False"
         return (
             f"Image(shape={self._channel_arrays[0].shape} dtype={self._channel_arrays[0].dtype}, spacing={self.spacing}"
             f", labels={self.channel_names}, channels={self.channels}, axes={self.axis_order!r}, {mask_info})"

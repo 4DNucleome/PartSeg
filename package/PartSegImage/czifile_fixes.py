@@ -52,10 +52,10 @@ if parse_version("2026.3.12") > _CZIFILE_VERSION:
 
         return ZSTD1Header(0, False)
 
-    def _get_dtype():
-        return inspect.currentframe().f_back.f_back.f_locals["de"].dtype
+    def _get_dtype() -> np.dtype:
+        return inspect.currentframe().f_back.f_back.f_locals["de"].dtype  # type: ignore[union-attr]
 
-    def decode_zstd1(data: bytes) -> np.ndarray:
+    def decode_zstd1(data: bytes) -> np.ndarray[tuple[int], np.dtype]:
         """
         Decode ZSTD1 data.
         """
@@ -71,7 +71,7 @@ if parse_version("2026.3.12") > _CZIFILE_VERSION:
             array = np.frombuffer(imagecodecs.zstd_decode(data[header.header_size :]), dtype).copy()
         return array
 
-    def decode_zstd0(data: bytes) -> np.ndarray:
+    def decode_zstd0(data: bytes) -> np.ndarray[tuple[int], np.dtype]:
         """
         Decode ZSTD0 data.
         """
