@@ -1,3 +1,5 @@
+from typing import Any
+
 import local_migrator
 from napari.utils import Colormap
 
@@ -6,7 +8,7 @@ from PartSegCore.color_image.base_colors import Color
 from PartSegCore.image_operations import RadiusType
 
 
-def part_hook(dkt):
+def part_hook(dkt: dict[str, Any]) -> Any:
     from PartSegCore.analysis.calculation_plan import CalculationPlan, CalculationTree
     from PartSegCore.analysis.measurement_calculation import MeasurementProfile
 
@@ -44,7 +46,7 @@ def part_hook(dkt):
     return profile_hook(dkt)
 
 
-def profile_hook(dkt):
+def profile_hook(dkt: dict[str, Any]) -> Any:
     """
     Decode objects in json loading (``object_hook``).
 

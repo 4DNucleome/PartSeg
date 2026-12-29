@@ -1,3 +1,5 @@
+from typing import Self
+
 from napari.utils.colormaps.colormap import Colormap
 from napari.utils.colormaps.colormap_utils import AVAILABLE_COLORMAPS
 from pydantic import Field
@@ -30,7 +32,7 @@ class Color(BaseModel):
         return self.red, self.green, self.blue, self.alpha
 
     @classmethod
-    def from_tuple(cls, tup: RGBA_Color | RGB_Color):
+    def from_tuple(cls, tup: RGBA_Color | RGB_Color) -> Self:
         """
         Create color from tuple.
 

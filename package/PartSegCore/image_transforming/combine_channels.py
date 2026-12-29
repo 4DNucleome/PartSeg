@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from enum import Enum, auto
+from typing import Any
 
 import numpy as np
 
@@ -16,7 +17,7 @@ class CombineMode(Enum):
 
 class CombineChannels(TransformBase):
     @classmethod
-    def get_fields(cls):
+    def get_fields(cls) -> list[AlgorithmProperty | str]:
         return [AlgorithmProperty("combine_mode", "Combine Mode", CombineMode.Sum)]
 
     @classmethod
@@ -27,7 +28,7 @@ class CombineChannels(TransformBase):
         ]
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Combine channels"
 
     @classmethod
@@ -35,7 +36,7 @@ class CombineChannels(TransformBase):
         cls,
         image: Image,
         roi_info: ROIInfo | None,
-        arguments: dict,
+        arguments: dict[str, Any],
         callback_function: Callable[[str, int], None] | None = None,
     ) -> tuple[Image, ROIInfo | None]:
         channels = [i for i, x in enumerate(x for x in arguments.items() if x[0].startswith("channel")) if x[1]]
@@ -55,7 +56,7 @@ class CombineChannels(TransformBase):
         return image.substitute(data=all_channels, channel_names=channel_names, ranges=contrast_limits), roi_info
 
     @classmethod
-    def calculate_initial(cls, image: Image):
+    def calculate_initial(cls, image: Image) -> dict[str, float]:
         min_val = min(image.spacing)
         return {
             f"scale_{letter}": x / min_val

@@ -23,7 +23,7 @@ class ImageProjectionParams(BaseModel):
     keep_roi: bool = False
 
 
-def _calc_target_shape(image: Image):
+def _calc_target_shape(image: Image) -> tuple[int, ...]:
     new_shape = list(image.shape)
     new_shape[image.array_axis_order.index("Z")] = 1
     return tuple(new_shape)
@@ -67,12 +67,12 @@ class ImageProjection(TransformBase):
         )
 
     @classmethod
-    def get_fields_per_dimension(cls, image: Image):
+    def get_fields_per_dimension(cls, image: Image) -> type[ImageProjectionParams]:
         return cls.__argument_class__
 
     @classmethod
-    def calculate_initial(cls, image: Image):
-        return cls.get_default_values()
+    def calculate_initial(cls, image: Image) -> ImageProjectionParams:
+        return cls.get_default_values()  # type: ignore[return-value]
 
     @classmethod
     def get_name(cls) -> str:

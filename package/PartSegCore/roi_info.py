@@ -1,7 +1,9 @@
 from collections import defaultdict
+from collections.abc import Mapping
 from typing import Any, NamedTuple
 
 import numpy as np
+import numpy.typing as npt
 
 from PartSegCore.utils import numpy_repr
 from PartSegCore_compiled_backend.utils import calc_bounds
@@ -13,20 +15,20 @@ class BoundInfo(NamedTuple):
     Information about bounding box.
     """
 
-    lower: np.ndarray
-    upper: np.ndarray
+    lower: np.ndarray[tuple[int], np.dtype[np.integer]]
+    upper: np.ndarray[tuple[int], np.dtype[np.integer]]
 
-    def box_size(self) -> np.ndarray:
+    def box_size(self) -> np.ndarray[tuple[int], np.dtype[np.integer]]:
         """Size of bounding box."""
         return self.upper - self.lower + 1
 
-    def get_slices(self, margin=0) -> list[slice]:
+    def get_slices(self, margin: int = 0) -> list[slice]:
         return [slice(max(x - margin, 0), y + 1 + margin) for x, y in zip(self.lower, self.upper, strict=True)]
 
-    def del_dim(self, axis: int):
+    def del_dim(self, axis: int) -> "BoundInfo":
         return BoundInfo(np.delete(self.lower, axis), np.delete(self.upper, axis))
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.__class__.__name__}(lower={list(self.lower)}, upper={list(self.upper)})"
 
 
@@ -44,17 +46,17 @@ class ROIInfo:
 
     def __init__(
         self,
-        roi: np.ndarray | None,
-        annotations: dict[int, Any] | None = None,
+        roi: npt.NDArray[np.integer] | None,
+        annotations: Mapping[int, Any] | None = None,
         alternative: dict[str, np.ndarray] | None = None,
-    ):
+    ) -> None:
         annotations = {} if annotations is None else annotations
         self.annotations = {int(k): v for k, v in annotations.items()}
         self.alternative = {} if alternative is None else alternative
         if roi is None:
-            self.roi = None
-            self.bound_info = {}
-            self.sizes = []
+            self.roi: npt.NDArray[np.integer] | None = None
+            self.bound_info: dict[int, BoundInfo] = {}
+            self.sizes: np.ndarray[tuple[int], np.dtype[np.integer]] | list[int] = []
             return
         max_val = np.max(roi)
         dtype = minimal_dtype(max_val)
@@ -62,7 +64,7 @@ class ROIInfo:
         self.roi = roi
         self.bound_info = self.calc_bounds(roi)
         self.sizes = np.bincount(roi.flat)
-        self._alternative_component_size = {}
+        self._alternative_component_size: dict[str, int] = {}
 
     def fit_to_image(self, image: Image) -> "ROIInfo":
         if self.roi is None:
@@ -71,7 +73,7 @@ class ROIInfo:
         alternatives = {k: image.fit_array_to_image(v) for k, v in self.alternative.items()}
         return ROIInfo(roi, self.annotations, alternatives)
 
-    def get_components_num(self, name):
+    def get_components_num(self, name: str) -> int:
         """
         Get the number of components for a given representation.
 
@@ -88,14 +90,14 @@ class ROIInfo:
             self._alternative_component_size[name] = np.max(self.alternative[name])
         return self._alternative_component_size[name]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"ROIInfo; components: {len(self.bound_info)}, sizes: {self.sizes}"
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"ROIInfo(roi={numpy_repr(self.roi)}, bound_info={self.bound_info}, sizes={self.sizes!r})"
 
     @staticmethod
-    def calc_bounds(roi: np.ndarray) -> dict[int, BoundInfo]:
+    def calc_bounds(roi: npt.NDArray[np.integer]) -> dict[int, BoundInfo]:
         """
         Calculate bounding boxes components.
 

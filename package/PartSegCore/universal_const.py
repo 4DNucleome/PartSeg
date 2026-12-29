@@ -11,7 +11,7 @@ class Units(Enum):
     nm = 2
     pm = 3
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name.replace("_", " ")
 
 
@@ -26,7 +26,7 @@ class LayerNamingFormat(Enum):
     filename_channel = 2
     channel_filename = 3
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name.replace("_", " ")
 
 

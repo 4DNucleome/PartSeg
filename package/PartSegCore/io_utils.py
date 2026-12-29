@@ -46,7 +46,7 @@ def check_segmentation_type(tar_file: TarFile) -> SegmentationType:
     raise WrongFileTypeException  # pragma: no cover
 
 
-def get_tarinfo(name, buffer: BytesIO | StringIO):
+def get_tarinfo(name: str, buffer: BytesIO | StringIO) -> TarInfo:
     tar_info = TarInfo(name=name)
     buffer.seek(0)
     if isinstance(buffer, BytesIO):
@@ -59,7 +59,7 @@ def get_tarinfo(name, buffer: BytesIO | StringIO):
 
 class _IOBase(AlgorithmDescribeBase, ABC):
     @classmethod
-    def get_name_with_suffix(cls):
+    def get_name_with_suffix(cls) -> str:
         return cls.get_name()
 
     @classmethod
@@ -85,7 +85,7 @@ class SaveBase(_IOBase, ABC):
 
     @classmethod
     @abstractmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         raise NotImplementedError
 
     @classmethod
@@ -93,11 +93,11 @@ class SaveBase(_IOBase, ABC):
     def save(
         cls,
         save_location: str | BytesIO | Path,
-        project_info,
-        parameters: dict,
-        range_changed=None,
-        step_changed=None,
-    ):
+        project_info: typing.Any,
+        parameters: dict[str, typing.Any],
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         """
 
         :param save_location: location to save, can be buffer
@@ -109,15 +109,15 @@ class SaveBase(_IOBase, ABC):
         raise NotImplementedError
 
     @classmethod
-    def need_segmentation(cls):
+    def need_segmentation(cls) -> bool:
         return True
 
     @classmethod
-    def need_mask(cls):
+    def need_mask(cls) -> bool:
         return False
 
     @classmethod
-    def get_default_extension(cls):
+    def get_default_extension(cls) -> str:
         match = re.search(r"\(\*(\.\w+)", cls.get_name_with_suffix())
         return match[1] if match else ""
 
@@ -134,17 +134,17 @@ class LoadBase(_IOBase, ABC):
 
     @classmethod
     @abstractmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         raise NotImplementedError
 
     @classmethod
     @abstractmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
+        metadata: dict[str, typing.Any] | None = None,
     ) -> ProjectInfoBase | list[ProjectInfoBase]:
         """
         Load data.
@@ -158,25 +158,25 @@ class LoadBase(_IOBase, ABC):
         raise NotImplementedError
 
     @classmethod
-    def get_fields(cls):
+    def get_fields(cls) -> list[AlgorithmProperty | str]:
         return []
 
     @classmethod
-    def number_of_files(cls):
+    def number_of_files(cls) -> int:
         """Return number of files required for load method."""
         return 1
 
     @classmethod
-    def get_next_file(cls, file_paths: list[str]):
+    def get_next_file(cls, file_paths: typing.Sequence[str]) -> str:
         return file_paths[0]
 
     @classmethod
-    def partial(cls):
+    def partial(cls) -> bool:
         """Inform that this class load complete data."""
         return False
 
 
-def load_metadata_from_string(data: str | bytes):
+def load_metadata_from_string(data: str | bytes) -> typing.Any:
     """
     Load metadata from serialized json content.
 
@@ -191,7 +191,7 @@ def load_metadata_from_string(data: str | bytes):
     return json.loads(data, object_hook=partseg_object_hook)
 
 
-def load_metadata_base(data: str | Path | typing.TextIO):
+def load_metadata_base(data: str | Path | typing.TextIO) -> typing.Any:
     try:
         if isinstance(data, io.TextIOBase):
             decoded_data = json.load(data, object_hook=partseg_object_hook)
@@ -209,7 +209,11 @@ def load_metadata_base(data: str | Path | typing.TextIO):
     return decoded_data
 
 
-def load_metadata_part(data: str | Path) -> tuple[typing.Any, list[tuple[str, dict]]]:
+def load_metadata_part(
+    data: str | Path,
+) -> tuple[
+    typing.Any, list[tuple[str, typing.MutableMapping[str, typing.Any]] | typing.MutableMapping[str, typing.Any]]
+]:
     """
     Load serialized data. Get valid entries.
 
@@ -218,7 +222,7 @@ def load_metadata_part(data: str | Path) -> tuple[typing.Any, list[tuple[str, di
     """
     # TODO extract to function
     data = load_metadata_base(data)
-    bad_key = []
+    bad_key: list[tuple[str, typing.MutableMapping[str, typing.Any]] | typing.MutableMapping[str, typing.Any]] = []
     if isinstance(data, typing.MutableMapping) and "__error__" in data:
         bad_key.append(data)
         data = {}
@@ -233,7 +237,7 @@ load_matadata_part = load_metadata_part
 # backward compatibility
 
 
-def find_problematic_entries(data: typing.Any) -> list[typing.MutableMapping]:
+def find_problematic_entries(data: typing.Any) -> list[typing.MutableMapping[str, typing.Any]]:
     """
     Find top nodes with ``"__error__"`` key. If node found
     then its children is not checked.
@@ -251,7 +255,7 @@ def find_problematic_entries(data: typing.Any) -> list[typing.MutableMapping]:
     return res
 
 
-def find_problematic_leafs(data: typing.Any) -> list[typing.MutableMapping]:
+def find_problematic_leafs(data: typing.Any) -> list[typing.MutableMapping[str, typing.Any]]:
     """
     Find bottom nodes with ``"__error__"`` key. If any
     children has ``"__error__"`` then such node is not returned.
@@ -273,11 +277,11 @@ def find_problematic_leafs(data: typing.Any) -> list[typing.MutableMapping]:
 
 
 def proxy_callback(
-    range_changed: typing.Callable[[int, int], typing.Any],
-    step_changed: typing.Callable[[int], typing.Any],
+    range_changed: typing.Callable[[int, int], typing.Any] | None,
+    step_changed: typing.Callable[[int], typing.Any] | None,
     text: str,
-    val,
-):
+    val: int,
+) -> None:
     if text == "max" and range_changed is not None:
         range_changed(0, val)
     if text == "step" and step_changed is not None:
@@ -285,7 +289,7 @@ def proxy_callback(
 
 
 def open_tar_file(
-    file_data: str | Path | TarFile | TextIOBase | BufferedIOBase | RawIOBase | IOBase, mode="r"
+    file_data: str | Path | TarFile | TextIOBase | BufferedIOBase | RawIOBase | IOBase, mode: str = "r"
 ) -> tuple[TarFile, str]:
     """Create tar file from path or buffer. If passed :py:class:`TarFile` then return it."""
     if isinstance(file_data, TarFile):
@@ -304,37 +308,37 @@ def open_tar_file(
 
 class SaveMaskAsTiff(SaveBase):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Mask (*.tiff *.tif)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "mask_tiff"
 
     @classmethod
-    def get_fields(cls):
+    def get_fields(cls) -> list[AlgorithmProperty | str]:
         return []
 
     @classmethod
-    def need_mask(cls):
+    def need_mask(cls) -> bool:
         return True
 
     @classmethod
     def save(
         cls,
         save_location: str | BytesIO | Path,
-        project_info,
-        parameters: dict | None = None,
-        range_changed=None,
-        step_changed=None,
-    ):
+        project_info: ProjectInfoBase,
+        parameters: dict[str, typing.Any] | None = None,
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         if project_info.image.mask is None and project_info.mask is not None:
             ImageWriter.save_mask(project_info.image.substitute(mask=project_info.mask), save_location)
         else:
             ImageWriter.save_mask(project_info.image, save_location)
 
 
-def tar_to_buff(tar_file, member_name) -> BytesIO:
+def tar_to_buff(tar_file: TarFile, member_name: str) -> BytesIO:
     tar_value = tar_file.extractfile(tar_file.getmember(member_name))
     buffer = BytesIO()
     buffer.write(tar_value.read())
@@ -344,18 +348,18 @@ def tar_to_buff(tar_file, member_name) -> BytesIO:
 
 class SaveScreenshot(SaveBase):
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "screenshot"
 
     @classmethod
     def save(
         cls,
         save_location: str | BytesIO | Path,
-        project_info,
-        parameters: dict | None = None,
-        range_changed=None,
-        step_changed=None,
-    ):
+        project_info: np.ndarray,
+        parameters: dict[str, typing.Any] | None = None,
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         imageio.imsave(save_location, project_info)
 
     @classmethod
@@ -369,26 +373,26 @@ class SaveScreenshot(SaveBase):
 
 class SaveROIAsTIFF(SaveBase):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "ROI as tiff (*.tiff *.tif)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "roi_tiff"
 
     @classmethod
-    def get_fields(cls):
+    def get_fields(cls) -> list[AlgorithmProperty | str]:
         return []
 
     @classmethod
     def save(
         cls,
         save_location: str | BytesIO | Path,
-        project_info,
-        parameters: dict,
-        range_changed=None,
-        step_changed=None,
-    ):
+        project_info: ProjectInfoBase,
+        parameters: dict[str, typing.Any],
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         roi = project_info.roi_info.roi
         roi_max = max(project_info.roi_info.bound_info)
         roi = roi.astype(minimal_dtype(roi_max))
@@ -397,26 +401,26 @@ class SaveROIAsTIFF(SaveBase):
 
 class SaveROIAsNumpy(SaveBase):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "ROI as numpy (*.npy)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "ROI_numpy"
 
     @classmethod
-    def get_fields(cls):
+    def get_fields(cls) -> list[AlgorithmProperty | str]:
         return []
 
     @classmethod
     def save(
         cls,
         save_location: str | BytesIO | Path,
-        project_info,
-        parameters: dict | None = None,
-        range_changed=None,
-        step_changed=None,
-    ):
+        project_info: ProjectInfoBase,
+        parameters: dict[str, typing.Any] | None = None,
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         roi = project_info.roi_info.roi
         roi_max = max(project_info.roi_info.bound_info)
         roi = roi.astype(minimal_dtype(roi_max))
@@ -425,21 +429,21 @@ class SaveROIAsNumpy(SaveBase):
 
 class PointsInfo(typing.NamedTuple):
     file_path: str
-    points: np.ndarray
+    points: np.ndarray[tuple[int, int], np.dtype]
 
 
 class LoadPoints(LoadBase):
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "point_csv"
 
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
+        metadata: dict[str, typing.Any] | None = None,
     ) -> PointsInfo:
         df = pd.read_csv(load_locations[0], delimiter=",", index_col=0)
         return PointsInfo(load_locations[0], df.to_numpy())
@@ -453,23 +457,23 @@ class LoadPoints(LoadBase):
         return ["text"]
 
     @classmethod
-    def partial(cls):
+    def partial(cls) -> bool:
         return True
 
 
 class LoadPlanJson(LoadBase):
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "plan_json"
 
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
-    ):
+        metadata: dict[str, typing.Any] | None = None,
+    ) -> tuple[dict[str, typing.Any], list[typing.Any]]:
         from PartSegCore.analysis.calculation_plan import CalculationPlan  # noqa: PLC0415
 
         res, err = load_metadata_part(load_locations[0])
@@ -489,18 +493,19 @@ class LoadPlanJson(LoadBase):
 
 class LoadPlanExcel(LoadBase):
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "plan_excel"
 
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
-    ):
-        data_list, error_list = [], []
+        metadata: dict[str, typing.Any] | None = None,
+    ) -> tuple[dict[str, typing.Any], list[typing.Any]]:
+        data_list: list[typing.Any] = []
+        error_list: list[typing.Any] = []
 
         xlsx = load_workbook(filename=load_locations[0], read_only=True)
         try:
@@ -520,7 +525,7 @@ class LoadPlanExcel(LoadBase):
                         error_list.append(f"Cannot load data from: {sheet_name}")
         finally:
             xlsx.close()
-        data_dict = {}
+        data_dict: dict[str, typing.Any] = {}
         for calc_plan in data_list:
             if calc_plan.is_bad():
                 error_list.append(f"Problem with load {calc_plan.name} because of {calc_plan.get_error_source()}")

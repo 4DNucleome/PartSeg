@@ -9,7 +9,11 @@ Then do not need to manage algorithm parameters in places where it is used.
 Both class from this module are designed for spherical mask, but may be useful also for others.
 """
 
+from collections.abc import Sequence
+from typing import Any
+
 import numpy as np
+import numpy.typing as npt
 import SimpleITK
 from pydantic import Field
 from scipy.ndimage import distance_transform_edt
@@ -44,7 +48,13 @@ class BorderRim(AlgorithmDescribeBase):
         return "Border Rim"
 
     @staticmethod
-    def border_mask(mask: np.ndarray, distance: float, units: Units, voxel_size, **_) -> np.ndarray | None:
+    def border_mask(
+        mask: npt.NDArray[np.integer | np.bool_] | None,
+        distance: float,
+        units: Units,
+        voxel_size: Sequence[float],
+        **_: Any,
+    ) -> npt.NDArray[np.uint8] | None:
         """
         Implement calculation.
 
@@ -112,7 +122,13 @@ class MaskDistanceSplit(AlgorithmDescribeBase):
         return "Mask Distance Split"
 
     @staticmethod
-    def split(mask: np.ndarray, num_of_parts: int, equal_volume: bool, voxel_size, **_):
+    def split(
+        mask: npt.NDArray[np.integer | np.bool_],
+        num_of_parts: int,
+        equal_volume: bool,
+        voxel_size: Sequence[float],
+        **_: Any,
+    ) -> npt.NDArray[np.uint8 | np.uint16]:
         """
         Implement calculation.
 

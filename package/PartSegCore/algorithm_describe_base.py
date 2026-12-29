@@ -4,7 +4,7 @@ import textwrap
 import typing
 import warnings
 from abc import ABC, ABCMeta, abstractmethod
-from collections.abc import MutableMapping
+from collections.abc import Callable, Iterable, MutableMapping
 from functools import wraps
 from types import UnionType
 from typing import Annotated
@@ -12,13 +12,15 @@ from typing import Annotated
 import annotated_types as at
 from local_migrator import REGISTER, class_to_str
 from pydantic import BaseModel as PydanticBaseModel
-from pydantic import create_model, field_serializer, validator
+from pydantic import SerializationInfo, create_model, field_serializer, validator
 from pydantic._internal._model_construction import ModelMetaclass
 from pydantic.fields import Field, FieldInfo
 from pydantic_core import PydanticUndefinedType as UndefinedType
 
 from PartSegCore.utils import BaseModel
 from PartSegImage import Channel
+
+F = typing.TypeVar("F", bound=Callable[..., typing.Any])
 
 
 class AlgorithmDescribeNotFound(Exception):
@@ -49,14 +51,14 @@ class AlgorithmProperty:
         name: str,
         user_name: str,
         default_value: str | float | object,
-        options_range=None,
-        possible_values=None,
+        options_range: tuple[float, float] | None = None,
+        possible_values: list[typing.Any] | dict[str, typing.Any] | None = None,
         value_type: type | UnionType | None = None,
-        help_text="",
-        per_dimension=False,
-        mgi_options=None,
-        **kwargs,
-    ):
+        help_text: str | None = "",
+        per_dimension: bool = False,
+        mgi_options: dict[str, typing.Any] | None = None,
+        **kwargs: typing.Any,
+    ) -> None:
         if "property_type" in kwargs:
             warnings.warn("property_type is deprecated, use value_type instead", DeprecationWarning, stacklevel=2)
             value_type = kwargs["property_type"]
@@ -81,7 +83,7 @@ class AlgorithmProperty:
         if self.value_type is list and default_value not in possible_values:
             raise ValueError(f"default_value ({default_value}) should be one of possible values ({possible_values}).")
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return (
             f"{self.__class__.__module__}.{self.__class__.__name__}(name='{self.name}',"
             f" user_name='{self.user_name}', "
@@ -93,14 +95,14 @@ class AlgorithmProperty:
 class _GetDescriptionClass:
     __slots__ = ("_name",)
 
-    def __init__(self):
-        self._name = None
+    def __init__(self) -> None:
+        self._name: str | None = None
 
-    def __set_name__(self, owner, name: str):
+    def __set_name__(self, owner: type, name: str) -> None:
         if self._name is None:
             self._name = name
 
-    def __get__(self, obj, klass):
+    def __get__(self, obj: typing.Any, klass: "type[AlgorithmDescribeBase] | None") -> type[PydanticBaseModel]:
         if klass is None:
             klass = type(obj)
 
@@ -120,13 +122,15 @@ class _GetDescriptionClass:
         return model
 
 
-def _partial_abstractmethod(funcobj):
+def _partial_abstractmethod(funcobj: F) -> F:
     funcobj.__is_partial_abstractmethod__ = True
     return funcobj
 
 
 class AlgorithmDescribeBaseMeta(ABCMeta):
-    def __new__(cls, name, bases, attrs, **kwargs):
+    def __new__(
+        cls, name: str, bases: tuple[type, ...], attrs: dict[str, typing.Any], **kwargs: typing.Any
+    ) -> "AlgorithmDescribeBaseMeta":
         cls2 = super().__new__(cls, name, bases, attrs, **kwargs)
         if (
             not inspect.isabstract(cls2)
@@ -149,7 +153,7 @@ class AlgorithmDescribeBase(ABC, metaclass=AlgorithmDescribeBaseMeta):
     __new_style__: bool
 
     @classmethod
-    def get_doc_from_fields(cls):
+    def get_doc_from_fields(cls) -> str:
         resp = "{\n"
         for el in get_fields_from_algorithm(cls):
             if isinstance(el, AlgorithmProperty):
@@ -189,7 +193,7 @@ class AlgorithmDescribeBase(ABC, metaclass=AlgorithmDescribeBaseMeta):
         raise NotImplementedError
 
     @classmethod
-    def _get_fields(cls):
+    def _get_fields(cls) -> list[AlgorithmProperty | str]:
         return base_model_to_algorithm_property(cls.__argument_class__) if cls.__new_style__ else cls.get_fields()
 
     @classmethod
@@ -197,7 +201,7 @@ class AlgorithmDescribeBase(ABC, metaclass=AlgorithmDescribeBaseMeta):
         return {v.name: v for v in get_fields_from_algorithm(cls) if isinstance(v, AlgorithmProperty)}
 
     @classmethod
-    def get_default_values(cls):
+    def get_default_values(cls) -> PydanticBaseModel | dict[str, typing.Any]:
         if cls.__new_style__:
             return cls.__argument_class__()  # pylint: disable=not-callable
         return {
@@ -214,13 +218,13 @@ class AlgorithmDescribeBase(ABC, metaclass=AlgorithmDescribeBaseMeta):
         }
 
 
-def get_fields_from_algorithm(ald_desc: AlgorithmDescribeBase) -> list[AlgorithmProperty | str]:
+def get_fields_from_algorithm(ald_desc: type[AlgorithmDescribeBase]) -> list[AlgorithmProperty | str]:
     if ald_desc.__new_style__:
         return base_model_to_algorithm_property(ald_desc.__argument_class__)
     return ald_desc.get_fields()
 
 
-def is_static(fun):
+def is_static(fun: Callable[..., typing.Any] | None) -> bool:
     if fun is None:
         return False
     args = inspect.getfullargspec(fun).args
@@ -230,7 +234,7 @@ def is_static(fun):
 AlgorithmType = typing.TypeVar("AlgorithmType", bound=type[AlgorithmDescribeBase])
 
 
-class Register(dict, typing.Generic[AlgorithmType]):
+class Register(dict[str, AlgorithmType], typing.Generic[AlgorithmType]):
     """
     Dict used for register :class:`.AlgorithmDescribeBase` classes.
     All registers from `PartSeg.PartSegCore.register` are this.
@@ -245,7 +249,14 @@ class Register(dict, typing.Generic[AlgorithmType]):
     :param kwargs: initial elements of register. It is suggested to not use this.
     """
 
-    def __init__(self, *args: AlgorithmType, class_methods=None, methods=None, suggested_base_class=None, **kwargs):
+    def __init__(
+        self,
+        *args: AlgorithmType,
+        class_methods: Iterable[str] | None = None,
+        methods: Iterable[str] | None = None,
+        suggested_base_class: type[AlgorithmDescribeBase] | None = None,
+        **kwargs: AlgorithmType,
+    ) -> None:
         """
         :param args: algorithms to register
         :param class_methods: list of method which should be class method
@@ -261,7 +272,7 @@ class Register(dict, typing.Generic[AlgorithmType]):
             list(class_methods) if class_methods else getattr(suggested_base_class, "need_class_method", [])
         )
         self.methods = list(methods) if methods else getattr(suggested_base_class, "need_method", [])
-        self._old_mapping = {}
+        self._old_mapping: dict[str, str] = {}
         for el in args:
             self.register(el)
 
@@ -269,7 +280,7 @@ class Register(dict, typing.Generic[AlgorithmType]):
         # noinspection PyTypeChecker
         return typing.cast("typing.Iterable[AlgorithmType]", super().values())
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         return (
             super().__eq__(other)
             and isinstance(other, Register)
@@ -278,20 +289,22 @@ class Register(dict, typing.Generic[AlgorithmType]):
             and self.suggested_base_class == other.suggested_base_class
         )
 
-    def __ne__(self, other):
+    def __ne__(self, other: object) -> bool:
         return not self.__eq__(other)
 
-    def __getitem__(self, item) -> AlgorithmType:
+    def __getitem__(self, item: str) -> AlgorithmType:
         # FIXME add better strategy to get proper class when there is conflict of names
         try:
             return typing.cast("AlgorithmType", super().__getitem__(item))
         except KeyError:
             return typing.cast("AlgorithmType", super().__getitem__(self._old_mapping[item]))
 
-    def __contains__(self, item):
+    def __contains__(self, item: object) -> bool:
         return super().__contains__(item) or item in self._old_mapping
 
-    def register(self, value: AlgorithmType, replace: bool = False, old_names: list[str] | None = None):
+    def register(
+        self, value: AlgorithmType, replace: bool = False, old_names: Iterable[str] | None = None
+    ) -> AlgorithmType:
         """
         Register :class:`.AlgorithmDescribeBase` based algorithms.
 
@@ -324,14 +337,14 @@ class Register(dict, typing.Generic[AlgorithmType]):
         return value
 
     @staticmethod
-    def check_function(ob, function_name, is_class):
+    def check_function(ob: type, function_name: str, is_class: bool) -> None:
         fun = getattr(ob, function_name, None)
         if not is_class and not inspect.isfunction(fun):
             raise ValueError(f"Class {ob} need to define method {function_name}")
         if is_class and not inspect.ismethod(fun) and not is_static(fun):
             raise ValueError(f"Class {ob} need to define classmethod '{function_name}'")
 
-    def __setitem__(self, key: str, value: AlgorithmType):
+    def __setitem__(self, key: str, value: AlgorithmType) -> None:
         if not issubclass(value, AlgorithmDescribeBase):
             raise ValueError(
                 f"Class {value} need to be subclass of {AlgorithmDescribeBase.__module__}.AlgorithmDescribeBase"
@@ -373,7 +386,9 @@ class Register(dict, typing.Generic[AlgorithmType]):
 
 
 class AddRegisterMeta(ModelMetaclass):
-    def __new__(cls, name, bases, attrs, **kwargs):
+    def __new__(
+        cls, name: str, bases: tuple[type, ...], attrs: dict[str, typing.Any], **kwargs: typing.Any
+    ) -> "AddRegisterMeta":
         methods = kwargs.pop("methods", [])
         suggested_base_class = kwargs.pop("suggested_base_class", None)
         class_methods = kwargs.pop("class_methods", [])
@@ -383,13 +398,13 @@ class AddRegisterMeta(ModelMetaclass):
         )
         return cls2
 
-    def __getitem__(self, item) -> AlgorithmType:
+    def __getitem__(self, item: str) -> typing.Any:
         return self.__register__[item]
 
-    def __contains__(self, item) -> bool:
+    def __contains__(self, item: object) -> bool:
         return self.__register__.__contains__(item)
 
-    def get(self, item, default=None):
+    def get(self, item: str, default: type[AlgorithmDescribeBase] | None = None) -> type[AlgorithmDescribeBase] | None:
         return self.__register__.get(item, default)
 
 
@@ -406,26 +421,28 @@ class AlgorithmSelection(BaseModel, metaclass=AddRegisterMeta):  # pylint: disab
         __register__: Register
 
     @validator("name")
-    def check_name(cls, v):
+    def check_name(cls, v: str) -> str:
         if v not in cls.__register__:
             raise ValueError(f"Missed algorithm {v}")
         return v
 
     @validator("class_path", always=True)
-    def update_class_path(cls, v, values):
+    def update_class_path(cls, v: str, values: dict[str, typing.Any]) -> str:
         if v or "name" not in values:
             return v
         klass = cls.__register__[values["name"]]
         return class_to_str(klass)
 
     @field_serializer("values")
-    def val_serializer(self, value, _info):
+    def val_serializer(
+        self, value: PydanticBaseModel | dict[str, typing.Any], _info: SerializationInfo
+    ) -> dict[str, typing.Any]:
         if isinstance(value, PydanticBaseModel):
             return value.dict()
         return value
 
     @validator("values", pre=True)
-    def update_values(cls, v, values):
+    def update_values(cls, v: typing.Any, values: dict[str, typing.Any]) -> typing.Any:
         # FIXME add better strategy to get proper class when there is conflict of names
         if "name" not in values or not isinstance(v, dict):
             return v
@@ -437,7 +454,9 @@ class AlgorithmSelection(BaseModel, metaclass=AddRegisterMeta):  # pylint: disab
         return klass.__argument_class__(**dkt_migrated)
 
     @classmethod
-    def register(cls, value: AlgorithmType, replace=False, old_names: list[str] | None = None) -> AlgorithmType:
+    def register(
+        cls, value: AlgorithmType, replace: bool = False, old_names: Iterable[str] | None = None
+    ) -> AlgorithmType:
         """
         Register :class:`.AlgorithmDescribeBase` based algorithms.
 
@@ -449,21 +468,23 @@ class AlgorithmSelection(BaseModel, metaclass=AddRegisterMeta):  # pylint: disab
         return cls.__register__.register(value, replace=replace, old_names=old_names)
 
     @classmethod
-    def get_default(cls):
+    def get_default(cls) -> typing.Self:
         name = cls.__register__.get_default()
         return cls(name=name, values=cls[name].get_default_values())
 
-    def algorithm(self):
+    def algorithm(self) -> type[AlgorithmDescribeBase]:
         return self.__register__[self.name]
 
 
 class ROIExtractionProfileMeta(ModelMetaclass):
-    def __new__(cls, name, bases, attrs, **kwargs):
+    def __new__(
+        cls, name: str, bases: tuple[type, ...], attrs: dict[str, typing.Any], **kwargs: typing.Any
+    ) -> "ROIExtractionProfileMeta":
         cls2 = super().__new__(cls, name, bases, attrs, **kwargs)  # pylint: disable=too-many-function-args
 
-        def allow_positional_args(func):
+        def allow_positional_args(func: Callable[..., None]) -> Callable[..., None]:
             @wraps(func)
-            def _wraps(self, *args, **kwargs):
+            def _wraps(self: "ROIExtractionProfile", *args: typing.Any, **kwargs: typing.Any) -> None:
                 if args:
                     warnings.warn(
                         "Positional arguments are deprecated, use keyword arguments instead",
@@ -493,7 +514,7 @@ class ROIExtractionProfile(BaseModel, metaclass=ROIExtractionProfileMeta):  # py
     values: typing.Any
 
     @validator("values")
-    def validate_values(cls, v, values):  # pylint: disable=no-self-use
+    def validate_values(cls, v: typing.Any, values: dict[str, typing.Any]) -> typing.Any:  # pylint: disable=no-self-use
         if not isinstance(v, dict):
             return v
         if "algorithm" not in values:
@@ -512,7 +533,7 @@ class ROIExtractionProfile(BaseModel, metaclass=ROIExtractionProfileMeta):  # py
         dkt_migrated = REGISTER.migrate_data(class_to_str(algorithm.__argument_class__), {}, v)
         return algorithm.__argument_class__(**dkt_migrated)
 
-    def pretty_print(self, algorithm_dict):
+    def pretty_print(self, algorithm_dict: Register | AlgorithmSelection | type[AlgorithmSelection]) -> str:
         if isinstance(algorithm_dict, AlgorithmSelection):
             algorithm_dict = algorithm_dict.__register__
         try:
@@ -533,7 +554,12 @@ class ROIExtractionProfile(BaseModel, metaclass=ROIExtractionProfileMeta):  # py
         )
 
     @classmethod
-    def _pretty_print(cls, values: MutableMapping, translate_dict: dict[str, AlgorithmProperty], indent=0):
+    def _pretty_print(
+        cls,
+        values: MutableMapping[str, typing.Any] | PydanticBaseModel,
+        translate_dict: dict[str, AlgorithmProperty],
+        indent: int = 0,
+    ) -> str:
         if not isinstance(values, MutableMapping):
             return textwrap.indent(str(values), " " * indent)
         res = ""
@@ -566,7 +592,7 @@ class ROIExtractionProfile(BaseModel, metaclass=ROIExtractionProfileMeta):  # py
             res += "\n"
         return res[:-1]
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         return (
             isinstance(other, self.__class__)
             and self.name == other.name
@@ -575,7 +601,7 @@ class ROIExtractionProfile(BaseModel, metaclass=ROIExtractionProfileMeta):  # py
         )
 
 
-def _next_after(type_, value, inf):
+def _next_after(type_: type, value: float, inf: float) -> float:
     if issubclass(type_, int):
         if inf == math.inf:
             return value + 1
@@ -586,7 +612,7 @@ def _next_after(type_, value, inf):
     return value
 
 
-def _calc_value_range(field_info: FieldInfo):
+def _calc_value_range(field_info: FieldInfo) -> tuple[float, float]:
     if field_info.metadata is None:
         return (0, 1000)
 
@@ -603,7 +629,7 @@ def _calc_value_range(field_info: FieldInfo):
     return value_range
 
 
-def _field_to_algorithm_property(name: str, field_info: FieldInfo):
+def _field_to_algorithm_property(name: str, field_info: FieldInfo) -> AlgorithmProperty:
     user_name = field_info.title
 
     value_range = None
@@ -643,7 +669,7 @@ def _field_to_algorithm_property(name: str, field_info: FieldInfo):
 
 
 def base_model_to_algorithm_property(
-    obj: type[BaseModel],
+    obj: type[PydanticBaseModel],
 ) -> list[str | AlgorithmProperty]:
     """
     Convert pydantic model to list of AlgorithmPropert nad strings.

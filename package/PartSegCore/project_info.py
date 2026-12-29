@@ -1,8 +1,10 @@
+from collections.abc import Collection
 from dataclasses import dataclass
 from io import BytesIO
-from typing import Any, ClassVar, Protocol, runtime_checkable
+from typing import Any, ClassVar, Protocol, Self, runtime_checkable
 
 import numpy as np
+import numpy.typing as npt
 
 from PartSegCore.mask_create import MaskProperty, calculate_mask
 from PartSegCore.roi_info import ROIInfo
@@ -24,7 +26,7 @@ class AdditionalLayerDescription:
     layer_type: str
     name: str = ""
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return (
             f"AdditionalLayerDescription(data={numpy_repr(self.data)},"
             f" layer_type='{self.layer_type}', name='{self.name}')"
@@ -44,10 +46,10 @@ class HistoryElement(BaseModel):
     def create(
         cls,
         roi_info: ROIInfo,
-        mask: np.ndarray | None,
-        roi_extraction_parameters: dict,
+        mask: npt.NDArray[np.integer | np.bool_] | None,
+        roi_extraction_parameters: dict[str, Any],
         mask_property: MaskProperty,
-    ):
+    ) -> Self:
         if "name" in roi_extraction_parameters:  # pragma: no cover
             raise ValueError("name")
         arrays = BytesIO()
@@ -93,30 +95,30 @@ class ProjectInfoBase(Protocol):
     image: Image
     roi_info: ROIInfo = ROIInfo(None)
     additional_layers: ClassVar[dict[str, AdditionalLayerDescription]] = {}
-    mask: np.ndarray | None = None
+    mask: npt.NDArray[np.integer | np.bool_] | None = None
     history: ClassVar[list[HistoryElement]] = []
     errors: str = ""
     points: np.ndarray | None = None
 
-    def get_raw_copy(self):
+    def get_raw_copy(self) -> Self:
         """
         Create copy with only image.
         """
         raise NotImplementedError
 
-    def get_raw_mask_copy(self):
+    def get_raw_mask_copy(self) -> Self:
         raise NotImplementedError
 
-    def is_raw(self):
+    def is_raw(self) -> bool:
         raise NotImplementedError
 
-    def is_masked(self):
+    def is_masked(self) -> bool:
         raise NotImplementedError
 
 
 def calculate_mask_from_project(
-    mask_description: MaskProperty, project: ProjectInfoBase, components: list[int] | None = None
-) -> np.ndarray:
+    mask_description: MaskProperty, project: ProjectInfoBase, components: Collection[int] | None = None
+) -> npt.NDArray[np.integer | np.bool_]:
     """
     Calculate mask base on MaskProperty.
     This function calls :py:func:`calculate_mask` with arguments from project.
