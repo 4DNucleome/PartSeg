@@ -1,7 +1,7 @@
 from PartSeg.plugins.old_partseg.old_partseg import LoadPartSegOld
 
 
-def register():
+def register() -> None:
     from PartSeg import state_store  # noqa: PLC0415
 
     if state_store.custom_plugin_load:

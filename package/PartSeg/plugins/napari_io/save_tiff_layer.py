@@ -8,7 +8,7 @@ from PartSegImage import ChannelInfo, Image, ImageWriter
 from PartSegImage.image import DEFAULT_SCALE_FACTOR
 
 
-def napari_write_labels(path: str, data: Any, meta: dict) -> str | None:
+def napari_write_labels(path: str, data: Any, meta: dict[str, Any]) -> str | None:
     ext = os.path.splitext(path)[1]
     if not isinstance(data, np.ndarray) or ext not in {".tiff", ".tif", ".TIFF", ".TIF"}:
         return None

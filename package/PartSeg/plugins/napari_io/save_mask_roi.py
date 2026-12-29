@@ -8,7 +8,7 @@ from PartSegCore.roi_info import ROIInfo
 from PartSegImage.image import DEFAULT_SCALE_FACTOR
 
 
-def napari_write_labels(path: str, data: Any, meta: dict) -> str | None:
+def napari_write_labels(path: str, data: Any, meta: dict[str, Any]) -> str | None:
     if not isinstance(data, np.ndarray):
         return None
     ext = os.path.splitext(path)[1]

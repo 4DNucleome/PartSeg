@@ -1,11 +1,13 @@
 import operator
 from enum import Enum
+from typing import Any
 
 import numpy as np
 import SimpleITK as sitk
 from napari import Viewer
 from napari.layers import Image as NapariImage
 from napari.layers import Labels, Layer
+from napari.utils.events import Event
 from napari.utils.notifications import show_info
 from pydantic import ValidationError
 from qtpy.QtWidgets import QPushButton, QVBoxLayout, QWidget
@@ -25,7 +27,7 @@ class CompareType(Enum):
     lower_threshold = 1
     upper_threshold = 2
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name.replace("_", " ").title()
 
 
@@ -33,7 +35,7 @@ class FlowType(Enum):
     bright_center = 1
     dark_center = 2
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name.replace("_", " ").title()
 
 
@@ -43,7 +45,7 @@ class AlgModel(BaseModel):
     class Config(BaseModel.Config):
         arbitrary_types_allowed = True
 
-    def run_calculation(self):
+    def run_calculation(self) -> dict[str, Any]:
         raise NotImplementedError
 
 
@@ -56,7 +58,7 @@ class ThresholdModel(AlgModel):
     operator: CompareType = CompareType.lower_threshold
     threshold: ThresholdSelection = ThresholdSelection.get_default()
 
-    def run_calculation(self):
+    def run_calculation(self) -> dict[str, Any]:
         data = np.squeeze(self.data.data)
         mask = np.squeeze(self.mask.data) if self.mask is not None else None
         if mask is not None and mask.shape != data.shape:
@@ -80,7 +82,7 @@ class NoiseFilterModel(AlgModel):
     data: NapariImage
     noise_filtering: NoiseFilterSelection = NoiseFilterSelection.get_default()
 
-    def run_calculation(self):
+    def run_calculation(self) -> dict[str, Any]:
         data = np.squeeze(self.data.data)
         res_data = self.noise_filtering.algorithm().noise_filter(
             channel=data, spacing=self.data.scale[-3:], arguments=self.noise_filtering.values
@@ -96,7 +98,7 @@ class NoiseFilterModel(AlgModel):
         }
 
 
-def make_3d(data: np.ndarray):
+def make_3d(data: np.ndarray) -> np.ndarray[tuple[int, int, int], np.dtype[Any]]:
     if data.ndim > 3:
         data = np.squeeze(data)
     if data.ndim == 2:
@@ -115,7 +117,7 @@ class WatershedModel(AlgModel):
     side_connection: bool = True
     operator: FlowType = FlowType.bright_center
 
-    def run_calculation(self):
+    def run_calculation(self) -> dict[str, Any]:
         data = make_3d(self.data.data)
         if self.flow_area is self.core_objects:
             flow_area = make_3d(self.flow_area.data == 1).astype(np.uint8)
@@ -162,7 +164,7 @@ class BorderSmoothingModel(AlgModel):
     border_smoothing: SmoothAlgorithmSelection = SmoothAlgorithmSelection.get_default()
     only_side_connection: bool = True
 
-    def run_calculation(self):
+    def run_calculation(self) -> dict[str, Any]:
         data = self.data.data
         res_data = self.border_smoothing.algorithm().smooth(
             segmentation=np.squeeze(data), arguments=self.border_smoothing.values
@@ -182,7 +184,7 @@ class ConnectedComponentsModel(AlgModel):
     side_connection: bool = True
     minimum_size: int = 20
 
-    def run_calculation(self):
+    def run_calculation(self) -> dict[str, Any]:
         data = np.squeeze(self.data.data)
         res_data = sitk.GetArrayFromImage(
             sitk.RelabelComponent(
@@ -203,7 +205,7 @@ class ConnectedComponentsModel(AlgModel):
 class SplitCoreObjectsModel(AlgModel):
     data: Labels
 
-    def run_calculation(self):
+    def run_calculation(self) -> dict[str, Any]:
         res_data = (self.data.data >= 2).astype(np.uint8)
         return {
             "data": res_data,
@@ -218,7 +220,7 @@ class SplitCoreObjectsModel(AlgModel):
 class AlgorithmWidgetBase(QWidget):
     __data_model__: type[BaseModel]
 
-    def __init__(self, napari_viewer: Viewer, parent=None):
+    def __init__(self, napari_viewer: Viewer, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.settings = get_settings()
         self.napari_viewer = napari_viewer
@@ -235,10 +237,10 @@ class AlgorithmWidgetBase(QWidget):
         self.setLayout(layout)
         register_plugins()
 
-    def reset_choices(self, event=None):
+    def reset_choices(self, event: Event | None = None) -> None:
         self.form.reset_choices(event)
 
-    def run_operation(self):
+    def run_operation(self) -> None:
         try:
             res = self.form.get_values().run_calculation()
         except ValidationError:

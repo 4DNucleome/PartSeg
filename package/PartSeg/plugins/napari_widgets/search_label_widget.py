@@ -5,17 +5,18 @@ from magicgui.widgets import Container, HBox, PushButton, SpinBox, create_widget
 from napari import Viewer
 from napari.layers import Labels
 from napari.utils.notifications import show_info
+from numpy import typing as npt
 from qtpy.QtCore import QTimer
 from vispy.geometry import Rect
 
 from PartSeg.common_gui.napari_image_view import SearchType, get_highlight_colormap
-from PartSegCore.roi_info import ROIInfo
+from PartSegCore.roi_info import BoundInfo, ROIInfo
 
 HIGHLIGHT_LABEL_NAME = ".Highlight"
 
 
 class SearchLabel(Container):
-    def __init__(self, napari_viewer: Viewer):
+    def __init__(self, napari_viewer: Viewer) -> None:
         super().__init__(layout="vertical")
         self.napari_viewer = napari_viewer
         self.search_type = create_widget(annotation=SearchType, label="Search type")
@@ -48,18 +49,18 @@ class SearchLabel(Container):
 
         self._update_roi_info()
 
-    def _update_roi_info(self):
+    def _update_roi_info(self) -> None:
         if self.labels_layer.value is None:
             return
         self.roi_info = ROIInfo(self.labels_layer.value.data)
         self._component_num_changed()
 
-    def _stop(self):
+    def _stop(self) -> None:
         if HIGHLIGHT_LABEL_NAME in self.napari_viewer.layers:
             self.napari_viewer.layers[HIGHLIGHT_LABEL_NAME].metadata["timer"].stop()
             del self.napari_viewer.layers[HIGHLIGHT_LABEL_NAME]
 
-    def _highlight(self):
+    def _highlight(self) -> None:
         num = self.component_selector.value
         labels = self.labels_layer.value
         bound_info = self.roi_info.bound_info.get(num, None)
@@ -81,7 +82,7 @@ class SearchLabel(Container):
                 **get_highlight_colormap(),
             )
 
-            def flash_fun(layer_=layer):
+            def flash_fun(layer_: Labels = layer) -> None:
                 opacity = layer_.opacity + 0.1
                 if opacity > 1:
                     opacity = 0.1
@@ -96,7 +97,7 @@ class SearchLabel(Container):
         self.napari_viewer.layers[HIGHLIGHT_LABEL_NAME].translate = translate_grid
         self._shift_if_need(labels, bound_info)
 
-    def _shift_if_need(self, labels, bound_info):
+    def _shift_if_need(self, labels: Labels, bound_info: BoundInfo) -> None:
         if self.napari_viewer.dims.ndisplay != 2:
             return
         lower_bound = self._data_to_world(labels, bound_info.lower)
@@ -126,10 +127,10 @@ class SearchLabel(Container):
             self.napari_viewer.window.qt_viewer.canvas.view.camera.set_state({"rect": rect})
 
     @staticmethod
-    def _data_to_world(layer: Labels, cords):
+    def _data_to_world(layer: Labels, cords: npt.NDArray[np.number]) -> np.ndarray[tuple[int], np.dtype[np.float64]]:
         return layer._transforms[1:3].simplified(cords)  # pylint: disable=protected-access
 
-    def _zoom(self):
+    def _zoom(self) -> None:
         self._stop()
         if self.napari_viewer.dims.ndisplay != 2:
             show_info("Zoom in does not work in 3D mode")
@@ -149,7 +150,11 @@ class SearchLabel(Container):
                 self.napari_viewer.window.qt_viewer.canvas.view.camera.set_state({"rect": rect})
         self._update_point(lower_bound, upper_bound)
 
-    def _update_point(self, lower_bound, upper_bound):
+    def _update_point(
+        self,
+        lower_bound: np.ndarray[tuple[int], np.dtype[np.float64]],
+        upper_bound: np.ndarray[tuple[int], np.dtype[np.float64]],
+    ) -> None:
         point = (lower_bound + upper_bound) / 2
         current_point = self.napari_viewer.dims.point[-len(lower_bound) :]
         dims = len(lower_bound) - self.napari_viewer.dims.ndisplay
@@ -158,7 +163,7 @@ class SearchLabel(Container):
             if not (lower_bound[i] <= current_point[i] <= upper_bound[i]):
                 self.napari_viewer.dims.set_point(start_dims + i, point[i])
 
-    def _component_num_changed(self):
+    def _component_num_changed(self) -> None:
         if self.roi_info is None:
             return
         if self.search_type.value == SearchType.Highlight:

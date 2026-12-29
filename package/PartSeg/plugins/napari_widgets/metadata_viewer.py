@@ -7,7 +7,7 @@ from PartSeg.common_gui.dict_viewer import DictViewer
 
 
 class LayerMetadata(QWidget):
-    def __init__(self, viewer: napari.Viewer):
+    def __init__(self, viewer: napari.Viewer) -> None:
         super().__init__()
         self._viewer = viewer
         self.layer_selector = create_widget(annotation=NapariImage, label="Layer", options={})
@@ -20,10 +20,10 @@ class LayerMetadata(QWidget):
         self.update_metadata()
         self.layer_selector.changed.connect(self.update_metadata)
 
-    def reset_choices(self):
+    def reset_choices(self) -> None:
         self.layer_selector.reset_choices()
 
-    def update_metadata(self):
+    def update_metadata(self) -> None:
         if self.layer_selector.value is None:
             return
         self._dict_viewer.set_data(self.layer_selector.value.metadata)

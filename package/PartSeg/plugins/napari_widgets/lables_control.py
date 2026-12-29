@@ -3,7 +3,8 @@ from collections.abc import Sequence
 from napari import Viewer
 from napari.layers import Labels
 from napari.utils.colormaps import DirectLabelColormap
-from qtpy.QtWidgets import QHBoxLayout, QPushButton, QTabWidget
+from napari.utils.events import Event
+from qtpy.QtWidgets import QHBoxLayout, QPushButton, QTabWidget, QWidget
 
 from PartSeg.common_backend.base_settings import BaseSettings
 from PartSeg.common_gui.label_create import LabelChoose, LabelEditor, LabelShow
@@ -11,7 +12,9 @@ from PartSeg.plugins.napari_widgets._settings import get_settings
 
 
 class NapariLabelShow(LabelShow):
-    def __init__(self, viewer: Viewer, name: str, label: list[Sequence[float]], removable, parent=None):
+    def __init__(
+        self, viewer: Viewer, name: str, label: list[Sequence[int]], removable: bool, parent: QWidget | None = None
+    ) -> None:
         super().__init__(name, label, removable, parent)
         self.viewer = viewer
 
@@ -23,7 +26,7 @@ class NapariLabelShow(LabelShow):
         viewer.layers.selection.events.changed.connect(self.update_preview)
         self.apply_label_btn.clicked.connect(self.apply_label)
 
-    def update_preview(self, _event=None):
+    def update_preview(self, _event: Event | None = None) -> None:
         if len(self.viewer.layers.selection) == 1 and isinstance(next(iter(self.viewer.layers.selection)), Labels):
             self.apply_label_btn.setEnabled(True)
             self.apply_label_btn.setToolTip("Apply labels to selected layer")
@@ -31,7 +34,7 @@ class NapariLabelShow(LabelShow):
             self.apply_label_btn.setEnabled(False)
             self.apply_label_btn.setToolTip("Select one labels layer to apply custom labels")
 
-    def apply_label(self):
+    def apply_label(self) -> None:
         if len(self.viewer.layers.selection) == 1 and isinstance(
             layer := next(iter(self.viewer.layers.selection)), Labels
         ):
@@ -42,24 +45,24 @@ class NapariLabelShow(LabelShow):
 
 
 class NapariLabelChoose(LabelChoose):
-    def __init__(self, viewer: Viewer, settings, parent=None):
+    def __init__(self, viewer: Viewer, settings: BaseSettings, parent: QWidget | None = None) -> None:
         super().__init__(settings, parent)
         self.viewer = viewer
 
-    def _label_show(self, name: str, label: list[Sequence[float]], removable) -> LabelShow:
+    def _label_show(self, name: str, label: list[Sequence[int]], removable: bool) -> LabelShow:
         return NapariLabelShow(self.viewer, name, label, removable, self)
 
 
 class NapariLabelEditor(LabelEditor):
     settings: BaseSettings
 
-    def save(self):
+    def save(self) -> None:
         super().save()
         self.settings.dump()
 
 
 class LabelSelector(QTabWidget):
-    def __init__(self, viewer: Viewer, parent=None):
+    def __init__(self, viewer: Viewer, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.viewer = viewer
         settings = get_settings()
@@ -72,5 +75,5 @@ class LabelSelector(QTabWidget):
         self.label_view.edit_with_name_signal.connect(self.label_editor.set_colors)
         self.label_view.edit_signal.connect(self._set_label_editor)
 
-    def _set_label_editor(self):
+    def _set_label_editor(self) -> None:
         self.setCurrentWidget(self.label_editor)

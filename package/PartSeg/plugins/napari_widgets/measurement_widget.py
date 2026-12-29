@@ -1,14 +1,18 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from magicgui.widgets import create_widget
 from napari import Viewer
 from napari.layers import Image as NapariImage
 from napari.layers import Labels
+from napari.utils.events import Event
 from napari.utils.notifications import notification_manager, show_info
+from qtpy.QtGui import QShowEvent
 from qtpy.QtWidgets import QCheckBox, QLabel, QTabWidget
 
 from PartSeg._roi_analysis.advanced_window import MeasurementSettings
 from PartSeg._roi_analysis.measurement_widget import NO_MEASUREMENT_STRING, FileNamesEnum, MeasurementWidgetBase
+from PartSeg._roi_analysis.partseg_settings import PartSettings
+from PartSeg.common_gui.algorithms_description import FieldAllowedTypes
 from PartSeg.common_gui.waiting_dialog import ExecuteFunctionDialog
 from PartSeg.plugins import register as register_plugins
 from PartSeg.plugins.napari_widgets._settings import get_settings
@@ -17,16 +21,18 @@ from PartSegCore.roi_info import ROIInfo
 from PartSegImage import Channel
 
 if TYPE_CHECKING:
+    import pandas as pd
+
     from PartSegCore.analysis.measurement_calculation import MeasurementProfile, MeasurementResult
 
 
 class NapariMeasurementSettings(MeasurementSettings):
-    def form_dialog(self, arguments):
+    def form_dialog(self, arguments: FieldAllowedTypes) -> NapariFormDialog:
         return NapariFormDialog(arguments, settings=self.settings, parent=self)
 
 
 class NapariMeasurementWidget(MeasurementWidgetBase):
-    def __init__(self, settings, napari_viewer, segment=None):
+    def __init__(self, settings: PartSettings, napari_viewer: Viewer, segment: Any = None) -> None:
         super().__init__(settings, segment)
         self.napari_viewer = napari_viewer
         self.channels_chose = create_widget(annotation=NapariImage, label="Image", options={})
@@ -45,10 +51,10 @@ class NapariMeasurementWidget(MeasurementWidgetBase):
         self.file_names.setVisible(False)
         self.file_names_label.setVisible(False)
 
-    def _get_mask(self):
+    def _get_mask(self) -> Labels | None:
         return self.mask_chose.value
 
-    def append_measurement_result(self):
+    def append_measurement_result(self) -> None:
         try:
             compute_class = self.settings.measurement_profiles[self.measurement_type.currentText()]
         except KeyError:
@@ -91,7 +97,7 @@ class NapariMeasurementWidget(MeasurementWidgetBase):
         self.refresh_view()
         update_properties(df, self.roi_chose.value, self.overwrite.isChecked())
 
-    def check_if_measurement_can_be_calculated(self, name):
+    def check_if_measurement_can_be_calculated(self, name: str) -> str:
         if name in (NO_MEASUREMENT_STRING, ""):
             return NO_MEASUREMENT_STRING
         profile: MeasurementProfile = self.settings.measurement_profiles.get(name)
@@ -105,18 +111,18 @@ class NapariMeasurementWidget(MeasurementWidgetBase):
             return NO_MEASUREMENT_STRING
         return name
 
-    def reset_choices(self, event=None):
+    def reset_choices(self, event: Event | None = None) -> None:
         self.channels_chose.reset_choices()
         self.roi_chose.reset_choices()
         self.mask_chose.reset_choices()
 
-    def showEvent(self, event) -> None:
+    def showEvent(self, event: QShowEvent) -> None:
         self.reset_choices(None)
         super().showEvent(event)
 
 
 class Measurement(QTabWidget):
-    def __init__(self, napari_viewer: Viewer):
+    def __init__(self, napari_viewer: Viewer) -> None:
         super().__init__()
         self.viewer = napari_viewer
         self.settings = get_settings()
@@ -126,11 +132,11 @@ class Measurement(QTabWidget):
         self.addTab(self.measurement_settings, "Measurements settings")
         register_plugins()
 
-    def reset_choices(self, event=None):
+    def reset_choices(self, event: Event | None = None) -> None:
         self.measurement_widget.reset_choices()
 
 
-def update_properties(new_properties, layer: Labels, overwrite):
+def update_properties(new_properties: "pd.DataFrame", layer: Labels, overwrite: bool) -> None:
     try:
         if not overwrite:
             new_properties = new_properties.copy()
