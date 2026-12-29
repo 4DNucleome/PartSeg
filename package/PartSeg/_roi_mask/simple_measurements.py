@@ -26,7 +26,7 @@ from PartSegCore.analysis.measurement_calculation import MEASUREMENT_DICT, Measu
 
 
 class SimpleMeasurements(QWidget):
-    def __init__(self, settings: StackSettings, parent=None):
+    def __init__(self, settings: StackSettings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.settings = settings
         self.calculate_btn = QPushButton("Calculate")
@@ -70,7 +70,7 @@ class SimpleMeasurements(QWidget):
             )
         super().closeEvent(event)
 
-    def calculate(self):
+    def calculate(self) -> None:
         if self.settings.roi is None:
             QMessageBox.warning(self, "No segmentation", "need segmentation to work")
             return
@@ -111,7 +111,7 @@ class SimpleMeasurements(QWidget):
             for i, val in enumerate(values_list):
                 self.result_view.setItem(i, j + 1, QTableWidgetItem(str(val)))
 
-    def _clean_measurements(self):
+    def _clean_measurements(self) -> set[str]:
         selected = set()
         for _ in range(self.measurement_layout.count() - self._shift):
             # noinspection PyTypeChecker
@@ -121,7 +121,7 @@ class SimpleMeasurements(QWidget):
             chk.deleteLater()
         return selected
 
-    def refresh_measurements(self):
+    def refresh_measurements(self) -> None:
         selected = self._clean_measurements()
         for val in MEASUREMENT_DICT.values():
             area = val.get_starting_leaf().area
@@ -140,7 +140,7 @@ class SimpleMeasurements(QWidget):
                 chk.setChecked(True)
             self.measurement_layout.addWidget(chk)
 
-    def keyPressEvent(self, e: QKeyEvent):
+    def keyPressEvent(self, e: QKeyEvent) -> None:
         if not e.modifiers() & Qt.KeyboardModifier.ControlModifier:
             return
         selected = self.result_view.selectedRanges()
@@ -165,5 +165,5 @@ class SimpleMeasurements(QWidget):
 
         return super().event(event)
 
-    def change_units(self):
+    def change_units(self) -> None:
         self.settings.set("simple_measurements.units", self.units_select.currentEnum())

@@ -24,7 +24,12 @@ class CheckVersionThread(QThread):
     .. _PYPI: https://pypi.org/project/PartSeg/
     """
 
-    def __init__(self, package_name="PartSeg", default_url="https://partseg.github.io/", base_version=__version__):
+    def __init__(
+        self,
+        package_name: str = "PartSeg",
+        default_url: str = "https://partseg.github.io/",
+        base_version: str = __version__,
+    ) -> None:
         super().__init__()
         self.release = base_version
         self.base_release = base_version
@@ -32,7 +37,7 @@ class CheckVersionThread(QThread):
         self.url = default_url
         self.finished.connect(self.show_version_info)
 
-    def run(self):
+    def run(self) -> None:
         """Check if a new PartSeg version is available."""
         # noinspection PyBroadException
         if not state_store.check_for_updates:
@@ -61,7 +66,7 @@ class CheckVersionThread(QThread):
                 sentry_sdk.capture_exception(e)
 
     @ensure_main_thread
-    def show_version_info(self):
+    def show_version_info(self) -> None:
         my_version = packaging.version.parse(self.base_release)
         remote_version = packaging.version.parse(self.release)
         if remote_version > my_version:

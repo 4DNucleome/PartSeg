@@ -9,7 +9,9 @@ from PartSegCore.mask.algorithm_description import MaskAlgorithmSelection
 
 
 class SegmentationInfoDialog(QWidget):
-    def __init__(self, settings: StackSettings, set_parameters: Callable[[str, dict], None], additional_text=None):
+    def __init__(
+        self, settings: StackSettings, set_parameters: Callable[[str, dict], None], additional_text: str | None = None
+    ) -> None:
         """
 
         :param settings: object to store application state
@@ -18,7 +20,7 @@ class SegmentationInfoDialog(QWidget):
         """
         super().__init__()
         self.settings = settings
-        self.parameters_dict = None
+        self.parameters_dict: dict[int, ROIExtractionProfile | None] | None = None
         self.set_parameters = set_parameters
         self.components = QListWidget()
         self.components.currentItemChanged.connect(self.change_component_info)
@@ -45,18 +47,18 @@ class SegmentationInfoDialog(QWidget):
         self.setLayout(layout)
         self.setWindowTitle("Parameters preview")
 
-    def set_parameters_dict(self, val: dict[int, ROIExtractionProfile] | None):
+    def set_parameters_dict(self, val: dict[int, ROIExtractionProfile | None] | None) -> None:
         self.parameters_dict = val
 
-    def set_additional_text(self, text):
+    def set_additional_text(self, text: str) -> None:
         self.additional_text_label.setText(text)
         self.additional_text_label.setVisible(bool(text))
 
     @property
-    def get_parameters(self):
+    def get_parameters(self) -> dict[int, ROIExtractionProfile | None]:
         return self.parameters_dict or self.settings.components_parameters_dict
 
-    def change_component_info(self):
+    def change_component_info(self) -> None:
         if self.components.currentItem() is None:
             return
         text = self.components.currentItem().text()
@@ -66,14 +68,14 @@ class SegmentationInfoDialog(QWidget):
         else:
             self.description.setPlainText(f"Component {text}\n{parameters.pretty_print(MaskAlgorithmSelection)}")
 
-    def set_parameter_action(self):
+    def set_parameter_action(self) -> None:
         if self.components.currentItem() is None:
             return
         text = self.components.currentItem().text()
         parameters = self.get_parameters[int(text)]
         self.set_parameters(parameters.algorithm, parameters.values)
 
-    def event(self, event: QEvent):
+    def event(self, event: QEvent) -> bool:
         if event.type() == QEvent.Type.WindowActivate:
             index = self.components.currentRow()
             self.components.clear()

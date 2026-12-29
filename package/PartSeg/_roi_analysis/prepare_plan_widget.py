@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from copy import copy, deepcopy
 from enum import Enum
 
-from qtpy.QtCore import Qt, Signal
+from qtpy.QtCore import QPoint, Qt, Signal, SignalInstance
 from qtpy.QtGui import QIcon
 from qtpy.QtWidgets import (
     QAction,
@@ -48,6 +48,7 @@ from PartSegCore.analysis import SegmentationPipeline
 from PartSegCore.analysis.algorithm_description import AnalysisAlgorithmSelection
 from PartSegCore.analysis.calculation_plan import (
     CalculationPlan,
+    CalculationTree,
     MaskBase,
     MaskCreate,
     MaskFile,
@@ -76,7 +77,7 @@ MAX_CHANNEL_NUM = 10
 
 
 class MaskDialog(QDialog):
-    def __init__(self, mask_names):
+    def __init__(self, mask_names: typing.Iterable[str]) -> None:
         super().__init__()
         self.mask_names = mask_names
         completer = QCompleter(list(mask_names))
@@ -99,20 +100,20 @@ class MaskDialog(QDialog):
         layout.addWidget(self.ok_btn, 2, 1)
         self.setLayout(layout)
 
-    def text_changed(self):
+    def text_changed(self) -> None:
         text1 = self.get_result()[0]
         if not text1 or text1 not in self.mask_names:
             self.ok_btn.setDisabled(True)
         else:
             self.ok_btn.setDisabled(False)
 
-    def get_result(self):
+    def get_result(self) -> tuple[str]:
         text1 = str(self.mask1_name.text()).strip()
         return (text1,)
 
 
 class TwoMaskDialog(QDialog):
-    def __init__(self, mask_names: typing.Iterable[str]):
+    def __init__(self, mask_names: typing.Iterable[str]) -> None:
         """
         :param mask_names: iterable collection of all available mask names
         """
@@ -143,14 +144,14 @@ class TwoMaskDialog(QDialog):
         layout.addWidget(self.ok_btn, 2, 1)
         self.setLayout(layout)
 
-    def text_changed(self):
+    def text_changed(self) -> None:
         text1, text2 = self.get_result()
         if "" in {text1, text2} or text1 not in self.mask_names or text2 not in self.mask_names:
             self.ok_btn.setDisabled(True)
         else:
             self.ok_btn.setDisabled(text1 == text2)
 
-    def get_result(self):
+    def get_result(self) -> tuple[str, str]:
         text1 = str(self.mask1_name.text()).strip()
         text2 = str(self.mask2_name.text()).strip()
         return text1, text2
@@ -169,7 +170,7 @@ class FileMaskType(Enum):
 class FileMask(QWidget):
     value_changed = Signal()
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.select_type = QEnumComboBox(enum_class=FileMaskType)
         self.values = ["_mask", ("", ""), ""]
@@ -201,11 +202,11 @@ class FileMask(QWidget):
         self.select_type.currentEnumChanged.connect(self.change_type)
         self.select_file_btn.clicked.connect(self.select_file)
 
-    def _value_change_wrap(self, _val=None):
+    def _value_change_wrap(self, _val: typing.Any = None) -> None:
         """Pyside bug workaround."""
         self.value_changed.emit()
 
-    def change_type(self, index: FileMaskType):
+    def change_type(self, index: FileMaskType) -> None:
         if self.state == index:
             return
         if self.state == FileMaskType.Replace:
@@ -229,7 +230,7 @@ class FileMask(QWidget):
             self.select_file_btn.setHidden(index == 0)
         self.state = index
 
-    def select_file(self):
+    def select_file(self) -> None:
         dial = QFileDialog()
         dial.setFileMode(QFileDialog.ExistingFile)
         dial.setAcceptMode(QFileDialog.AcceptOpen)
@@ -246,7 +247,7 @@ class FileMask(QWidget):
         text = self.first_text.text().strip()
         return text and os.path.exists(text) and os.path.isfile(text)
 
-    def get_value(self, name=""):
+    def get_value(self, name: str = "") -> MaskFile | MaskSuffix | MaskSub:
         mask_type = self.select_type.currentEnum()
         if mask_type == FileMaskType.Suffix:
             return MaskSuffix(name=name, suffix=self.first_text.text().strip())
@@ -259,12 +260,12 @@ class MaskOperation(Enum):
     mask_intersection = 0
     mask_sum = 1
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name.replace("_", " ").capitalize()
 
 
 class ProtectedGroupBox(QGroupBox):
-    def __init__(self, text: str, parent: QWidget | None = None):
+    def __init__(self, text: str, parent: QWidget | None = None) -> None:
         super().__init__(text, parent)
         self.setStyleSheet(group_sheet)
         self.protect = False
@@ -272,20 +273,20 @@ class ProtectedGroupBox(QGroupBox):
         self._parent_node_type = None
         self._replace = False
 
-    def set_current_node(self, node: NodeType | None, parent_node: NodeType | None = None):
+    def set_current_node(self, node: NodeType | None, parent_node: NodeType | None = None) -> None:
         self._node_type = node
         self._parent_node_type = parent_node
         self._activate_button()
 
-    def set_replace(self, replace: bool):
+    def set_replace(self, replace: bool) -> None:
         self._replace = replace
         self._activate_button()
 
-    def _activate_button(self, _value=None):
+    def _activate_button(self, _value: typing.Any = None) -> None:
         raise NotImplementedError
 
     @contextmanager
-    def enable_protect(self):
+    def enable_protect(self) -> typing.Iterator[None]:
         previous = self.protect
         self.protect = True
         try:
@@ -294,7 +295,7 @@ class ProtectedGroupBox(QGroupBox):
             self.protect = previous
 
     @classmethod
-    def refresh_profiles(cls, list_widget: QListWidget | SearchableListWidget, new_values: list[str]):
+    def refresh_profiles(cls, list_widget: QListWidget | SearchableListWidget, new_values: list[str]) -> None:
         index = cls.get_index(list_widget.currentItem(), new_values)
         list_widget.clear()
         list_widget.addItems(new_values)
@@ -315,7 +316,7 @@ class ProtectedGroupBox(QGroupBox):
 class OtherOperations(ProtectedGroupBox):
     save_operation = Signal(object)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__("Other operations:", parent)
         self.save_translate_dict: dict[str, SaveBase] = {x.get_short_name(): x for x in save_dict.values()}
         self.save_constructor = None
@@ -341,10 +342,10 @@ class OtherOperations(ProtectedGroupBox):
         self.setLayout(layout)
 
     @property
-    def root_type_changed(self):
+    def root_type_changed(self) -> SignalInstance:
         return self.change_root.currentEnumChanged
 
-    def save_changed(self, text):
+    def save_changed(self, text: str) -> None:
         text = str(text)
         save_class = self.save_translate_dict.get(text, None)
         if save_class is None:
@@ -365,13 +366,13 @@ class OtherOperations(ProtectedGroupBox):
             return NodeType.mask
         return NodeType.segment if save_class.need_segmentation() else NodeType.root
 
-    def _activate_button(self, _value=None):
+    def _activate_button(self, _value: typing.Any = None) -> None:
         if self._replace:
             self.save_btn.setEnabled(self._parent_node_type == self.expected_node_type and self._node_type is not None)
         else:
             self.save_btn.setEnabled(self._node_type == self.expected_node_type and self._node_type is not None)
 
-    def save_action(self):
+    def save_action(self) -> None:
         save_class = self.save_translate_dict.get(self.choose_save_method.currentText(), None)
         if save_class is None:
             show_warning("Save problem", "Not found save class")
@@ -406,7 +407,7 @@ class ROIExtractionOp(ProtectedGroupBox):
     roi_extraction_profile_add = Signal(object)
     roi_extraction_pipeline_add = Signal(object)
 
-    def __init__(self, settings: PartSettings, parent: QWidget | None = None):
+    def __init__(self, settings: PartSettings, parent: QWidget | None = None) -> None:
         super().__init__("ROI extraction", parent)
         self.settings = settings
 
@@ -440,11 +441,11 @@ class ROIExtractionOp(ProtectedGroupBox):
         self.settings.roi_profiles_changed.connect(self._refresh_profiles)
         self.settings.roi_pipelines_changed.connect(self._refresh_pipelines)
 
-    def set_replace(self, replace: bool):
+    def set_replace(self, replace: bool) -> None:
         super().set_replace(replace)
         self._on_change_tab()
 
-    def _activate_button(self, _value=None):
+    def _activate_button(self, _value: typing.Any = None) -> None:
         if self._replace:
             self.choose_profile_btn.setEnabled(
                 self._node_type == NodeType.segment
@@ -457,7 +458,7 @@ class ROIExtractionOp(ProtectedGroupBox):
             and self.roi_extraction_tab.currentWidget().currentRow() >= 0
         )
 
-    def _update_btn_text(self):
+    def _update_btn_text(self) -> None:
         index = self.roi_extraction_tab.currentIndex()
         text = self.roi_extraction_tab.tabText(index)
         if self._replace:
@@ -465,36 +466,36 @@ class ROIExtractionOp(ProtectedGroupBox):
         else:
             self.choose_profile_btn.setText(f"Add {text}")
 
-    def _on_change_tab(self, _val=None):
+    def _on_change_tab(self, _val: typing.Any = None) -> None:
         self._update_btn_text()
         with self.enable_protect():
             self.roi_profile.setCurrentItem(None)
             self.roi_pipeline.setCurrentItem(None)
         self._activate_button()
 
-    def _refresh_profiles(self):
+    def _refresh_profiles(self) -> None:
         new_profiles = sorted(self.settings.roi_profiles.keys(), key=str.lower)
         with self.enable_protect():
             self.refresh_profiles(self.roi_profile, new_profiles)
 
-    def _refresh_pipelines(self):
+    def _refresh_pipelines(self) -> None:
         new_pipelines = sorted(self.settings.roi_pipelines.keys(), key=str.lower)
         with self.enable_protect():
             self.refresh_profiles(self.roi_pipeline, new_pipelines)
 
-    def _roi_extraction_profile_selected(self, name: str):
+    def _roi_extraction_profile_selected(self, name: str) -> None:
         if self.protect:
             return
         self._activate_button()
         self.roi_extraction_profile_selected.emit(self.settings.roi_profiles[name])
 
-    def _roi_extraction_pipeline_selected(self, name: str):
+    def _roi_extraction_pipeline_selected(self, name: str) -> None:
         if self.protect:
             return
         self._activate_button()
         self.roi_extraction_pipeline_selected.emit(self.settings.roi_pipelines[name])
 
-    def _add_profile(self):
+    def _add_profile(self) -> None:
         if self.roi_extraction_tab.currentWidget() == self.roi_profile:
             item = self.roi_profile.currentItem()
             if item is None:
@@ -511,7 +512,7 @@ class SelectMeasurementOp(ProtectedGroupBox):
     set_of_measurement_add = Signal(object)
     set_of_measurement_selected = Signal(object)
 
-    def __init__(self, settings: PartSettings, parent: QWidget | None = None):
+    def __init__(self, settings: PartSettings, parent: QWidget | None = None) -> None:
         super().__init__("Set of measurements:", parent)
         self.settings = settings
 
@@ -545,11 +546,11 @@ class SelectMeasurementOp(ProtectedGroupBox):
         self._refresh_measurement()
         self.settings.measurement_profiles_changed.connect(self._refresh_measurement)
 
-    def set_replace(self, replace: bool):
+    def set_replace(self, replace: bool) -> None:
         super().set_replace(replace)
         self.add_measurement_btn.setText("Replace set of measurements" if self._replace else "Add set of measurements")
 
-    def _activate_button(self, _value=None):
+    def _activate_button(self, _value: typing.Any = None) -> None:
         if self._replace:
             self.add_measurement_btn.setEnabled(
                 self._node_type == NodeType.measurement and self.measurements_list.currentItem() is not None
@@ -559,12 +560,12 @@ class SelectMeasurementOp(ProtectedGroupBox):
                 self._node_type == NodeType.segment and self.measurements_list.currentItem() is not None
             )
 
-    def _refresh_measurement(self):
+    def _refresh_measurement(self) -> None:
         new_measurements = sorted(self.settings.measurement_profiles.keys(), key=str.lower)
         with self.enable_protect():
             self.refresh_profiles(self.measurements_list, new_measurements)
 
-    def _measurement_add(self):
+    def _measurement_add(self) -> None:
         item = self.measurements_list.currentItem()
         if item is None:
             return
@@ -581,7 +582,7 @@ class SelectMeasurementOp(ProtectedGroupBox):
             )
         )
 
-    def _measurement_selected(self, name: str):
+    def _measurement_selected(self, name: str) -> None:
         if self.protect:
             return
         self._activate_button()
@@ -589,7 +590,7 @@ class SelectMeasurementOp(ProtectedGroupBox):
 
 
 class StretchWrap(QWidget):
-    def __init__(self, widget: QWidget, parent: QWidget | None = None):
+    def __init__(self, widget: QWidget, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.widget = widget
         lay = QVBoxLayout()
@@ -598,14 +599,14 @@ class StretchWrap(QWidget):
         lay.addStretch(1)
         self.setLayout(lay)
 
-    def __getattr__(self, item):
+    def __getattr__(self, item: str) -> typing.Any:
         return getattr(self.widget, item)
 
 
 class SelectMaskOp(ProtectedGroupBox):
     mask_step_add = Signal(object)
 
-    def __init__(self, settings: PartSettings, parent: QWidget | None = None):
+    def __init__(self, settings: PartSettings, parent: QWidget | None = None) -> None:
         super().__init__("Use mask from:", parent)
         self.settings = settings
         self.mask_set = {}
@@ -640,14 +641,14 @@ class SelectMaskOp(ProtectedGroupBox):
 
         self.add_mask_btn.setDisabled(True)
 
-    def update_mask_set(self, mask_set: set[str]):
+    def update_mask_set(self, mask_set: set[str]) -> None:
         self.mask_set = mask_set
 
-    def set_replace(self, replace: bool):
+    def set_replace(self, replace: bool) -> None:
         super().set_replace(replace)
         self.add_mask_btn.setText("Replace mask" if self._replace else "Add mask")
 
-    def _activate_button(self, _value=None):
+    def _activate_button(self, _value: typing.Any = None) -> None:
         name = self.mask_name.text().strip()
         name_ok = not name or name not in self.mask_set
         if self._replace:
@@ -660,7 +661,7 @@ class SelectMaskOp(ProtectedGroupBox):
             return
         self.add_mask_btn.setEnabled(node_type == NodeType.root and name_ok)
 
-    def _add_mask(self):
+    def _add_mask(self) -> None:
         widget = self.mask_tab_select.currentWidget()
         name = self.mask_name.text().strip()
         if widget == self.file_mask:
@@ -687,7 +688,7 @@ class SelectMaskOp(ProtectedGroupBox):
 class CreatePlan(QWidget):
     plan_node_changed = Signal()
 
-    def __init__(self, settings: PartSettings):
+    def __init__(self, settings: PartSettings) -> None:
         super().__init__()
         self.settings = settings
         self.save_translate_dict: dict[str, SaveBase] = {x.get_short_name(): x for x in save_dict.values()}
@@ -739,7 +740,7 @@ class CreatePlan(QWidget):
         self.plan.changed_node.connect(self.node_type_changed)
         self.node_type_changed()
 
-    def setup_ui(self):
+    def setup_ui(self) -> None:
         plan_box = QGroupBox("Prepare workflow:")
         lay = QVBoxLayout()
         lay.addWidget(self.plan)
@@ -769,33 +770,33 @@ class CreatePlan(QWidget):
         self.setLayout(layout)
 
     @property
-    def mask_set(self):
+    def mask_set(self) -> set[str]:
         return self._mask_set
 
     @mask_set.setter
-    def mask_set(self, value):
+    def mask_set(self, value: set[str]) -> None:
         self._mask_set = value
         self.select_mask.update_mask_set(value)
 
-    def change_root_type(self, root_type: RootType):
+    def change_root_type(self, root_type: RootType) -> None:
         self.calculation_plan.set_root_type(root_type)
         self.plan.update_view()
 
-    def add_save_operation(self, save_info: Save):
+    def add_save_operation(self, save_info: Save) -> None:
         if self.update_element_chk.isChecked():
             self.calculation_plan.replace_step(save_info)
         else:
             self.calculation_plan.add_step(save_info)
         self.plan.update_view()
 
-    def add_set_of_measurement(self, set_of_measurement: MeasurementCalculate):
+    def add_set_of_measurement(self, set_of_measurement: MeasurementCalculate) -> None:
         if self.update_element_chk.isChecked():
             self.calculation_plan.replace_step(set_of_measurement)
         else:
             self.calculation_plan.add_step(set_of_measurement)
         self.plan.update_view()
 
-    def node_type_changed(self):
+    def node_type_changed(self) -> None:
         self.node_name = ""
         if self.plan.currentItem() is None:
             self.remove_btn.setDisabled(True)
@@ -814,7 +815,7 @@ class CreatePlan(QWidget):
         self.node_type = node_type
         self.plan_node_changed.emit()
 
-    def create_mask(self, mask_ob: MaskBase):
+    def create_mask(self, mask_ob: MaskBase) -> None:
         if mask_ob.name and mask_ob.name in self.mask_set:
             show_warning("Already exists", "Mask with this name already exists")
             return
@@ -836,14 +837,14 @@ class CreatePlan(QWidget):
             self.calculation_plan.add_step(mask_ob)
         self.plan.update_view()
 
-    def add_roi_extraction(self, roi_extraction: ROIExtractionOp):
+    def add_roi_extraction(self, roi_extraction: ROIExtractionOp) -> None:
         if self.update_element_chk.isChecked():
             self.calculation_plan.replace_step(roi_extraction)
         else:
             self.calculation_plan.add_step(roi_extraction)
         self.plan.update_view()
 
-    def add_roi_extraction_pipeline(self, roi_extraction_pipeline: SegmentationPipeline):
+    def add_roi_extraction_pipeline(self, roi_extraction_pipeline: SegmentationPipeline) -> None:
         if self.update_element_chk.isChecked():
             show_warning("Cannot update pipeline", "Cannot update pipeline")
             return
@@ -863,7 +864,7 @@ class CreatePlan(QWidget):
         self.calculation_plan.set_position(old_pos)
         self.plan.update_view()
 
-    def remove_element(self):
+    def remove_element(self) -> None:
         conflict_mask, used_mask = self.calculation_plan.get_file_mask_names()
         if len(conflict_mask) > 0:
             logging.info("Mask in use")
@@ -874,13 +875,13 @@ class CreatePlan(QWidget):
         self.calculation_plan.remove_step()
         self.plan.update_view()
 
-    def clean_plan(self):
+    def clean_plan(self) -> None:
         self.calculation_plan = CalculationPlan()
         self.plan.set_plan(self.calculation_plan)
         self.node_type_changed()
         self.mask_set = set()
 
-    def add_calculation_plan(self, text=None):
+    def add_calculation_plan(self, text: str | bool | None = None) -> None:
         if text is None or isinstance(text, bool):
             text, ok = QInputDialog.getText(self, "Plan title", "Set plan title")
         else:
@@ -910,13 +911,13 @@ class CreatePlan(QWidget):
             self.settings.batch_plans[text] = plan
             self.settings.dump()
 
-    def show_info(self, item: ROIExtractionOp | SegmentationPipeline | MeasurementProfile):
+    def show_info(self, item: ROIExtractionOp | SegmentationPipeline | MeasurementProfile) -> None:
         if isinstance(item, (ROIExtractionOp, MeasurementProfile)):
             self.information.setText(str(item))
         else:
             self.information.setText(item.pretty_print(AnalysisAlgorithmSelection))
 
-    def edit_plan(self, plan: CalculationPlan):
+    def edit_plan(self, plan: CalculationPlan) -> None:
         if plan.is_bad():
             QMessageBox().warning(
                 self, "Cannot edit broken plan", f"Cannot edit broken plan. {plan.get_error_source()}"
@@ -936,7 +937,7 @@ class PlanPreview(QTreeWidget):
 
     changed_node = Signal()
 
-    def __init__(self, parent=None, calculation_plan=None):
+    def __init__(self, parent: QWidget | None = None, calculation_plan: CalculationPlan | None = None) -> None:
         super().__init__(parent)
         self.calculation_plan = None
         self.header().close()
@@ -945,7 +946,7 @@ class PlanPreview(QTreeWidget):
         if calculation_plan is not None:
             self.set_plan(calculation_plan)
 
-    def restore_path(self, widget, path):
+    def restore_path(self, widget: QTreeWidgetItem | None, path: list[int]) -> list[int] | None:
         """
         :type widget: QTreeWidgetItem
         :type path: list[int]
@@ -966,17 +967,17 @@ class PlanPreview(QTreeWidget):
         path.append(index)
         return self.restore_path(parent, path)
 
-    def set_path(self):
+    def set_path(self) -> None:
         current_item = self.currentItem()  # type : QTreeWidgetItem
         if current_item is None:
             return
         self.calculation_plan.set_position(self.restore_path(current_item, []))
         self.changed_node.emit()
 
-    def preview_object(self, calculation_plan):
+    def preview_object(self, calculation_plan: CalculationPlan | None) -> None:
         self.set_plan(calculation_plan)
 
-    def set_plan(self, calculation_plan):
+    def set_plan(self, calculation_plan: CalculationPlan | None) -> None:
         if calculation_plan is not None and calculation_plan.is_bad():
             QMessageBox().warning(
                 self, "Cannot preview broken plan", f"Cannot preview broken plan. {calculation_plan.get_error_source()}"
@@ -986,7 +987,7 @@ class PlanPreview(QTreeWidget):
         self.setCurrentItem(self.topLevelItem(0))
         self.update_view(True)
 
-    def explore_tree(self, up_widget, node_plan, deep=True):
+    def explore_tree(self, up_widget: QTreeWidgetItem, node_plan: CalculationTree, deep: bool = True) -> None:
         """
         :type up_widget: QTreeWidgetItem
         :type node_plan: CalculationTree
@@ -1014,7 +1015,7 @@ class PlanPreview(QTreeWidget):
                 self.explore_tree(widget, el)
         up_widget.setExpanded(True)
 
-    def get_node(self, path):
+    def get_node(self, path: typing.Sequence[int]) -> QTreeWidgetItem:
         """
         :type path: list[int]
         :param path: path from root to node, as list of children indices
@@ -1028,7 +1029,7 @@ class PlanPreview(QTreeWidget):
                 widget = widget.child(index)
         return widget
 
-    def update_view(self, reset=False):
+    def update_view(self, reset: bool = False) -> None:
         if reset:
             self.clear()
             root = QTreeWidgetItem(self)
@@ -1079,7 +1080,7 @@ class CalculateInfo(QWidget):
 
     plan_to_edit_signal = Signal(object)
 
-    def __init__(self, settings: PartSettings):
+    def __init__(self, settings: PartSettings) -> None:
         super().__init__()
         self.settings = settings
         self.calculate_plans = SearchableListWidget(self)
@@ -1117,7 +1118,7 @@ class CalculateInfo(QWidget):
         self.plan_view.customContextMenuRequested.connect(self._context_menu)
         self.update_plan_list()
 
-    def _context_menu(self, point):
+    def _context_menu(self, point: QPoint) -> None:
         item = self.plan_view.itemAt(point)
         data = item.data(0, Qt.ItemDataRole.UserRole)
         if data is None:
@@ -1135,7 +1136,7 @@ class CalculateInfo(QWidget):
         menu.addAction(action)
         menu.exec_(self.plan_view.mapToGlobal(point))
 
-    def _save_roi_profile(self, data: ROIExtractionProfile):
+    def _save_roi_profile(self, data: ROIExtractionProfile) -> None:
         if data.name in self.settings.roi_profiles:
             text, ok = QInputDialog.getText(
                 self, "Name collision", "Profile with this name exists, please provide a new name.", text=data.name
@@ -1146,7 +1147,7 @@ class CalculateInfo(QWidget):
         self.settings.roi_profiles[data.name] = data
         return None
 
-    def _save_measurement_profile(self, data: MeasurementProfile):
+    def _save_measurement_profile(self, data: MeasurementProfile) -> None:
         if data.name in self.settings.measurement_profiles:
             text, ok = QInputDialog.getText(
                 self, "Name collision", "Profile with this name exists, please provide a new name.", text=data.name
@@ -1157,7 +1158,7 @@ class CalculateInfo(QWidget):
         self.settings.measurement_profiles[data.name] = data
         return None
 
-    def update_plan_list(self):
+    def update_plan_list(self) -> None:
         new_plan_list = sorted(self.settings.batch_plans.items(), key=lambda x: x[0])
         if self.calculate_plans.currentItem() is not None:
             text = str(self.calculate_plans.currentItem().text())
@@ -1180,7 +1181,7 @@ class CalculateInfo(QWidget):
             self.calculate_plans.setCurrentRow(index)
         self.protect = False
 
-    def export_plans(self):
+    def export_plans(self) -> None:
         choose = ExportDialog(self.settings.batch_plans, PlanPreview)
         if not choose.exec_():
             return
@@ -1197,7 +1198,7 @@ class CalculateInfo(QWidget):
             with open(file_path, "w", encoding="utf-8") as ff:
                 json.dump(data, ff, cls=self.settings.json_encoder_class, indent=2)
 
-    def import_plans(self):
+    def import_plans(self) -> None:
         dial = PLoadDialog(
             [LoadPlanJson, LoadPlanExcel],
             settings=self.settings,
@@ -1218,7 +1219,7 @@ class CalculateInfo(QWidget):
                 for original_name, final_name in choose.get_import_list():
                     self.settings.batch_plans[final_name] = plans[original_name]
 
-    def delete_plan(self):
+    def delete_plan(self) -> None:
         if self.calculate_plans.currentItem() is None:
             return
         text = str(self.calculate_plans.currentItem().text())
@@ -1228,7 +1229,7 @@ class CalculateInfo(QWidget):
             del self.settings.batch_plans[text]
         self.plan_view.clear()
 
-    def edit_plan(self):
+    def edit_plan(self) -> None:
         if self.calculate_plans.currentItem() is None:
             return
         text = str(self.calculate_plans.currentItem().text())
@@ -1238,7 +1239,7 @@ class CalculateInfo(QWidget):
             self.plan_to_edit = self.settings.batch_plans[text]
             self.plan_to_edit_signal.emit(self.plan_to_edit)
 
-    def plan_preview(self, text):
+    def plan_preview(self, text: str) -> None:
         if self.protect:
             return
         text = str(text)
@@ -1254,7 +1255,7 @@ class CalculatePlaner(QSplitter):
     :type settings: Settings
     """
 
-    def __init__(self, settings, parent=None):
+    def __init__(self, settings: PartSettings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.settings = settings
         self.info_widget = CalculateInfo(settings)

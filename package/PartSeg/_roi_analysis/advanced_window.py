@@ -1,11 +1,12 @@
 import json
 import os
+from collections.abc import Callable
 from contextlib import suppress
 from copy import deepcopy
-from typing import TypeAlias, cast
+from typing import Any, TypeAlias, cast
 
 from qtpy.QtCore import QEvent, Qt, Slot
-from qtpy.QtGui import QIcon
+from qtpy.QtGui import QIcon, QShowEvent
 from qtpy.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
@@ -35,6 +36,7 @@ from PartSeg._roi_analysis.partseg_settings import PartSettings
 from PartSeg._roi_analysis.profile_export import ExportDialog, ImportDialog, ProfileDictViewer, StringViewer
 from PartSeg.common_backend.base_settings import IO_SAVE_DIRECTORY
 from PartSeg.common_gui.advanced_tabs import AdvancedWindow, ImageMetadata
+from PartSeg.common_gui.algorithms_description import FieldAllowedTypes
 from PartSeg.common_gui.custom_load_dialog import PLoadDialog
 from PartSeg.common_gui.custom_save_dialog import FormDialog, PSaveDialog
 from PartSeg.common_gui.error_report import DataImportErrorDialog
@@ -52,7 +54,7 @@ from PartSegData import icons_dir
 _DialogType: TypeAlias = type[str] | type[int] | type[float]
 
 
-def h_line():
+def h_line() -> QFrame:
     toto = QFrame()
     toto.setFrameShape(QFrame.Shape.HLine)
     toto.setFrameShadow(QFrame.Shadow.Sunken)
@@ -60,7 +62,7 @@ def h_line():
 
 
 class Properties(QWidget):
-    def __init__(self, settings: PartSettings):
+    def __init__(self, settings: PartSettings) -> None:
         super().__init__()
         self._settings = settings
         self.export_btn = QPushButton("Export profile")
@@ -111,7 +113,7 @@ class Properties(QWidget):
         self.units.currentIndexChanged.connect(self.update_spacing)
         self.setup_ui()
 
-    def setup_ui(self):
+    def setup_ui(self) -> None:
         spacing_layout = QHBoxLayout()
         spacing_layout.addWidget(self.lock_spacing)
         for txt, el in zip(["x", "y", "z"], self.spacing[::-1], strict=False):
@@ -145,11 +147,11 @@ class Properties(QWidget):
         self.update_profile_list()
 
     @Slot(int)
-    def multiple_files_visibility(self, val: int):
+    def multiple_files_visibility(self, val: int) -> None:
         self._settings.set("multiple_files_widget", val)
 
     # @Slot(str)  # PySide bug
-    def profile_chosen(self, text):
+    def profile_chosen(self, text: str) -> None:
         if not text:
             self.delete_btn.setEnabled(False)
             self.rename_btn.setEnabled(False)
@@ -177,11 +179,11 @@ class Properties(QWidget):
         self.rename_btn.setEnabled(True)
         self.info_label.setPlainText(profile.pretty_print(AnalysisAlgorithmSelection.__register__))
 
-    def synchronize_spacing(self):
+    def synchronize_spacing(self) -> None:
         if self.lock_spacing.isChecked():
             self.spacing[1].setValue(self.spacing[2].value())
 
-    def image_spacing_change(self):
+    def image_spacing_change(self) -> None:
         spacing = [el.value() / UNIT_SCALE[self.units.currentIndex()] for el in self.spacing]
 
         if not self.spacing[0].isEnabled():
@@ -195,7 +197,7 @@ class Properties(QWidget):
             f"Voxel_size: {voxel_size} {self.units.currentEnum().name} <sup>{len(self._settings.image_spacing)}</sup>"
         )
 
-    def update_spacing(self, index=None):
+    def update_spacing(self, index: Any = None) -> None:
         voxel_size = 1
         value = self.units.currentEnum()
         if index is not None:
@@ -211,7 +213,7 @@ class Properties(QWidget):
             f"Voxel_size: {voxel_size} {value.name} <sup>{len(self._settings.image_spacing)}</sup>"
         )
 
-    def update_profile_list(self):
+    def update_profile_list(self) -> None:
         current_names = set(self._settings.roi_profiles.keys())
         self.profile_list.clear()
         self.profile_list.addItems(sorted(current_names))
@@ -221,19 +223,19 @@ class Properties(QWidget):
         self.rename_btn.setDisabled(True)
         self.info_label.setPlainText("")
 
-    def showEvent(self, _event):
+    def showEvent(self, _event: QShowEvent) -> None:
         self.update_spacing()
 
-    def event(self, event: QEvent):
+    def event(self, event: QEvent) -> bool:
         if event.type() == QEvent.Type.WindowActivate and self.isVisible():
             self.update_spacing()
         return super().event(event)
 
     @ensure_main_thread
-    def _update_measurement_chk(self):
+    def _update_measurement_chk(self) -> None:
         self.multiple_files_chk.setChecked(self._settings.get("multiple_files_widget", False))
 
-    def delete_profile(self):
+    def delete_profile(self) -> None:
         text, dkt = "", {}
         if self.profile_list.selectedItems():
             text = self.profile_list.selectedItems()[0].text()
@@ -246,7 +248,7 @@ class Properties(QWidget):
             del dkt[text]
             self.update_profile_list()
 
-    def export_profile(self):
+    def export_profile(self) -> None:
         exp = ExportDialog(self._settings.roi_profiles, ProfileDictViewer)
         if not exp.exec_():
             return
@@ -263,7 +265,7 @@ class Properties(QWidget):
             with open(file_path, "w", encoding="utf-8") as ff:
                 json.dump(data, ff, cls=self._settings.json_encoder_class, indent=2)
 
-    def import_profiles(self):
+    def import_profiles(self) -> None:
         dial = PLoadDialog(
             LoadPlanJson,
             settings=self._settings,
@@ -285,7 +287,7 @@ class Properties(QWidget):
                 profiles_dict[final_name] = profs[original_name]
             self._settings.dump()
 
-    def export_pipeline(self):
+    def export_pipeline(self) -> None:
         exp = ExportDialog(self._settings.roi_pipelines, ProfileDictViewer)
         if not exp.exec_():
             return
@@ -302,7 +304,7 @@ class Properties(QWidget):
             with open(file_path, "w", encoding="utf-8") as ff:
                 json.dump(data, ff, cls=self._settings.json_encoder_class, indent=2)
 
-    def import_pipeline(self):
+    def import_pipeline(self) -> None:
         dial = PLoadDialog(
             LoadPlanJson,
             settings=self._settings,
@@ -323,7 +325,7 @@ class Properties(QWidget):
             self._settings.dump()
             self.update_profile_list()
 
-    def rename_profile(self):
+    def rename_profile(self) -> None:
         profile_name, profiles_dict = "", {}
         if self.profile_list.selectedItems():
             profile_name = self.profile_list.selectedItems()[0].text()
@@ -353,7 +355,7 @@ class Properties(QWidget):
 
 
 class MeasurementListWidgetItem(QListWidgetItem):
-    def __init__(self, stat: Node | Leaf, *args, **kwargs):
+    def __init__(self, stat: Node | Leaf, *args: Any, **kwargs: Any) -> None:
         super().__init__(stat.pretty_print(MEASUREMENT_DICT), *args, **kwargs)
         self.stat = stat
 
@@ -363,7 +365,7 @@ class MeasurementSettings(QWidget):
     :type settings: Settings
     """
 
-    def __init__(self, settings: PartSettings, parent=None):  # noqa: PLR0915
+    def __init__(self, settings: PartSettings, parent: QWidget | None = None) -> None:  # noqa: PLR0915
         super().__init__(parent)
         self.chosen_element: MeasurementListWidgetItem | None = None
         self.chosen_element_area: tuple[AreaType, float] | None = None
@@ -430,7 +432,7 @@ class MeasurementSettings(QWidget):
         self.settings.measurement_profiles_changed.connect(self._refresh_profiles)
         self.setup_ui()
 
-    def setup_ui(self):  # noqa: PLR0915
+    def setup_ui(self) -> None:  # noqa: PLR0915
         layout = QVBoxLayout()
         layout.addWidget(QLabel("Measurement set:"))
         profile_layout = QHBoxLayout()
@@ -492,7 +494,7 @@ class MeasurementSettings(QWidget):
             self.profile_options.addItem(lw)
         self._refresh_profiles()
 
-    def _refresh_profiles(self):
+    def _refresh_profiles(self) -> None:
         item = self.profile_list.currentItem()
         items = list(self.settings.measurement_profiles.keys())
         try:
@@ -509,7 +511,7 @@ class MeasurementSettings(QWidget):
         else:
             self.export_profiles_butt.setEnabled(True)
 
-    def remove_element(self):
+    def remove_element(self) -> None:
         elem = self.profile_options_chosen.currentItem()
         if elem is None:
             return
@@ -523,11 +525,11 @@ class MeasurementSettings(QWidget):
             self.save_butt.setDisabled(True)
             self.save_butt_with_name.setDisabled(True)
 
-    def delete_profile(self):
+    def delete_profile(self) -> None:
         item = self.profile_list.currentItem()
         del self.settings.measurement_profiles[str(item.text())]
 
-    def profile_chosen(self):
+    def profile_chosen(self) -> None:
         self.delete_profile_butt.setEnabled(True)
         if self.profile_list.count() == 0:
             self.profile_description.setText("")
@@ -541,11 +543,11 @@ class MeasurementSettings(QWidget):
         profile = self.settings.measurement_profiles[item.text()]
         self.profile_description.setText(str(profile))
 
-    def create_selection_changed(self):
+    def create_selection_changed(self) -> None:
         self.choose_butt.setEnabled(True)
         self.proportion_butt.setEnabled(True)
 
-    def proportion_action(self):
+    def proportion_action(self) -> None:
         # TODO use get_parameters
         if self.chosen_element is None:
             item = self.profile_options.currentItem()
@@ -583,7 +585,7 @@ class MeasurementSettings(QWidget):
             self.chosen_element = None
             self.chosen_element_area = None
 
-    def _add_option(self, item: MeasurementListWidgetItem):
+    def _add_option(self, item: MeasurementListWidgetItem) -> None:
         for i in range(self.profile_options_chosen.count()):
             if item.text() == self.profile_options_chosen.item(i).text():
                 return
@@ -594,7 +596,7 @@ class MeasurementSettings(QWidget):
         if self.profile_options.count() == 0:
             self.choose_butt.setDisabled(True)
 
-    def create_selection_chosen_changed(self):
+    def create_selection_chosen_changed(self) -> None:
         self.remove_button.setEnabled(True)
         if self.profile_options_chosen.count() == 0:
             self.move_down.setDisabled(True)
@@ -611,24 +613,24 @@ class MeasurementSettings(QWidget):
         else:
             self.move_down.setDisabled(True)
 
-    def good_name(self):
+    def good_name(self) -> str:
         return str(self.profile_name.text()).strip()
 
-    def move_down_fun(self):
+    def move_down_fun(self) -> None:
         row = self.profile_options_chosen.currentRow()
         item = self.profile_options_chosen.takeItem(row)
         self.profile_options_chosen.insertItem(row + 1, item)
         self.profile_options_chosen.setCurrentRow(row + 1)
         self.create_selection_chosen_changed()
 
-    def move_up_fun(self):
+    def move_up_fun(self) -> None:
         row = self.profile_options_chosen.currentRow()
         item = self.profile_options_chosen.takeItem(row)
         self.profile_options_chosen.insertItem(row - 1, item)
         self.profile_options_chosen.setCurrentRow(row - 1)
         self.create_selection_chosen_changed()
 
-    def name_changed(self):
+    def name_changed(self) -> None:
         if self.good_name() and self.profile_options_chosen.count() > 0:
             self.save_butt.setEnabled(True)
             self.save_butt_with_name.setEnabled(True)
@@ -636,7 +638,7 @@ class MeasurementSettings(QWidget):
             self.save_butt.setDisabled(True)
             self.save_butt_with_name.setDisabled(True)
 
-    def form_dialog(self, arguments):
+    def form_dialog(self, arguments: FieldAllowedTypes) -> FormDialog:
         return FormDialog(arguments, settings=self.settings, parent=self)
 
     def get_parameters(
@@ -662,7 +664,7 @@ class MeasurementSettings(QWidget):
                     return None
         return node
 
-    def choose_option(self):
+    def choose_option(self) -> None:
         selected_item = self.profile_options.currentItem()
         if not isinstance(selected_item, MeasurementListWidgetItem):  # pragma: no cover
             raise ValueError(f"Current item (type: {type(selected_item)} is not instance of MeasurementListWidgetItem")
@@ -677,7 +679,7 @@ class MeasurementSettings(QWidget):
         lw.setToolTip(selected_item.toolTip())
         self._add_option(lw)
 
-    def discard_option(self):
+    def discard_option(self) -> None:
         selected_item: MeasurementListWidgetItem = self.profile_options_chosen.currentItem()
         lw = MeasurementListWidgetItem(deepcopy(selected_item.stat))
         lw.setToolTip(selected_item.toolTip())
@@ -687,7 +689,7 @@ class MeasurementSettings(QWidget):
                 return
         self.profile_options.addItem(lw)
 
-    def edit_profile(self):
+    def edit_profile(self) -> None:
         item = self.profile_list.currentItem()
         if item is None:
             return
@@ -699,7 +701,7 @@ class MeasurementSettings(QWidget):
         self.save_butt.setEnabled(True)
         self.save_butt_with_name.setEnabled(True)
 
-    def save_action(self):
+    def save_action(self) -> None:
         if self.profile_name.text() in self.settings.measurement_profiles:
             ret = QMessageBox.warning(
                 self,
@@ -719,7 +721,7 @@ class MeasurementSettings(QWidget):
         self.export_profiles_butt.setEnabled(True)
         self.save_butt.setDisabled(True)
 
-    def named_save_action(self):
+    def named_save_action(self) -> None:
         if self.profile_name.text() in self.settings.measurement_profiles:
             ret = QMessageBox.warning(
                 self,
@@ -745,7 +747,7 @@ class MeasurementSettings(QWidget):
             self.settings.measurement_profiles[stat_prof.name] = stat_prof
             self.export_profiles_butt.setEnabled(True)
 
-    def reset_action(self):
+    def reset_action(self) -> None:
         self.profile_options.clear()
         self.profile_options_chosen.clear()
         self.profile_name.setText("")
@@ -762,7 +764,7 @@ class MeasurementSettings(QWidget):
             lw.setToolTip(help_text)
             self.profile_options.addItem(lw)
 
-    def soft_reset(self):
+    def soft_reset(self) -> None:
         # TODO rim should not be removed
         shift = 0
         for i in range(self.profile_options.count()):
@@ -775,7 +777,7 @@ class MeasurementSettings(QWidget):
                 shift += 1
         self.create_selection_changed()
 
-    def export_measurement_profiles(self):
+    def export_measurement_profiles(self) -> None:
         exp = ExportDialog(self.settings.measurement_profiles, StringViewer, parent=self)
         if not exp.exec_():
             return
@@ -793,7 +795,7 @@ class MeasurementSettings(QWidget):
             with open(file_path, "w", encoding="utf-8") as ff:
                 json.dump(data, ff, cls=self.settings.json_encoder_class, indent=2)
 
-    def import_measurement_profiles(self):
+    def import_measurement_profiles(self) -> None:
         dial = PLoadDialog(
             LoadPlanJson,
             settings=self.settings,
@@ -820,7 +822,9 @@ class SegAdvancedWindow(AdvancedWindow):
     :type settings: Settings
     """
 
-    def __init__(self, settings, parent=None, reload_list=None):
+    def __init__(
+        self, settings: PartSettings, parent: QWidget | None = None, reload_list: list[Callable[[], Any]] | None = None
+    ) -> None:
         super().__init__(settings, ["result_image", "raw_image"], reload_list, parent)
         self.settings = settings
 
@@ -843,7 +847,7 @@ class MultipleInput(QDialog):
         help_text: str = "",
         objects_list: list[tuple[str, _DialogType] | tuple[str, _DialogType, str]] | None = None,
         parent: QWidget | None = None,
-    ):
+    ) -> None:
         if objects_list is None:  # pragma: no cover
             raise ValueError("objects_list cannot be None")
 
@@ -888,7 +892,7 @@ class MultipleInput(QDialog):
         main_layout.addLayout(button_layout)
         self.setLayout(main_layout)
 
-    def accept_response(self):
+    def accept_response(self) -> None:
         res = {}
         for name, (type_of, item) in self.object_dict.items():
             if type_of is str:
@@ -903,11 +907,11 @@ class MultipleInput(QDialog):
         self.accept()
 
     @property
-    def get_response(self):
+    def get_response(self) -> dict[str, Any] | None:
         return self.result
 
 
-def _create_input_float(obj, ob2=None):
+def _create_input_float(obj: float | QWidget, ob2: QWidget | None = None) -> QDoubleSpinBox:
     if ob2 is not None:
         val = obj
         obj = ob2
@@ -919,7 +923,7 @@ def _create_input_float(obj, ob2=None):
     return res
 
 
-def _create_input_int(obj, ob2=None):
+def _create_input_int(obj: int | QWidget, ob2: QWidget | None = None) -> QSpinBox:
     if ob2 is not None:
         val = obj
         obj = ob2

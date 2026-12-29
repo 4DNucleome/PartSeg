@@ -8,6 +8,7 @@ import zlib
 from collections.abc import Sequence
 from contextlib import suppress
 from importlib.metadata import version as package_version
+from typing import Any
 
 import sentry_sdk
 import sentry_sdk.serializer
@@ -21,7 +22,7 @@ from PartSegCore.utils import safe_repr
 SENTRY_GE_2_61 = parse_version(package_version("sentry_sdk")) >= parse_version("2.61.0")
 
 
-def proper_suffix(val: str):
+def proper_suffix(val: str) -> str:
     """
     Check if val contains only alphanumeric characters.
 
@@ -32,7 +33,7 @@ def proper_suffix(val: str):
     raise argparse.ArgumentTypeError(f"suffix '{val}' need to contains only alpha numeric characters")
 
 
-def proper_path(val: str):
+def proper_path(val: str) -> str:
     """
     Check if `val` is proper path in current system.
 
@@ -72,7 +73,7 @@ class CustomParser(argparse.ArgumentParser):
 
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         if "epilog" not in kwargs and len(args) < 4:
             kwargs["epilog"] = "To control server for sentry reporting use PARTSEG_SENTRY_URL environment variable"
         super().__init__(*args, **kwargs)
@@ -104,7 +105,9 @@ class CustomParser(argparse.ArgumentParser):
         self.add_argument("--develop", action="store_true", help=argparse.SUPPRESS)
         self.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
 
-    def parse_args(self, args: Sequence[str] | None = None, namespace: argparse.Namespace | None = None):
+    def parse_args(
+        self, args: Sequence[str] | None = None, namespace: argparse.Namespace | None = None
+    ) -> argparse.Namespace:
         """
         Overload of :py:meth:`argparse.ArgumentParser.parse_args`. Set flags like described in class documentation.
         """
@@ -132,7 +135,7 @@ class CustomParser(argparse.ArgumentParser):
         return args
 
 
-def _setup_sentry():  # pragma: no cover
+def _setup_sentry() -> None:  # pragma: no cover
     if not state_store.sentry_url:
         state_store.report_errors = False
         return

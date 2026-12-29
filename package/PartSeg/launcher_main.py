@@ -6,12 +6,16 @@ import platform
 import sys
 from contextlib import suppress
 from functools import partial
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from qtpy.QtWidgets import QMainWindow
 
 multiprocessing.freeze_support()
 
 
 # noinspection PyUnresolvedReferences,PyUnusedLocal
-def _test_imports():  # pragma: no cover
+def _test_imports() -> None:  # pragma: no cover
     print("start_test_import")
     from qtpy.QtWidgets import QApplication
 
@@ -63,7 +67,7 @@ def _test_imports():  # pragma: no cover
     print("end_test_import")
 
 
-def create_parser():
+def create_parser() -> argparse.ArgumentParser:
     from PartSeg.common_backend.base_argparser import CustomParser
 
     parser = CustomParser("PartSeg")
@@ -84,7 +88,7 @@ def create_parser():
     return parser
 
 
-def main():  # pragma: no cover  # noqa: PLR0915
+def main() -> None:  # pragma: no cover  # noqa: PLR0915
     from importlib.metadata import version
 
     from packaging.version import parse as parse_version
@@ -160,7 +164,7 @@ def main():  # pragma: no cover  # noqa: PLR0915
     sys.exit(rc)
 
 
-def select_window(args):
+def select_window(args: argparse.Namespace) -> "QMainWindow":
     from PartSeg import ANALYSIS_NAME, APP_NAME, MASK_NAME
     from PartSegImage import TiffImageReader
 

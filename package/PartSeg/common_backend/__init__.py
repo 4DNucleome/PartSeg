@@ -4,13 +4,14 @@ This module contains non gui Qt based components.
 
 import contextlib
 import os.path
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:  # pragma: no cover
     from napari.settings import NapariSettings
 
 
-def napari_get_settings(path=None) -> "NapariSettings":
+def napari_get_settings(path: str | Path | None = None) -> "NapariSettings":
     from napari.utils import theme  # noqa: PLC0415 I001
     from napari.settings import get_settings as _napari_get_settings  # noqa: PLC0415
 

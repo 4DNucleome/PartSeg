@@ -3,8 +3,10 @@ import typing
 from collections import defaultdict
 from copy import copy, deepcopy
 from os import path
+from pathlib import Path
 
 import numpy as np
+from numpy import typing as npt
 from qtpy.QtCore import Slot
 from qtpy.QtWidgets import QMessageBox
 
@@ -17,6 +19,8 @@ from PartSegCore.roi_info import ROIInfo
 from PartSegCore.segmentation.algorithm_base import ROIExtractionResult
 from PartSegImage import Image
 from PartSegImage.image import minimal_dtype, reduce_array
+
+ScalarT = typing.TypeVar("ScalarT", bound=np.generic)
 
 
 class StackSettings(BaseSettings):
@@ -31,13 +35,13 @@ class StackSettings(BaseSettings):
         "multiple_open_directory",
     ]
 
-    def __init__(self, json_path, profile_name="default"):
+    def __init__(self, json_path: str | Path, profile_name: str = "default") -> None:
         super().__init__(json_path, profile_name)
         self.chosen_components_widget = None
         self.keep_chosen_components = False
-        self.components_parameters_dict: dict[int, ROIExtractionProfile] = {}
+        self.components_parameters_dict: dict[int, ROIExtractionProfile | None] = {}
 
-    def set_segmentation_result(self, result: ROIExtractionResult):
+    def set_segmentation_result(self, result: ROIExtractionResult) -> None:
         if (
             result.file_path is not None and result.file_path and result.file_path != self.image.file_path
         ):  # pragma: no cover
@@ -65,13 +69,13 @@ class StackSettings(BaseSettings):
             self.points = result.points
 
     @Slot(int)
-    def set_keep_chosen_components(self, val: bool):
+    def set_keep_chosen_components(self, val: bool) -> None:
         self.keep_chosen_components = val
 
-    def file_save_name(self):
+    def file_save_name(self) -> str:
         return path.splitext(path.basename(self.image.file_path))[0]
 
-    def get_file_names_for_save_result(self, dir_path):
+    def get_file_names_for_save_result(self, dir_path: str) -> list[str]:
         components = self.chosen_components()
         file_name = self.file_save_name()
         res = []
@@ -110,7 +114,7 @@ class StackSettings(BaseSettings):
 
         raise RuntimeError("chosen_components_widget do not idealized")  # pragma: no cover
 
-    def components_mask(self) -> np.ndarray:
+    def components_mask(self) -> np.ndarray[tuple[int], np.dtype[np.uint8]]:
         """
         Needs instance of :py:class:`PartSeg.segmentation_mask.main_window.ChosenComponents` on variable
         :py:attr:`chosen_components_widget` (or something implementing its interface).
@@ -140,7 +144,7 @@ class StackSettings(BaseSettings):
             points=self.points,
         )
 
-    def set_project_info(self, data: MaskProjectTuple | PointsInfo):
+    def set_project_info(self, data: MaskProjectTuple | PointsInfo) -> None:
         """Set state from loaded mask project or points."""
         if isinstance(data, PointsInfo):
             self.points = data.points
@@ -179,7 +183,9 @@ class StackSettings(BaseSettings):
             self.components_parameters_dict = data.roi_extraction_parameters
 
     @staticmethod
-    def _clip_data_array(mask_array: np.ndarray, data_array: np.ndarray) -> np.ndarray:
+    def _clip_data_array(
+        mask_array: npt.NDArray[np.integer | np.bool_], data_array: npt.NDArray[ScalarT]
+    ) -> npt.NDArray[ScalarT]:
         """
         From `data_array` fet only information masked with `mask_array`.
 
@@ -275,7 +281,7 @@ class StackSettings(BaseSettings):
             roi_extraction_parameters=components_parameters_dict,
         )
 
-    def compare_history(self, history: list[HistoryElement]):
+    def compare_history(self, history: list[HistoryElement]) -> bool:
         # TODO check dict comparison
         if len(history) != self.history_size():
             return False
@@ -285,8 +291,12 @@ class StackSettings(BaseSettings):
         )
 
     def _set_roi_info(
-        self, new_roi_info: ROIInfo, save_chosen=True, list_of_components=None, segmentation_parameters=None
-    ):
+        self,
+        new_roi_info: ROIInfo,
+        save_chosen: bool = True,
+        list_of_components: list[int] | None = None,
+        segmentation_parameters: dict[int, ROIExtractionProfile | None] | None = None,
+    ) -> None:
         if list_of_components is None:
             list_of_components = []
         if segmentation_parameters is None:
@@ -306,7 +316,7 @@ class StackSettings(BaseSettings):
             self.chosen_components_widget.set_chosen(list_of_components)
             self.components_parameters_dict = segmentation_parameters
 
-    def post_roi_set(self):
+    def post_roi_set(self) -> None:
         if self.chosen_components_widget is not None:
             prev = self.chosen_components_widget.blockSignals(True)
             try:
@@ -315,7 +325,9 @@ class StackSettings(BaseSettings):
                 self.chosen_components_widget.blockSignals(prev)
 
 
-def get_mask(segmentation: np.ndarray | None, mask: np.ndarray | None, selected: list[int]) -> np.ndarray:
+def get_mask(
+    segmentation: npt.NDArray[np.integer] | None, mask: npt.NDArray[np.integer | np.bool_] | None, selected: list[int]
+) -> npt.NDArray[np.integer | np.bool_] | None:
     """
     Calculate mask base on segmentation, current mask and list of chosen components.
     Its exclude selected components from mask.

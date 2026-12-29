@@ -1,5 +1,6 @@
 import logging
 import sys
+from types import TracebackType
 
 import sentry_sdk
 from qtpy.QtCore import QCoreApplication, QThread
@@ -11,7 +12,7 @@ from PartSegCore.segmentation.algorithm_base import SegmentationLimitException
 from PartSegImage import TiffFileException
 
 
-def my_excepthook(type_, value, trace_back):
+def my_excepthook(type_: type[BaseException], value: BaseException, trace_back: TracebackType | None) -> None:
     """
     Handle uncaught exceptions (custom excepthook).
     Close application on :py:class:`KeyboardInterrupt`.
@@ -42,7 +43,7 @@ def my_excepthook(type_, value, trace_back):
 
 
 @ensure_main_thread
-def show_error(error=None):
+def show_error(error: Exception | None = None) -> None:
     """
     For :py:class:`SegmentationLimitException` and :py:class:`TiffFileException`
     show dialog with information about problem.
@@ -79,7 +80,7 @@ def show_error(error=None):
 
 
 @ensure_main_thread
-def show_warning(header=None, text=None, exception=None):
+def show_warning(header: str | None = None, text: str | None = None, exception: Exception | None = None) -> None:
     """
     Show warning :py:class:`PyQt5.QtWidgets.QMessageBox`.
 

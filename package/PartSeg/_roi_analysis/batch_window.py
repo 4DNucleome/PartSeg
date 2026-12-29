@@ -9,8 +9,8 @@ from pickle import PicklingError  # nosec
 
 import numpy as np
 import sentry_sdk
-from qtpy.QtCore import QByteArray, Qt, QTimer
-from qtpy.QtGui import QIcon, QStandardItem, QStandardItemModel
+from qtpy.QtCore import QByteArray, QModelIndex, Qt, QTimer
+from qtpy.QtGui import QCloseEvent, QFocusEvent, QIcon, QShowEvent, QStandardItem, QStandardItemModel
 from qtpy.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -55,18 +55,18 @@ __author__ = "Grzegorz Bokota"
 
 class SaveExcel(SaveBase):
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "excel"
 
     @classmethod
     def save(
         cls,
         save_location: str | BytesIO | Path,
-        project_info,
-        parameters: dict,
-        range_changed=None,
-        step_changed=None,
-    ):
+        project_info: typing.Any,
+        parameters: dict[str, typing.Any] | None,
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         """Empty function to satisfy interface."""
 
     @classmethod
@@ -83,7 +83,7 @@ class ProgressView(QWidget):
     :type batch_manager: CalculationManager
     """
 
-    def __init__(self, parent, batch_manager):
+    def __init__(self, parent: QWidget | None, batch_manager: CalculationManager) -> None:
         super().__init__(parent)
         self.task_count = 0
         self.calculation_manager = batch_manager
@@ -114,7 +114,7 @@ class ProgressView(QWidget):
         self.number_of_process.setValue(1)
         self.number_of_process.setToolTip("Number of process used in batch calculation")
         self.number_of_process.valueChanged.connect(self.process_num_timer_start)
-        self.progress_item_dict = {}
+        self.progress_item_dict: dict[int, CalculationProcessItem] = {}
         self.setup_ui()
         self.preview_timer = QTimer()
         self.preview_timer.setInterval(1000)
@@ -122,7 +122,7 @@ class ProgressView(QWidget):
         self.task_view.selectionModel().currentChanged.connect(self.task_selection_change)
         self.cancel_remove_btn.clicked.connect(self.task_cancel_remove)
 
-    def setup_ui(self):
+    def setup_ui(self) -> None:
         layout = QGridLayout()
         layout.addWidget(self.whole_label, 0, 0, Qt.AlignmentFlag.AlignRight)
         layout.addWidget(self.whole_progress, 0, 1, 1, 2)
@@ -139,7 +139,7 @@ class ProgressView(QWidget):
         layout.setColumnStretch(2, 1)
         self.setLayout(layout)
 
-    def task_selection_change(self, new, old):
+    def task_selection_change(self, new: QModelIndex, old: QModelIndex) -> None:
         task: CalculationProcessItem = self.task_que.item(new.row(), new.column())
         if task is None:
             self.cancel_remove_btn.setDisabled(True)
@@ -150,7 +150,7 @@ class ProgressView(QWidget):
         else:
             self.cancel_remove_btn.setText(f"Cancel task {task.num}")
 
-    def task_cancel_remove(self):
+    def task_cancel_remove(self) -> None:
         index = self.task_view.selectionModel().currentIndex()
         task: CalculationProcessItem = typing.cast(
             "CalculationProcessItem", self.task_que.item(index.row(), index.column())
@@ -161,13 +161,13 @@ class ProgressView(QWidget):
             self.calculation_manager.cancel_calculation(task.calculation)
         self.task_que.takeRow(index.row())
 
-    def new_task(self):
+    def new_task(self) -> None:
         self.whole_progress.setMaximum(self.calculation_manager.calculation_size)
         if not self.preview_timer.isActive():
             self.update_info()
             self.preview_timer.start()
 
-    def update_info(self):
+    def update_info(self) -> None:
         res = self.calculation_manager.get_results()
         for el in res.errors:
             if el[0]:
@@ -205,20 +205,20 @@ class ProgressView(QWidget):
             self.preview_timer.stop()
             logging.info("Progress stop")
 
-    def process_num_timer_start(self):
+    def process_num_timer_start(self) -> None:
         self.process_num_timer.start()
 
-    def update_progress(self, total_progress, part_progress):
+    def update_progress(self, total_progress: int, part_progress: int) -> None:
         self.whole_progress.setValue(total_progress)
         self.part_progress.setValue(part_progress)
 
-    def set_total_size(self, size):
+    def set_total_size(self, size: int) -> None:
         self.whole_progress.setMaximum(size)
 
-    def set_part_size(self, size):
+    def set_part_size(self, size: int) -> None:
         self.part_progress.setMaximum(size)
 
-    def change_number_of_workers(self):
+    def change_number_of_workers(self) -> None:
         self.calculation_manager.set_number_of_workers(self.number_of_process.value())
 
 
@@ -227,7 +227,9 @@ class FileChoose(QWidget):
     :type batch_manager: CalculationManager
     """
 
-    def __init__(self, settings: PartSettings, batch_manager, parent=None):
+    def __init__(
+        self, settings: PartSettings, batch_manager: CalculationManager, parent: QWidget | None = None
+    ) -> None:
         super().__init__(parent)
         self.files_to_proceed = set()
         self.settings = settings
@@ -267,11 +269,11 @@ class FileChoose(QWidget):
 
         self._refresh_batch_list()
 
-    def export_data(self):
+    def export_data(self) -> None:
         dialog = ExportProjectDialog(self.result_file.text(), self.files_widget.paths_input.text(), self.settings, self)
         dialog.exec_()
 
-    def prepare_calculation(self):
+    def prepare_calculation(self) -> None:
         plan = self.settings.batch_plans[str(self.calculation_choose.currentText())]
         dial = CalculationPrepare(
             self.files_widget.get_paths(), plan, str(self.result_file.text()), self.settings, self.batch_manager
@@ -286,7 +288,7 @@ class FileChoose(QWidget):
                 else:
                     raise e
 
-    def _refresh_batch_list(self):
+    def _refresh_batch_list(self) -> None:
         current_calc = str(self.calculation_choose.currentText())
         new_list = ["<no calculation>", *sorted(n for n, p in self.settings.batch_plans.items() if not p.is_bad())]
         try:
@@ -297,7 +299,7 @@ class FileChoose(QWidget):
         self.calculation_choose.addItems(new_list)
         self.calculation_choose.setCurrentIndex(index)
 
-    def change_situation(self):
+    def change_situation(self) -> None:
         if (
             str(self.calculation_choose.currentText()) == "<no calculation>"
             or len(self.files_widget.files_to_proceed) == 0
@@ -313,7 +315,7 @@ class FileChoose(QWidget):
         else:
             self.files_widget.mask_list = []
 
-    def choose_result_file(self):
+    def choose_result_file(self) -> None:
         dial = PSaveDialog(SaveExcel, system_widget=False, settings=self.settings, path=IO_SAVE_DIRECTORY)
         if dial.exec_():
             file_path = str(dial.selectedFiles()[0])
@@ -328,7 +330,7 @@ class BatchWindow(QTabWidget):
     :type settings: PartSettings
     """
 
-    def __init__(self, settings, parent=None):
+    def __init__(self, settings: PartSettings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Batch processing")
         self.settings = settings
@@ -342,17 +344,17 @@ class BatchWindow(QTabWidget):
             geometry = self.settings.get_from_profile("batch_window_geometry")
             self.restoreGeometry(QByteArray.fromHex(bytes(geometry, "ascii")))
 
-    def focusInEvent(self, event):
+    def focusInEvent(self, event: QFocusEvent) -> None:
         self.calculate_planer.showEvent(event)
 
-    def is_working(self):
+    def is_working(self) -> bool:
         return self.working
 
-    def terminate(self):
+    def terminate(self) -> None:
         self.batch_manager.writer.finish()
         self.working = False
 
-    def closeEvent(self, event):
+    def closeEvent(self, event: QCloseEvent) -> None:
         if self.is_working():
             ret = QMessageBox.warning(
                 self,
@@ -376,13 +378,13 @@ class CalculationPrepare(QDialog):
 
     def __init__(
         self,
-        file_list: list[os.PathLike],
+        file_list: typing.Sequence[str],
         calculation_plan: CalculationPlan,
         measurement_file_path: os.PathLike,
         settings: PartSettings,
         batch_manager: CalculationManager,
         parent: QWidget | None = None,
-    ):
+    ) -> None:
         """
         :param file_list: list of files to proceed
         :param calculation_plan: calculation plan for this run
@@ -441,7 +443,7 @@ class CalculationPrepare(QDialog):
         self.setup_ui(mask_file_list)
         self.verify_data()
 
-    def setup_ui(self, mask_file_list):
+    def setup_ui(self, mask_file_list: list[tuple[int, MaskFile]]) -> None:
         mask_path_layout = QGridLayout()
         for i, (pos, mask_file) in enumerate(mask_file_list):
             if not mask_file.name:
@@ -483,17 +485,17 @@ class CalculationPrepare(QDialog):
         layout.addLayout(btn_layout, 8, 0, 1, 0)
         self.setLayout(layout)
 
-    def _warning_color(self):
+    def _warning_color(self) -> str:
         return "yellow" if self.settings.theme_name == "dark" else "blue"
 
-    def _overwrite_voxel_size_check_changed(self):
+    def _overwrite_voxel_size_check_changed(self) -> None:
         self.verify_data()
         if self.overwrite_voxel_size_check.isChecked():
             text = self.info_label.text()
             text += "<br><strong>Overwrite voxel size is checked. File metadata will be ignored</strong>"
             self.info_label.setText(text)
 
-    def choose_data_prefix(self):
+    def choose_data_prefix(self) -> None:
         dial = QFileDialog()
         dial.setAcceptMode(QFileDialog.AcceptMode.AcceptOpen)
         dial.setFileMode(QFileDialog.FileMode.Directory)
@@ -503,7 +505,7 @@ class CalculationPrepare(QDialog):
             dir_path = str(dial.selectedFiles()[0])
             self.base_prefix.setText(dir_path)
 
-    def choose_result_prefix(self):
+    def choose_result_prefix(self) -> None:
         dial = QFileDialog()
         dial.setOption(QFileDialog.Option.DontUseNativeDialog, True)
         dial.setAcceptMode(QFileDialog.AcceptMode.AcceptOpen)
@@ -514,8 +516,8 @@ class CalculationPrepare(QDialog):
             dir_path = str(dial.selectedFiles()[0])
             self.result_prefix.setText(dir_path)
 
-    def set_mapping_mask(self, i, pos):
-        def mapping_dialog():
+    def set_mapping_mask(self, i: int, pos: int) -> typing.Callable[[], None]:
+        def mapping_dialog() -> None:
             dial = QFileDialog(self, "Select file")
             dial.setHistory(dial.history() + self.settings.get_path_history())
             base_path = str(self.base_prefix.text()).strip()
@@ -530,7 +532,7 @@ class CalculationPrepare(QDialog):
 
         return mapping_dialog
 
-    def get_data(self):
+    def get_data(self) -> Calculation:
         res = {
             "file_list": self.file_list,
             "base_prefix": str(self.base_prefix.text()),
@@ -543,7 +545,7 @@ class CalculationPrepare(QDialog):
         }
         return Calculation(**res)
 
-    def verify_data(self):
+    def verify_data(self) -> None:
         self.execute_btn.setEnabled(True)
         warning_color = self._warning_color()
         text = (
@@ -572,7 +574,7 @@ class CalculationPrepare(QDialog):
         text = text[:-4]
         self.info_label.setText(text)
 
-    def _check_start_conditions(self):
+    def _check_start_conditions(self) -> None:
         for file_num, file_path in enumerate(self.file_list):
             for mask_num, mask_mapper in enumerate(self.mask_mapper_list):
                 if mask_mapper.is_ready():
@@ -585,11 +587,11 @@ class CalculationPrepare(QDialog):
                     self.state_list[file_num, mask_num] = 1
         self.verify_data()
 
-    def showEvent(self, event):  # pragma: no cover
+    def showEvent(self, event: QShowEvent) -> None:  # pragma: no cover
         super().showEvent(event)
         self._show_event_setup()
 
-    def _show_event_setup(self):
+    def _show_event_setup(self) -> None:
         self._check_start_conditions()
 
         icon_dkt = {
@@ -629,7 +631,7 @@ class CalculationPrepare(QDialog):
 
 
 class CalculationProcessItem(QStandardItem):
-    def __init__(self, calculation: Calculation, num: int, count, *args, **kwargs):
+    def __init__(self, calculation: Calculation, num: int, count: int, *args: typing.Any, **kwargs: typing.Any) -> None:
         text = f"Task {num} ({count}/{len(calculation.file_list)})"
         super().__init__(text, *args, **kwargs)
         self.calculation = calculation
@@ -638,7 +640,7 @@ class CalculationProcessItem(QStandardItem):
         self.setToolTip(str(calculation.calculation_plan))
         self.setEditable(False)
 
-    def update_count(self, count):
+    def update_count(self, count: int) -> None:
         self.count = count
         self.setText(f"Task {self.num} ({count}/{len(self.calculation.file_list)})")
 

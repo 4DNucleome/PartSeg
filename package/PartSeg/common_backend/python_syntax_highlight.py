@@ -1,4 +1,6 @@
 import contextlib
+from collections.abc import Iterable, Mapping
+from typing import Any, TextIO
 
 from pygments import highlight
 from pygments.formatter import Formatter
@@ -9,7 +11,7 @@ from qtpy import QtGui
 # https://pygments.org/docs/formatterdevelopment/#html-3-2-formatter
 
 
-def get_text_char_format(style):
+def get_text_char_format(style: Mapping[str, Any]) -> QtGui.QTextCharFormat:
     """
     Return a QTextCharFormat with the given attributes.
 
@@ -36,12 +38,12 @@ def get_text_char_format(style):
 
 
 class QFormatter(Formatter):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
-        self.data = []
+        self.data: list[QtGui.QTextCharFormat] = []
         self._style = {name: get_text_char_format(style) for name, style in self.style}
 
-    def format(self, tokensource, outfile):
+    def format(self, tokensource: Iterable[tuple[Any, str]], outfile: TextIO) -> None:
         """
         `outfile` is argument from parent class, but
         in Qt we do not produce string output, but QTextCharFormat, so it needs to be
@@ -59,12 +61,12 @@ class QFormatter(Formatter):
 
 
 class Pylighter(QtGui.QSyntaxHighlighter):
-    def __init__(self, parent, lang, theme):
+    def __init__(self, parent: QtGui.QTextDocument, lang: str, theme: str) -> None:
         super().__init__(parent)
         self.formatter = QFormatter(style=theme)
         self.lexer = get_lexer_by_name(lang)
 
-    def highlightBlock(self, text):
+    def highlightBlock(self, text: str) -> None:
         cb = self.currentBlock()
         p = cb.position()
         text = self.document().toPlainText() + "\n"
