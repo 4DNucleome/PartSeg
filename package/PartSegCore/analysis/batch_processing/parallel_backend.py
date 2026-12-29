@@ -21,7 +21,7 @@ import os
 import time
 import traceback
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import suppress
 from enum import Enum
 from queue import Empty, Queue
@@ -56,7 +56,7 @@ class BatchManager:
     :type process_list: list[multiprocessing.Process]
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.manager = multiprocessing.Manager()
         self.task_queue = self.manager.Queue()
         self.order_queue = self.manager.Queue()
@@ -67,7 +67,7 @@ class BatchManager:
         self.number_off_alive_process = 0
         self.work_task = 0
         self.in_work = False
-        self.process_list = []
+        self.process_list: list[multiprocessing.Process] = []
         self.locker = RLock()
 
     def get_result(self) -> list[tuple[uuid.UUID, Any]]:
@@ -86,7 +86,9 @@ class BatchManager:
             Timer(0.1, self._change_process_num, args=[-self.number_off_available_process]).start()
         return res
 
-    def add_work(self, individual_parameters_list: list, global_parameters, fun: Callable[[Any, Any], Any]) -> str:
+    def add_work(
+        self, individual_parameters_list: Sequence[Any], global_parameters: Any, fun: Callable[[Any, Any], Any]
+    ) -> uuid.UUID:
         """
         Add next works to internal structures.
         Number of works is length of ``individual_parameters_list``.
@@ -112,7 +114,7 @@ class BatchManager:
         self.in_work = True
         return task_uuid
 
-    def _spawn_process(self):
+    def _spawn_process(self) -> None:
         with self.locker:
             process = multiprocessing.Process(
                 target=spawn_worker, args=(self.task_queue, self.order_queue, self.result_queue, self.calculation_dict)
@@ -127,11 +129,11 @@ class BatchManager:
         """Check if Manager has pending or processed work and if all results are consumed."""
         return self.work_task > 0 or (not self.result_queue.empty())
 
-    def kill_jobs(self):
+    def kill_jobs(self) -> None:
         for p in self.process_list:
             p.terminate()
 
-    def set_number_of_process(self, num: int):
+    def set_number_of_process(self, num: int) -> None:
         """
         Change number of workers which should be used for calculation.
 
@@ -144,7 +146,7 @@ class BatchManager:
             return
         self._change_process_num(process_diff)
 
-    def _change_process_num(self, process_diff):
+    def _change_process_num(self, process_diff: int) -> None:
         if process_diff > 0:
             for _ in range(process_diff):
                 self._spawn_process()
@@ -156,11 +158,11 @@ class BatchManager:
                 self.number_off_process += process_diff
             self.join_all()
 
-    def cancel_work(self, global_parameters):
+    def cancel_work(self, global_parameters: Any) -> None:
         with suppress(KeyError):
             del self.calculation_dict[global_parameters.uuid]
 
-    def join_all(self):
+    def join_all(self) -> None:
         logging.debug("Join begin %s %s", len(self.process_list), self.number_off_process)
         with self.locker:
             if len(self.process_list) > self.number_off_process:
@@ -188,7 +190,7 @@ class BatchManager:
                 Timer(1, self.join_all).start()
 
     @property
-    def finished(self):
+    def finished(self) -> bool:
         """Check if any process is running."""
         logging.debug(self.process_list)
         return len(self.process_list) == 0
@@ -210,14 +212,14 @@ class BatchWorker:
         order_queue: Queue,
         result_queue: Queue,
         calculation_dict: dict[uuid.UUID, tuple[Any, Callable[[Any, Any], Any]]],
-    ):
+    ) -> None:
         self.task_queue = task_queue
         self.order_queue = order_queue
         self.result_queue = result_queue
         self.calculation_dict = calculation_dict
-        self.canceled_tasks = set()
+        self.canceled_tasks: set[uuid.UUID] = set()
 
-    def calculate_task(self, val: tuple[Any, uuid.UUID]):
+    def calculate_task(self, val: tuple[Any, uuid.UUID]) -> None:
         """
         Calculate single task.
         ``val`` is tuple with two elements (task_data, uuid).
@@ -235,7 +237,7 @@ class BatchWorker:
             logging.exception("Exception in worker")
             self.result_queue.put((task_uuid, (-1, [prepare_error_data(e)])))
 
-    def run(self):
+    def run(self) -> None:
         """Worker main loop."""
         logging.debug("Process started %s", os.getpid())
         while True:
@@ -261,7 +263,9 @@ class BatchWorker:
         logging.info("Process %s ended", os.getpid())
 
 
-def spawn_worker(task_queue: Queue, order_queue: Queue, result_queue: Queue, calculation_dict: dict[uuid.UUID, Any]):
+def spawn_worker(
+    task_queue: Queue, order_queue: Queue, result_queue: Queue, calculation_dict: dict[uuid.UUID, Any]
+) -> None:
     """
     Spawn worker. Designed as argument for :py:meth:`multiprocessing.Process`.
 

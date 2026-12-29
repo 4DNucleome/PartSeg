@@ -2,6 +2,7 @@ import typing
 from dataclasses import dataclass
 
 import numpy as np
+from numpy import typing as npt
 
 from PartSegCore.algorithm_describe_base import ROIExtractionProfile
 from PartSegCore.analysis.algorithm_description import AnalysisAlgorithmSelection
@@ -16,7 +17,7 @@ if typing.TYPE_CHECKING:
     from PartSegCore.segmentation import RestartableAlgorithm
 
 
-def _empty_fun(_a1, _a2):
+def _empty_fun(_a1: str, _a2: int) -> None:
     """Empty function for calculation run callback."""
 
 
@@ -24,12 +25,17 @@ def _empty_fun(_a1, _a2):
 class PipelineResult:
     roi_info: ROIInfo
     additional_layers: dict[str, AdditionalLayerDescription]
-    mask: np.ndarray
+    mask: npt.NDArray[np.integer | np.bool_] | None
     history: list[HistoryElement]
     description: str
 
 
-def calculate_pipeline(image: Image, mask: np.ndarray | None, pipeline: SegmentationPipeline, report_fun):
+def calculate_pipeline(
+    image: Image,
+    mask: npt.NDArray[np.integer | np.bool_] | None,
+    pipeline: SegmentationPipeline,
+    report_fun: typing.Callable[[str, int], typing.Any],
+) -> PipelineResult:
     history = []
     report_fun("max", 2 * len(pipeline.mask_history) + 1)
     for i, el in enumerate(pipeline.mask_history):
@@ -53,7 +59,7 @@ def calculate_pipeline(image: Image, mask: np.ndarray | None, pipeline: Segmenta
 
 
 def calculate_segmentation_step(
-    profile: ROIExtractionProfile, image: Image, mask: np.ndarray | None
+    profile: ROIExtractionProfile, image: Image, mask: npt.NDArray[np.integer | np.bool_] | None
 ) -> tuple[ROIExtractionResult, str]:
     algorithm: RestartableAlgorithm = AnalysisAlgorithmSelection[profile.algorithm]()
     algorithm.set_image(image)

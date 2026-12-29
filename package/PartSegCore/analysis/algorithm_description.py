@@ -1,3 +1,4 @@
+import typing
 import warnings
 
 from PartSegCore.algorithm_describe_base import AlgorithmSelection
@@ -31,7 +32,7 @@ AnalysisAlgorithmSelection.register(BorderRim)
 AnalysisAlgorithmSelection.register(MaskDistanceSplit, old_names=["Split Mask on Part"])
 
 
-def __getattr__(name):  # pragma: no cover
+def __getattr__(name: str) -> typing.Any:  # pragma: no cover
     if name == "analysis_algorithm_dict":
         warnings.warn(
             "analysis_algorithm_dict is deprecated. Please use AnalysisAlgorithmSelection instead",

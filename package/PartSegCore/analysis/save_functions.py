@@ -1,12 +1,14 @@
 import json
 import os.path
 import tarfile
+import typing
 from io import BytesIO
 from pathlib import Path
 
 import h5py
 import numpy as np
 import tifffile
+from numpy import typing as npt
 
 from PartSegCore.algorithm_describe_base import AlgorithmProperty, Register
 from PartSegCore.analysis.io_utils import ProjectTuple, project_version_info
@@ -30,13 +32,13 @@ __all__ = [
 
 # TODO add progress function to io
 def save_project(
-    file_path: str,
+    file_path: str | Path,
     image: Image,
     roi_info: ROIInfo,
-    mask: np.ndarray | None,
-    history: list[HistoryElement],
-    algorithm_parameters: dict,
-):
+    mask: npt.NDArray[np.integer | np.bool_] | None,
+    history: typing.Iterable[HistoryElement],
+    algorithm_parameters: dict[str, typing.Any],
+) -> None:
     # TODO add support for binary objects
     ext = os.path.splitext(file_path)[1]
     tar_mod = "w:bz2" if ext.lower() in [".bz2", ".tbz2"] else "w:gz"
@@ -98,13 +100,13 @@ def save_project(
 
 def _save_cmap(
     cmap_file: h5py.File,
-    data: np.ndarray,
-    spacing,
-    segmentation: np.ndarray,
+    data: np.ndarray[tuple[int, int, int], np.dtype[np.number]],
+    spacing: typing.Sequence[float],
+    segmentation: np.ndarray[tuple[int, int, int], np.dtype[np.integer]],
     reverse_base: float,
-    cmap_profile: dict,
-    metadata: dict | None = None,
-):
+    cmap_profile: typing.Mapping[str, typing.Any],
+    metadata: typing.Mapping[str, typing.Any] | None = None,
+) -> h5py.File:
     if cmap_profile["reverse"]:
         data = reverse_base - data
         data[data < 0] = 0
@@ -135,14 +137,14 @@ def _save_cmap(
 
 
 def save_cmap(
-    file: str | h5py.File | BytesIO,
-    data: np.ndarray,
-    spacing,
-    segmentation: np.ndarray,
+    file: str | Path | h5py.File | BytesIO,
+    data: np.ndarray[tuple[int, int, int], np.dtype[np.number]],
+    spacing: typing.Sequence[float],
+    segmentation: np.ndarray[tuple[int, int, int], np.dtype[np.integer]],
     reverse_base: float,
-    cmap_profile: dict,
-    metadata: dict | None = None,
-):
+    cmap_profile: typing.Mapping[str, typing.Any],
+    metadata: typing.Mapping[str, typing.Any] | None = None,
+) -> None:
     if segmentation is None or np.max(segmentation) == 0:
         raise ValueError("No segmentation")
     if isinstance(file, (str, BytesIO, Path)):
@@ -158,15 +160,15 @@ def save_cmap(
 
 class SaveProject(SaveBase):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Project (*.tgz *.tbz2 *.gz *.bz2)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "project"
 
     @classmethod
-    def get_fields(cls):
+    def get_fields(cls) -> list[AlgorithmProperty | str]:
         return []
 
     @classmethod
@@ -174,10 +176,10 @@ class SaveProject(SaveBase):
         cls,
         save_location: str | BytesIO | Path,
         project_info: ProjectTuple,
-        parameters: dict | None = None,
-        range_changed=None,
-        step_changed=None,
-    ):
+        parameters: dict[str, typing.Any] | None = None,
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         save_project(
             save_location,
             project_info.image,
@@ -190,15 +192,15 @@ class SaveProject(SaveBase):
 
 class SaveCmap(SaveBase):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Chimera CMAP (*.cmap)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "cmap"
 
     @classmethod
-    def get_fields(cls):
+    def get_fields(cls) -> list[AlgorithmProperty | str]:
         return [
             AlgorithmProperty("channel", "Channel", 0, value_type=Channel),
             AlgorithmProperty("separated_objects", "Separate Objects", False),
@@ -214,10 +216,10 @@ class SaveCmap(SaveBase):
         cls,
         save_location: str | BytesIO | Path,
         project_info: ProjectTuple,
-        parameters: dict,
-        range_changed=None,
-        step_changed=None,
-    ):
+        parameters: dict[str, typing.Any],
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         if project_info.image.shape[project_info.image.time_pos] != 1:
             raise NotSupportedImage("This save method o not support time data")
         data = project_info.image.get_data_by_axis(c=parameters["channel"], t=0)
@@ -246,15 +248,15 @@ class SaveCmap(SaveBase):
 
 class SaveXYZ(SaveBase):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "XYZ text (*.xyz *.txt)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "xyz"
 
     @classmethod
-    def get_fields(cls):
+    def get_fields(cls) -> list[AlgorithmProperty | str]:
         return [
             AlgorithmProperty("channel", "Channel", 0, value_type=Channel),
             AlgorithmProperty("separated_objects", "Separate Objects", False),
@@ -262,7 +264,13 @@ class SaveXYZ(SaveBase):
         ]
 
     @classmethod
-    def _save(cls, save_location, channel_image, segmentation_mask, shift):
+    def _save(
+        cls,
+        save_location: str | BytesIO | Path,
+        channel_image: npt.NDArray[np.number],
+        segmentation_mask: npt.NDArray[np.bool_],
+        shift: np.ndarray[tuple[int], np.dtype[np.integer]],
+    ) -> None:
         positions = np.transpose(np.nonzero(segmentation_mask))
         positions = np.flip(positions, 1)
         positions -= shift
@@ -278,10 +286,10 @@ class SaveXYZ(SaveBase):
         cls,
         save_location: str | BytesIO | Path,
         project_info: ProjectTuple,
-        parameters: dict,
-        range_changed=None,
-        step_changed=None,
-    ):
+        parameters: dict[str, typing.Any],
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         if project_info.roi_info.roi is None:
             raise ValueError("Not segmentation")
         if isinstance(save_location, (str, Path)) and not os.path.exists(os.path.dirname(save_location)):
@@ -313,44 +321,44 @@ class SaveXYZ(SaveBase):
 
 class SaveAsTiff(SaveBase):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Image (*.tiff *.tif)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "tiff"
 
     @classmethod
-    def get_fields(cls):
+    def get_fields(cls) -> list[AlgorithmProperty | str]:
         return []
 
     @classmethod
-    def need_segmentation(cls):
+    def need_segmentation(cls) -> bool:
         return False
 
     @classmethod
     def save(
         cls,
         save_location: str | BytesIO | Path,
-        project_info,
-        parameters: dict | None = None,
-        range_changed=None,
-        step_changed=None,
-    ):
+        project_info: ProjectTuple,
+        parameters: dict[str, typing.Any] | None = None,
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         ImageWriter.save(project_info.image, save_location)
 
 
 class SaveAsNumpy(SaveBase):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Numpy Image (*.npy)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "numpy_image"
 
     @classmethod
-    def get_fields(cls):
+    def get_fields(cls) -> list[AlgorithmProperty | str]:
         return [
             AlgorithmProperty(
                 "squeeze",
@@ -364,11 +372,11 @@ class SaveAsNumpy(SaveBase):
     def save(
         cls,
         save_location: str | BytesIO | Path,
-        project_info,
-        parameters: dict,
-        range_changed=None,
-        step_changed=None,
-    ):
+        project_info: ProjectTuple,
+        parameters: dict[str, typing.Any],
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         data = project_info.image.get_data()
         if parameters["squeeze"]:
             data = np.squeeze(data)
@@ -377,18 +385,18 @@ class SaveAsNumpy(SaveBase):
 
 class SaveProfilesToJSON(SaveBase):
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "json"
 
     @classmethod
     def save(
         cls,
         save_location: str | BytesIO | Path,
-        project_info,
-        parameters: dict,
-        range_changed=None,
-        step_changed=None,
-    ):
+        project_info: typing.Any,
+        parameters: dict[str, typing.Any],
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         with open(save_location, "w", encoding="utf-8") as ff:
             json.dump(project_info, ff, cls=PartSegEncoder, indent=2)
 

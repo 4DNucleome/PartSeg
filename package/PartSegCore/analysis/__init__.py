@@ -1,3 +1,4 @@
+import typing
 import warnings
 
 from PartSegCore.analysis.algorithm_description import AnalysisAlgorithmSelection
@@ -16,7 +17,7 @@ __all__ = (
 )
 
 
-def __getattr__(name):  # pragma: no cover
+def __getattr__(name: str) -> typing.Any:  # pragma: no cover
     if name == "analysis_algorithm_dict":
         warnings.warn(
             "analysis_algorithm_dict is deprecated. Please use AnalysisAlgorithmSelection instead",

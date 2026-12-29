@@ -1,13 +1,14 @@
 import sys
 from abc import ABC
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from enum import Enum
-from typing import Any, ClassVar, ForwardRef, Union
+from typing import Any, ClassVar, ForwardRef, TypeAlias, Union
 
 import numpy as np
 from local_migrator import REGISTER, class_to_str, register_class, rename_key
+from numpy import typing as npt
 from pydantic import Field, validator
-from sympy import Symbol, symbols
+from sympy import Expr
 
 from PartSegCore.algorithm_describe_base import (
     AlgorithmDescribeBase,
@@ -35,7 +36,7 @@ class PerComponent(Enum):
     Mean = 3
     Per_Mask_component = 4
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name.replace("_", " ")
 
 
@@ -53,8 +54,12 @@ class AreaType(Enum):
     Mask = 2
     Mask_without_ROI = 3
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name.replace("_", " ")
+
+
+MeasurementUnit: TypeAlias = Expr | str | int
+"""Unit of measurement. Most of the measurements use sympy expression with ``{}`` as placeholder for length unit"""
 
 
 def has_mask_components(component_and_mask_info: Iterable[tuple[PerComponent, AreaType]]) -> bool:
@@ -70,7 +75,7 @@ def has_roi_components(component_and_mask_info: Iterable[tuple[PerComponent, Are
     return any((cmp == PerComponent.Yes and area == AreaType.ROI) for cmp, area in component_and_mask_info)
 
 
-def _migrate_leaf_dict(dkt):
+def _migrate_leaf_dict(dkt: dict[str, Any]) -> dict[str, Any]:
     from PartSegCore.analysis.measurement_calculation import MEASUREMENT_DICT  # noqa: PLC0415
 
     new_dkt = dkt.copy()
@@ -102,7 +107,7 @@ class Leaf(BaseModel):
     channel: Channel | None = None
 
     @validator("parameters")
-    def _validate_parameters(cls, v, values):  # pylint: disable=no-self-use
+    def _validate_parameters(cls, v: Any, values: dict[str, Any]) -> Any:  # pylint: disable=no-self-use
         if not isinstance(v, dict) or "name" not in values:
             return v
         from PartSegCore.analysis.measurement_calculation import MEASUREMENT_DICT  # noqa: PLC0415
@@ -118,14 +123,14 @@ class Leaf(BaseModel):
         return method.__argument_class__(**v)
 
     @validator("per_component")
-    def _validate_per_component(cls, v, values):  # pylint: disable=no-self-use
+    def _validate_per_component(cls, v: PerComponent | None, values: dict[str, Any]) -> PerComponent | None:  # pylint: disable=no-self-use
         if not isinstance(v, PerComponent) or "area" not in values or values["area"] is None:
             return v
         if v == PerComponent.Per_Mask_component and values["area"] != AreaType.ROI:
             raise ValueError("Per_Mask_component can be used only with ROI area")
         return v
 
-    def get_channel_num(self, measurement_dict: dict[str, "MeasurementMethodBase"]) -> set[Channel]:
+    def get_channel_num(self, measurement_dict: Mapping[str, type["MeasurementMethodBase"]]) -> set[Channel]:
         """
         Get set with number of channels needed for calculate this measurement.
 
@@ -154,7 +159,7 @@ class Leaf(BaseModel):
             raise AlgorithmDescribeNotFound(self.name) from e
         return resp
 
-    def _parameters_string(self, measurement_dict: dict[str, "MeasurementMethodBase"]) -> str:
+    def _parameters_string(self, measurement_dict: Mapping[str, type["MeasurementMethodBase"]]) -> str:
         parameters = dict(self.parameters)
         if not parameters and self.channel is None:
             return ""
@@ -169,7 +174,7 @@ class Leaf(BaseModel):
             arr.extend(f"{k.replace('_', ' ')}={v}" for k, v in parameters.items())
         return "[" + ", ".join(arr) + "]"
 
-    def _plugin_info(self, measurement_dict: dict[str, "MeasurementMethodBase"]) -> str:
+    def _plugin_info(self, measurement_dict: Mapping[str, type["MeasurementMethodBase"]]) -> str:
         if self.name not in measurement_dict:
             return ""
         measurement_method = measurement_dict[self.name]
@@ -182,7 +187,7 @@ class Leaf(BaseModel):
             return f"[{measurement_method.__module__.split('.', 1)[0]}] "
         return ""
 
-    def pretty_print(self, measurement_dict: dict[str, "MeasurementMethodBase"]) -> str:
+    def pretty_print(self, measurement_dict: Mapping[str, type["MeasurementMethodBase"]]) -> str:
         """
         Pretty print for presentation in user interface.
 
@@ -205,10 +210,10 @@ class Leaf(BaseModel):
             resp += f" to the power {self.power}"
         return resp
 
-    def __str__(self):  # pragma: no cover
+    def __str__(self) -> str:  # pragma: no cover
         return self.pretty_print({})
 
-    def get_unit(self, ndim: int) -> Symbol:
+    def get_unit(self, ndim: int) -> MeasurementUnit:
         """
         Return unit of selected measurement reflecting dimensionality.
 
@@ -234,7 +239,7 @@ class Leaf(BaseModel):
         )
 
 
-def replace(self, **kwargs) -> Leaf:
+def replace(self: Leaf, **kwargs: Any) -> Leaf:
     for key in list(kwargs.keys()):
         if key == "power":
             continue
@@ -269,17 +274,17 @@ class Node(BaseModel):
     )
     right: Union[Node, Leaf]  # noqa: UP007
 
-    def get_channel_num(self, measurement_dict: dict[str, "MeasurementMethodBase"]) -> set[Channel]:
+    def get_channel_num(self, measurement_dict: Mapping[str, type["MeasurementMethodBase"]]) -> set[Channel]:
         return self.left.get_channel_num(measurement_dict) | self.right.get_channel_num(measurement_dict)
 
-    def __str__(self):  # pragma: no cover
+    def __str__(self) -> str:  # pragma: no cover
         left_text = f"({self.left!s})" if isinstance(self.left, Node) else str(self.left)
 
         right_text = f"({self.right!s})" if isinstance(self.right, Node) else str(self.right)
 
         return left_text + self.op + right_text
 
-    def pretty_print(self, measurement_dict: dict[str, "MeasurementMethodBase"]) -> str:  # pragma: no cover
+    def pretty_print(self, measurement_dict: Mapping[str, type["MeasurementMethodBase"]]) -> str:  # pragma: no cover
         left_text = (
             f"({self.left.pretty_print(measurement_dict)})"
             if isinstance(self.left, Node)
@@ -294,7 +299,7 @@ class Node(BaseModel):
 
         return left_text + self.op + right_text
 
-    def get_unit(self, ndim) -> Symbol:
+    def get_unit(self, ndim: int) -> MeasurementUnit:
         if self.op == "/":
             return self.left.get_unit(ndim) / self.right.get_unit(ndim)
         raise ValueError(f"Unknown operator '{self.op}'")
@@ -302,7 +307,7 @@ class Node(BaseModel):
     def is_per_component(self) -> bool:
         return self.left.is_per_component() or self.right.is_per_component()
 
-    def need_mask(self):
+    def need_mask(self) -> bool:
         return self.left.need_mask() or self.right.need_mask()
 
 
@@ -322,10 +327,10 @@ class MeasurementEntry(BaseModel):
     name: str
     calculation_tree: Node | Leaf
 
-    def get_unit(self, unit: Units, ndim) -> str:
+    def get_unit(self, unit: Units, ndim: int) -> str:
         return str(self.calculation_tree.get_unit(ndim)).format(str(unit))
 
-    def get_channel_num(self, measurement_dict: dict[str, "MeasurementMethodBase"]) -> set[Channel]:
+    def get_channel_num(self, measurement_dict: Mapping[str, type["MeasurementMethodBase"]]) -> set[Channel]:
         return self.calculation_tree.get_channel_num(measurement_dict)
 
 
@@ -338,7 +343,7 @@ class MeasurementMethodBase(AlgorithmDescribeBase, ABC):
 
     __argument_class__ = BaseModel
 
-    text_info = "", ""
+    text_info: ClassVar[str | tuple[str, str]] = "", ""
 
     need_class_method: ClassVar[list[str]] = [
         "get_description",
@@ -367,15 +372,15 @@ class MeasurementMethodBase(AlgorithmDescribeBase, ABC):
     @staticmethod
     def calculate_property(
         # image: Image,
-        channel: np.ndarray,
-        roi: np.ndarray,
-        mask: np.ndarray,
+        channel: npt.NDArray[np.number],
+        roi: npt.NDArray[np.integer],
+        mask: npt.NDArray[np.integer | np.bool_] | None,
         voxel_size: Spacing,
         result_scalar: float,
         roi_alternative: dict[str, np.ndarray],
         roi_annotation: dict[int, Any],
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> float | str | None:
         """
         Calculate measurement.
 
@@ -398,24 +403,24 @@ class MeasurementMethodBase(AlgorithmDescribeBase, ABC):
         return Leaf(name=cls._display_name())
 
     @classmethod
-    def _display_name(cls):
+    def _display_name(cls) -> str:
         return cls.text_info if isinstance(cls.text_info, str) else cls.text_info[0]
 
     @classmethod
-    def get_units(cls, ndim) -> symbols:
+    def get_units(cls, ndim: int) -> MeasurementUnit:
         """Return units for measurement. They are shown to user."""
         raise NotImplementedError
 
     @classmethod
-    def need_channel(cls):
+    def need_channel(cls) -> bool:
         """If need image data."""
         return False
 
     @staticmethod
-    def area_type(area: AreaType):
+    def area_type(area: AreaType) -> AreaType:
         """Map chosen area type to proper area type. Allow to correct Area type."""
         return area
 
     @staticmethod
-    def need_full_data():
+    def need_full_data() -> bool:
         return False
