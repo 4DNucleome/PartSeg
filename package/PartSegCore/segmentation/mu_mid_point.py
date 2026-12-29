@@ -55,7 +55,7 @@ class MeanPixelValue(BaseMuMid):
 
     @classmethod
     def value(cls, sprawl_area: np.ndarray, data: np.ndarray, lower_bound, upper_bound, arguments: dict):
-        return np.mean[data[sprawl_area > 0]]
+        return np.mean(data[sprawl_area > 0])
 
 
 class MedianPixelValue(BaseMuMid):
@@ -65,7 +65,7 @@ class MedianPixelValue(BaseMuMid):
 
     @classmethod
     def value(cls, sprawl_area: np.ndarray, data: np.ndarray, lower_bound, upper_bound, arguments: dict):
-        return np.median[data[sprawl_area > 0]]
+        return np.median(data[sprawl_area > 0])
 
 
 class QuantilePixelValue(BaseMuMid):
@@ -79,7 +79,7 @@ class QuantilePixelValue(BaseMuMid):
 
     @classmethod
     def value(cls, sprawl_area: np.ndarray, data: np.ndarray, lower_bound, upper_bound, arguments: dict):
-        return np.quantile[data[sprawl_area > 0], arguments["quantile"] / 100]
+        return np.quantile(data[sprawl_area > 0], arguments["quantile"] / 100)
 
 
 class MuMidSelection(AlgorithmSelection, class_methods=["value"], suggested_base_class=BaseMuMid):

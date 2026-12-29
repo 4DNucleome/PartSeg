@@ -373,8 +373,8 @@ class OtherOperations(ProtectedGroupBox):
 
     def save_action(self):
         save_class = self.save_translate_dict.get(self.choose_save_method.currentText(), None)
-        if save_class is None:  # pragma: no cover
-            show_warning(self, "Save problem", "Not found save class")
+        if save_class is None:
+            show_warning("Save problem", "Not found save class")
             return
         dial = FormDialog(
             [

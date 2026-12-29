@@ -6,6 +6,7 @@ import pytest
 from qtpy.QtWidgets import QTreeWidgetItem
 
 from PartSeg._roi_analysis import prepare_plan_widget
+from PartSeg.common_backend import except_hook
 from PartSegCore import Units
 from PartSegCore.algorithm_describe_base import ROIExtractionProfile
 from PartSegCore.analysis import AnalysisAlgorithmSelection, SegmentationPipeline, SegmentationPipelineElement
@@ -281,6 +282,16 @@ class TestOtherOperations:
         widget.save_changed("eeee")
         assert widget.save_btn.text() == "Save"
         assert widget.choose_save_method.currentIndex() == 0
+
+    def test_save_action_unknown_method(self, qtbot, monkeypatch):
+        messages = []
+        # do not check window title, because it is ignored on macOS
+        monkeypatch.setattr(except_hook.QMessageBox, "exec_", lambda self: messages.append(self.text()))
+        widget = prepare_plan_widget.OtherOperations()
+        qtbot.addWidget(widget)
+        with qtbot.assert_not_emitted(widget.save_operation):
+            widget.save_action()
+        assert messages == ["Not found save class"]
 
     @pytest.mark.parametrize(("root_type", "replace"), [(NodeType.root, False), (NodeType.mask, True)])
     def test_set_current_node(self, qtbot, root_type, replace):

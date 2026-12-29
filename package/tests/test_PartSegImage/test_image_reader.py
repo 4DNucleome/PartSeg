@@ -177,6 +177,28 @@ class TestImageClass:
         assert image.plane_shape == (360, 32)
 
 
+@pytest.mark.parametrize("channel_num", [1, 2])
+def test_ome_channel_names_and_colors(tmp_path, channel_num):
+    names = ["DAPI", "GFP"][:channel_num]
+    colors = [(255, 0, 0), (0, 255, 0)][:channel_num]
+    # color in OME is stored as signed 32-bit RGBA
+    ome_colors = [int.from_bytes(bytes((*color, 255)), "big", signed=True) for color in colors]
+    data = np.zeros((channel_num, 5, 10, 10), dtype=np.uint8)
+    data[:, 1:-1, 2:-2, 2:-2] = 20
+    file_path = tmp_path / "test.ome.tif"
+    tifffile.imwrite(
+        file_path,
+        data,
+        ome=True,
+        photometric="minisblack",
+        metadata={"axes": "CZYX", "Channel": {"Name": names, "Color": ome_colors}},
+    )
+    reader = TiffImageReader()
+    image = reader.read(file_path)
+    assert image.channel_names == names
+    assert [list(x) for x in reader.colors] == [list(x) for x in colors]
+
+
 class CustomImage(Image):
     axis_order = "TCXYZ"
 

@@ -139,7 +139,15 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
                 self.get_labels(all_components=all_components), self.get_units(all_components), strict=True
             )
         ]
-        df = pd.DataFrame(data, columns=columns, index=self.components_info.roi_components)
+        mask_components, roi_components = self.get_component_info(all_components)
+        index = self.components_info.roi_components
+        if mask_components or roi_components:
+            # one row per component returned by get_separated
+            index = [
+                roi_num if roi_components else mask_num
+                for roi_num, mask_num in self._get_component_info(mask_components, roi_components)
+            ]
+        df = pd.DataFrame(data, columns=columns, index=index)
         if "Segmentation component" in df.columns:
             df = df.astype({"Segmentation component": int}).set_index("Segmentation component")
         return df
@@ -229,6 +237,19 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
             iterator = iter(self._data_dict.keys())
         return res, iterator
 
+    def _get_row_values(self, name: str, component_info: list[tuple[int, int]]) -> list[MeasurementValueType]:
+        """Get value of a given measurement for each (roi component, mask component) pair."""
+        per_comp, area_type = self._type_dict[name]
+        val = self._data_dict[name]
+        if isinstance(val, str) or per_comp not in {PerComponent.Yes, PerComponent.Per_Mask_component}:
+            # an error message is a single value also for per component measurements
+            return [val] * len(component_info)
+        if area_type == AreaType.ROI:
+            segmentation_to_pos = {num: i for i, num in enumerate(self.components_info.roi_components)}
+            return [val[segmentation_to_pos[seg]] for seg, _mask in component_info]
+        mask_to_pos = {num: i for i, num in enumerate(self.components_info.mask_components)}
+        return [val[mask_to_pos[mask]] for _seg, mask in component_info]
+
     def get_separated(self, all_components=False) -> list[list[MeasurementValueType]]:
         """Get measurements separated for each component."""
         mask_components, roi_components = self.get_component_info(all_components)
@@ -243,19 +264,9 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
             if mask_components:
                 res[i].append(num[1])
 
-        mask_to_pos = {val: i for i, val in enumerate(self.components_info.mask_components)}
-        segmentation_to_pos = {val: i for i, val in enumerate(self.components_info.roi_components)}
-
         for el in iterator:
-            per_comp, area_type = self._type_dict[el]
-            val = self._data_dict[el]
-            for i, (seg, mask) in enumerate(component_info):
-                if per_comp not in {PerComponent.Yes, PerComponent.Per_Mask_component}:
-                    res[i].append(val)
-                elif area_type == AreaType.ROI:
-                    res[i].append(val[segmentation_to_pos[seg]])
-                else:
-                    res[i].append(val[mask_to_pos[mask]])
+            for row, val in zip(res, self._get_row_values(el, component_info), strict=True):
+                row.append(val)
         return res
 
 
@@ -292,11 +303,13 @@ class MeasurementProfile(BaseModel):
             return tree.per_component, area_type
 
         left_par, left_area = self._get_par_component_and_area_type(tree.left)
-        right_par, right_area = self._get_par_component_and_area_type(tree.left)
-        if PerComponent.Yes in [left_par, right_par]:
-            res_par = PerComponent.Yes
-        else:
-            res_par = PerComponent.No
+        right_par, right_area = self._get_par_component_and_area_type(tree.right)
+        left_per_component = left_par in {PerComponent.Yes, PerComponent.Per_Mask_component}
+        right_per_component = right_par in {PerComponent.Yes, PerComponent.Per_Mask_component}
+        if left_per_component != right_per_component:
+            # single value has no components, so use components of the other operand
+            return (left_par, left_area) if left_per_component else (right_par, right_area)
+        res_par = left_par if left_par == right_par else PerComponent.Yes
         area_set = {left_area, right_area}
         if len(area_set) == 1:
             res_area = area_set.pop()
@@ -449,7 +462,9 @@ class MeasurementProfile(BaseModel):
         left_res, left_unit, left_area = self.calculate_tree(node.left, segmentation_mask_map, help_dict, kwargs)
         right_res, right_unit, right_area = self.calculate_tree(node.right, segmentation_mask_map, help_dict, kwargs)
         if not (isinstance(left_res, np.ndarray) and isinstance(right_res, np.ndarray) and left_area != right_area):
-            return left_res / right_res, left_unit / right_unit, left_area
+            # area matters only for per component values
+            area = left_area if isinstance(left_res, np.ndarray) else right_area
+            return left_res / right_res, left_unit / right_unit, area
         area_set = {left_area, right_area}
         if area_set == {AreaType.ROI, AreaType.Mask_without_ROI}:  # pragma: no cover
             raise ProhibitedDivision("This division is prohibited")
@@ -462,14 +477,16 @@ class MeasurementProfile(BaseModel):
             roi_res, mask_res = right_res, left_res
         else:
             roi_res, mask_res = left_res, right_res
+        # labels of mask components may be not consecutive, for example in a single time frame
+        mask_res = dict(zip(segmentation_mask_map.mask_components, mask_res, strict=True))
         for val, num in zip(roi_res, segmentation_mask_map.roi_components, strict=True):
             mask_components = segmentation_mask_map.components_translation[num]
             if len(mask_components) != 1:  # pragma: no cover
                 raise ProhibitedDivision("Cannot calculate when object do not belongs to one mask area")
             if left_area == AreaType.ROI:
-                res.append(val / mask_res[mask_components[0] - 1])
+                res.append(val / mask_res[mask_components[0]])
             else:
-                res.append(mask_res[mask_components[0] - 1] / val)
+                res.append(mask_res[mask_components[0]] / val)
         res = np.array(res)
         return res, left_unit / right_unit, AreaType.ROI
         # TODO check this

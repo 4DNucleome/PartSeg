@@ -4,11 +4,14 @@ import pytest
 from PartSegCore.algorithm_describe_base import base_model_to_algorithm_property
 from PartSegCore.segmentation import ROIExtractionAlgorithm
 from PartSegCore.segmentation.algorithm_base import ROIExtractionResult, SegmentationLimitException
+from PartSegCore.segmentation.mu_mid_point import MuMidSelection
 from PartSegCore.segmentation.restartable_segmentation_algorithms import (
-    final_algorithm_list as restartable_list,
+    LowerThresholdMultiScaleOpening,
+    UpperThresholdMultiScaleOpening,
+    remove_object_touching_border,
 )
 from PartSegCore.segmentation.restartable_segmentation_algorithms import (
-    remove_object_touching_border,
+    final_algorithm_list as restartable_list,
 )
 from PartSegCore.segmentation.segmentation_algorithm import (
     CellFromNucleusFlow,
@@ -16,6 +19,7 @@ from PartSegCore.segmentation.segmentation_algorithm import (
 )
 from PartSegCore.segmentation.segmentation_algorithm import final_algorithm_list as algorithm_list
 from PartSegCore.segmentation.utils import close_small_holes
+from PartSegImage import Image
 
 
 def empty(*_):
@@ -77,6 +81,32 @@ def test_close_small_holes(ndim, dtype):
     data[(slice(3, -3),) * ndim] = 0
     res = close_small_holes(data, 5**2)
     assert np.all(res == copy)
+
+
+@pytest.mark.parametrize("algorithm", [LowerThresholdMultiScaleOpening, UpperThresholdMultiScaleOpening])
+@pytest.mark.parametrize("mu_mid", list(MuMidSelection.__register__))
+def test_multiscale_opening_without_sprawl_area(algorithm, mu_mid):
+    """Core components fill the whole area above base threshold."""
+    data = np.zeros((10, 30, 30), dtype=np.uint8)
+    data[2:-2, 5:-5, 5:-5] = 100
+    expected = data > 0
+    thresholds = {"core_threshold": 60, "base_threshold": 20}
+    if algorithm is UpperThresholdMultiScaleOpening:
+        data = 100 - data
+        thresholds = {"core_threshold": 40, "base_threshold": 80}
+    instance = algorithm()
+    instance.set_image(Image(data, spacing=(10**-7,) * 3, axes_order="ZYX"))
+    parameters = algorithm.__argument_class__(
+        minimum_size=5,
+        mu_mid={"name": mu_mid, "values": MuMidSelection[mu_mid].get_default_values()},
+        threshold={
+            "name": "Base/Core",
+            "values": {name: {"name": "Manual", "values": {"threshold": value}} for name, value in thresholds.items()},
+        },
+    )
+    instance.set_parameters(parameters)
+    result = instance.calculation_run(empty)
+    np.testing.assert_array_equal(np.squeeze(result.roi), expected)
 
 
 def test_remove_object_touching_border():

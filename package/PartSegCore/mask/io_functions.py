@@ -231,6 +231,8 @@ def save_stack_segmentation(
 
 
 def load_stack_segmentation_from_tar(tar_file: tarfile.TarFile, file_path: str, step_changed=None):
+    if step_changed is None:
+        step_changed = empty_fun
     if check_segmentation_type(tar_file) != SegmentationType.mask:
         raise WrongFileTypeException  # pragma: no cover
     files = tar_file.getnames()
