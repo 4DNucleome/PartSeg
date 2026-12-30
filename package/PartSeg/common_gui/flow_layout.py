@@ -42,11 +42,11 @@
 #############################################################################
 
 from qtpy.QtCore import QPoint, QRect, QSize, Qt
-from qtpy.QtWidgets import QLayout, QSizePolicy
+from qtpy.QtWidgets import QLayout, QLayoutItem, QSizePolicy, QWidget
 
 
 class FlowLayout(QLayout):
-    def __init__(self, parent=None, margin=0, spacing=-1):
+    def __init__(self, parent: QWidget | None = None, margin: int = 0, spacing: int = -1) -> None:
         super().__init__(parent)
 
         if parent is not None:
@@ -54,64 +54,64 @@ class FlowLayout(QLayout):
 
         self.setSpacing(spacing)
 
-        self.itemList = []
+        self.itemList: list[QLayoutItem] = []
 
-    def __del__(self):
+    def __del__(self) -> None:
         item = self.takeAt(0)
         while item:
             item = self.takeAt(0)
 
-    def clear(self):
+    def clear(self) -> None:
         item = self.takeAt(0)
         while item:
             item = self.takeAt(0)
 
-    def addItem(self, item):
+    def addItem(self, item: QLayoutItem) -> None:
         self.itemList.append(item)
 
-    def addLayout(self, layout):
+    def addLayout(self, layout: QLayout) -> None:
         self.itemList.append(layout)
 
-    def addStretch(self):
+    def addStretch(self) -> None:
         """To satisfy the QLayout API."""
 
-    def count(self):
+    def count(self) -> int:
         return len(self.itemList)
 
-    def itemAt(self, index):
+    def itemAt(self, index: int) -> QLayoutItem | None:
         if 0 <= index < len(self.itemList):
             return self.itemList[index]
 
         return None
 
-    def takeAt(self, index):
+    def takeAt(self, index: int) -> QLayoutItem | None:
         if 0 <= index < len(self.itemList):
             return self.itemList.pop(index)
         return None
 
-    def insertWidget(self, index, widget):
+    def insertWidget(self, index: int, widget: QWidget) -> None:
         self.addWidget(widget)
         i = self.indexOf(widget)
         element = self.itemList.pop(i)
         self.itemList.insert(index, element)
 
-    def expandingDirections(self):  # pylint: disable=no-self-use
+    def expandingDirections(self) -> Qt.Orientation:  # pylint: disable=no-self-use
         return Qt.Orientation(0)
 
-    def hasHeightForWidth(self):  # pylint: disable=no-self-use
+    def hasHeightForWidth(self) -> bool:  # pylint: disable=no-self-use
         return True
 
-    def heightForWidth(self, width):
+    def heightForWidth(self, width: int) -> int:
         return self.doLayout(QRect(0, 0, width, 0), True)
 
-    def setGeometry(self, rect):
+    def setGeometry(self, rect: QRect) -> None:
         super().setGeometry(rect)
         self.doLayout(rect, False)
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         return self.minimumSize()
 
-    def minimumSize(self):
+    def minimumSize(self) -> QSize:
         size = QSize()
 
         for item in self.itemList:
@@ -122,7 +122,7 @@ class FlowLayout(QLayout):
         size += QSize(2 * margin, 2 * margin)
         return size
 
-    def doLayout(self, rect, testOnly):
+    def doLayout(self, rect: QRect, testOnly: bool) -> int:
         x = rect.x()
         y = rect.y()
         line_height = 0

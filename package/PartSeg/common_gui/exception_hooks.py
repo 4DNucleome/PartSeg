@@ -6,7 +6,7 @@ from PartSegImage.image_reader import INCOMPATIBLE_IMAGE_MASK
 OPEN_ERROR = "Open error"
 
 
-def load_data_exception_hook(exception):
+def load_data_exception_hook(exception: Exception) -> None:
     if isinstance(exception, ValueError) and exception.args[0] == INCOMPATIBLE_IMAGE_MASK:
         # TODO think about incompatibilible axes (image_reader:417)
         show_warning(

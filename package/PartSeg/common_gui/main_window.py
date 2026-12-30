@@ -1,9 +1,12 @@
 import dataclasses
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import napari
+from napari.utils.events import Event
 from packaging.version import parse as parse_version
 from qtpy.QtCore import Qt, Signal
 from qtpy.QtGui import QCloseEvent, QDragEnterEvent, QDropEvent, QShowEvent
@@ -31,6 +34,7 @@ from PartSeg.common_gui.waiting_dialog import ExecuteFunctionDialog
 from PartSegCore.algorithm_describe_base import Register
 from PartSegCore.io_utils import LoadBase, SaveScreenshot
 from PartSegCore.project_info import ProjectInfoBase
+from PartSegCore.roi_info import ROIInfo
 from PartSegImage import Image
 
 OPEN_FILE = "io.open_file"
@@ -43,12 +47,12 @@ _napari_le_7_0 = parse_version(napari.__version__) <= parse_version("0.7.0")
 
 
 class BaseMainMenu(QWidget):
-    def __init__(self, settings: BaseSettings, main_window):
+    def __init__(self, settings: BaseSettings, main_window: "BaseMainWindow") -> None:
         super().__init__()
         self.settings = settings
         self.main_window = main_window
 
-    def _set_data_list(self, data_list):
+    def _set_data_list(self, data_list: list[ProjectInfoBase]) -> object:
         if len(data_list) == 0:
             QMessageBox.warning(self, "Empty list", "List of files to load is empty")
             return _EXIT
@@ -58,7 +62,7 @@ class BaseMainMenu(QWidget):
             self.settings.set("multiple_files", True)
         return data_list[0]
 
-    def _set_project_info_base(self, project_info_base: ProjectInfoBase):
+    def _set_project_info_base(self, project_info_base: ProjectInfoBase) -> object:
         if project_info_base.errors:  # pragma: no cover
             resp = QMessageBox.question(
                 self,
@@ -95,7 +99,7 @@ class BaseMainMenu(QWidget):
             project_info_base = dataclasses.replace(project_info_base, image=image)
         return project_info_base
 
-    def set_data(self, data):
+    def set_data(self, data: ProjectInfoBase | list[ProjectInfoBase] | None) -> None:
         if isinstance(data, list):
             data = self._set_data_list(data)
         if isinstance(data, ProjectInfoBase):
@@ -137,11 +141,11 @@ class BaseMainWindow(QMainWindow):
     def __init__(
         self,
         config_folder: str | Path | None = None,
-        title="PartSeg",
+        title: str = "PartSeg",
         settings: BaseSettings | None = None,
         load_dict: Register | None = None,
-        signal_fun=None,
-    ):
+        signal_fun: Callable[[], Any] | None = None,
+    ) -> None:
         if settings is None:
             if config_folder is None:
                 raise ValueError("wrong config folder")
@@ -185,20 +189,20 @@ class BaseMainWindow(QMainWindow):
         self.console_dock.hide()
         self.addDockWidget(Qt.BottomDockWidgetArea, self.console_dock)
 
-    def _toggle_console(self):
+    def _toggle_console(self) -> None:
         if self.console is None:
             self.console = QtConsole(self)
             self.console_dock.setWidget(self.console)
         self.console_dock.setVisible(not self.console_dock.isVisible())
 
-    def _refresh_recent(self):
+    def _refresh_recent(self) -> None:
         self.recent_file_menu.clear()
         for name_list, method in self.settings.get_last_files():
             action = self.recent_file_menu.addAction(f"{name_list[0]}, {method}")
             action.setData((name_list, method))
             action.triggered.connect(self._load_recent)
 
-    def _load_recent(self):
+    def _load_recent(self) -> None:
         sender: QAction = self.sender()
         data = sender.data()
         try:
@@ -214,7 +218,7 @@ class BaseMainWindow(QMainWindow):
         except KeyError:  # pragma: no cover
             self.read_drop(data[0])
 
-    def toggle_multiple_files(self):
+    def toggle_multiple_files(self) -> None:
         self.settings.set("multiple_files_widget", not self.settings.get("multiple_files_widget", False))
 
     def get_colormaps(self) -> list[colormap.Colormap | None]:
@@ -224,7 +228,7 @@ class BaseMainWindow(QMainWindow):
         colormaps_name = [self.settings.get_channel_colormap_name(self.channel_info, i) for i in range(channel_num)]
         return [self.settings.colormap_dict[name][0] for name in colormaps_name]
 
-    def napari_viewer_show(self):
+    def napari_viewer_show(self) -> None:
         viewer = Viewer(
             title="Additional output", settings=self.settings, partseg_viewer_name=self.channel_info, show=False
         )
@@ -236,7 +240,7 @@ class BaseMainWindow(QMainWindow):
         self.viewer_list.append(viewer)
         viewer.window.qt_viewer.destroyed.connect(lambda _x: self.close_viewer(viewer))
 
-    def additional_layers_show(self, with_channels=False):
+    def additional_layers_show(self, with_channels: bool = False) -> None:
         if not self.settings.additional_layers:
             QMessageBox().information(self, "No data", "Last executed algorithm does not provide additional data")
             return
@@ -249,35 +253,35 @@ class BaseMainWindow(QMainWindow):
         self.viewer_list.append(viewer)
         viewer.window.qt_viewer.destroyed.connect(lambda _x: self.close_viewer(viewer))
 
-    def close_viewer(self, obj):
+    def close_viewer(self, obj: Viewer) -> None:
         for i, el in enumerate(self.viewer_list):
             if el == obj:
                 self.viewer_list.pop(i)
                 break
 
     # @ensure_main_thread
-    def change_theme(self, event):
+    def change_theme(self, event: Event) -> None:
         style_sheet = self.settings.style_sheet
         app = QApplication.instance()
         if app is not None and "PYTEST_CURRENT_TEST" not in os.environ:  # pragma: no cover
             app.setStyleSheet(style_sheet)
         self.setStyleSheet(style_sheet)
 
-    def showEvent(self, a0: QShowEvent):
+    def showEvent(self, a0: QShowEvent) -> None:
         self.show_signal.emit()
 
-    def dragEnterEvent(self, event: QDragEnterEvent):  # pylint: disable=no-self-use
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:  # pylint: disable=no-self-use
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
 
-    def read_drop(self, paths: list[str]):
+    def read_drop(self, paths: list[str]) -> None:
         """Process loading files by drag and drop."""
         self._read_drop(paths, self._load_dict)
 
-    def _read_drop(self, paths, load_dict):
+    def _read_drop(self, paths: list[str], load_dict: Register) -> None:
         ext_set = {os.path.splitext(x)[1].lower() for x in paths}
 
-        def exception_hook(exception):  # pragma: no cover
+        def exception_hook(exception: Exception) -> None:  # pragma: no cover
             additional_info = "files: " + ", ".join(paths)
 
             if isinstance(exception, OSError):
@@ -307,7 +311,7 @@ class BaseMainWindow(QMainWindow):
                 return
         QMessageBox.information(self, "No method", "No methods for load files: " + ",".join(paths))
 
-    def dropEvent(self, event: QDropEvent):
+    def dropEvent(self, event: QDropEvent) -> None:
         """
         Support for load files by drag and drop.
         At beginning it check number of files and if it greater than :py:attr:`.files_num` it refuse loading. Otherwise
@@ -321,21 +325,21 @@ class BaseMainWindow(QMainWindow):
             return
         self.read_drop(paths)
 
-    def show_settings_directory(self):
+    def show_settings_directory(self) -> None:
         DirectoryDialog(
             self.settings.json_folder_path, "Path to place where PartSeg store the data between runs"
         ).exec_()
 
     @staticmethod
-    def show_about_dialog():
+    def show_about_dialog() -> None:
         """Show about dialog."""
         AboutDialog().exec_()
 
     @staticmethod
-    def get_project_info(file_path, image, roi_info=None):
+    def get_project_info(file_path: str, image: Image, roi_info: ROIInfo | None = None) -> ProjectInfoBase:
         raise NotImplementedError
 
-    def image_adjust_exec(self):
+    def image_adjust_exec(self) -> None:
         dial = ImageAdjustmentDialog(self.settings.image)
         if dial.exec_():
             algorithm = dial.result_val.algorithm
@@ -348,7 +352,7 @@ class BaseMainWindow(QMainWindow):
                 image, roi_info = dial2.get_result()
                 self.settings.set_project_info(self.get_project_info(image.file_path, image, roi_info))
 
-    def closeEvent(self, event: QCloseEvent):
+    def closeEvent(self, event: QCloseEvent) -> None:
         for el in self.viewer_list:
             el.close()
             del el
@@ -356,8 +360,8 @@ class BaseMainWindow(QMainWindow):
         self.settings.dump()
         super().closeEvent(event)
 
-    def screenshot(self, viewer: ImageView):
-        def _screenshot():
+    def screenshot(self, viewer: ImageView) -> Callable[[], None]:
+        def _screenshot() -> None:
             data = viewer.viewer_widget.screenshot()
             dial = PSaveDialog(
                 SaveScreenshot,
@@ -374,7 +378,7 @@ class BaseMainWindow(QMainWindow):
 
         return _screenshot
 
-    def image_read(self):
+    def image_read(self) -> None:
         if self.settings.image_path is None:
             self.setWindowTitle(f"{self.title_base}")
             return
@@ -386,5 +390,5 @@ class BaseMainWindow(QMainWindow):
         self.settings.napari_settings.appearance.events.theme.disconnect(self.change_theme)
         super().deleteLater()
 
-    def _toggle_scale_bar(self):
+    def _toggle_scale_bar(self) -> None:
         """Toggle scale bar visibility. Hook for subclasses."""

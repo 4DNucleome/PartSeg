@@ -1,12 +1,12 @@
 import itertools
 import logging
 import platform
-from collections.abc import MutableMapping
+from collections.abc import MutableMapping, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field
 from enum import Enum
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import napari
 import numpy as np
@@ -19,8 +19,11 @@ from napari.layers.labels import Labels
 from napari.qt import QtViewer
 from napari.qt.threading import thread_worker
 from napari.utils.colormaps import DirectLabelColormap
+from napari.utils.events import Event
+from numpy import typing as npt
 from packaging.version import parse as parse_version
-from qtpy.QtCore import QEvent, QPoint, Qt, QTimer, Signal, Slot
+from qtpy.QtCore import QEvent, QObject, QPoint, Qt, QTimer, Signal, Slot
+from qtpy.QtGui import QCloseEvent, QDragEnterEvent
 from qtpy.QtWidgets import QApplication, QCheckBox, QHBoxLayout, QLabel, QMenu, QSpinBox, QToolTip, QVBoxLayout, QWidget
 from scipy.ndimage import binary_dilation
 from superqt import QEnumComboBox, ensure_main_thread
@@ -37,7 +40,7 @@ from PartSegCore.roi_info import ROIInfo
 from PartSegImage import Image
 
 if TYPE_CHECKING:
-    from vispy.scene import BaseCamera
+    from vispy.scene import BaseCamera, ViewBox
 
 
 _napari_le_7_0 = parse_version(napari.__version__) <= parse_version("0.7.0")
@@ -59,22 +62,22 @@ else:
 
 
 class _NapariImage(NapariImage):
-    def _update_thumbnail(self, *_, **__):
+    def _update_thumbnail(self, *_: Any, **__: Any) -> None:
         """Disable thumbnail update."""
 
 
-def get_highlight_colormap():
+def get_highlight_colormap() -> dict[str, DirectLabelColormap]:
     cmap_dict = {0: (0, 0, 0, 0), 1: "white", None: (0, 0, 0, 0)}
     return {"colormap": DirectLabelColormap(color_dict=cmap_dict)}
 
 
 class QtNDisplayButton(QtViewerPushButton):
-    def __init__(self, viewer):
+    def __init__(self, viewer: Viewer) -> None:
         super().__init__(button_name="ndisplay_button", tooltip="Toggle dimensions", slot=self.toggle_ndisplay)
         self.viewer = viewer
         self.setCheckable(True)
 
-    def toggle_ndisplay(self):
+    def toggle_ndisplay(self) -> None:
         self.viewer.dims.ndisplay = 2 + (self.viewer.dims.ndisplay == 2)
 
 
@@ -90,7 +93,7 @@ class ImageInfo:
     layers: list[NapariImage]
     filter_info: list[tuple[NoiseFilterType, float]] = field(default_factory=list)
     mask: Labels | None = None
-    mask_array: np.ndarray | None = None
+    mask_array: npt.NDArray[np.integer | np.bool_] | None = None
     roi: Labels | None = None
     roi_info: ROIInfo = field(default_factory=lambda: ROIInfo(None))
     roi_count: int = 0
@@ -116,7 +119,7 @@ class LabelEnum(Enum):
     Show_results = 1
     Show_selected = 2
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "Don't show" if self.value == 0 else self.name.replace("_", " ")
 
 
@@ -138,8 +141,8 @@ class ImageView(QWidget):
         channel_property: ChannelProperty,
         name: str,
         parent: QWidget | None = None,
-        ndisplay=2,
-    ):
+        ndisplay: int = 2,
+    ) -> None:
         super().__init__(parent=parent)
 
         self.settings = settings
@@ -196,7 +199,7 @@ class ImageView(QWidget):
         self.viewer.dims.events.ndisplay.connect(self.camera_change, position="last")
         self.viewer.events.reset_view.connect(self._view_changed, position="last")
 
-    def setup_ui(self):
+    def setup_ui(self) -> None:
         self.btn_layout.addWidget(self.reset_view_button)
         self.btn_layout.addWidget(self.ndim_btn)
         self.btn_layout.addWidget(self.roll_dim_button)
@@ -213,7 +216,7 @@ class ImageView(QWidget):
         self.setLayout(layout)
         self.viewer_widget.canvas.background_color_override = "black"
 
-    def _connect_to_settings(self):
+    def _connect_to_settings(self) -> None:
         self.settings.mask_changed.connect(self.set_mask)
         self.settings.roi_changed.connect(self.set_roi)
         self.settings.roi_clean.connect(self.set_roi)
@@ -230,18 +233,18 @@ class ImageView(QWidget):
         self.settings.connect_to_profile("mask_presentation_color", self.update_mask_parameters)
         self.settings.connect_to_profile("scale_bar_ticks", self._update_scale_bar_ticks)
 
-    def _update_scale_bar_ticks(self):
+    def _update_scale_bar_ticks(self) -> None:
         ticks = self.settings.get_from_profile("scale_bar_ticks", True)
         if _napari_gt_8_0:
             self.viewer.canvas.overlays.scale_bar.ticks = ticks
         else:
             self.viewer.scale_bar.ticks = ticks
 
-    def toggle_points_visibility(self):
+    def toggle_points_visibility(self) -> None:
         if self.points_layer is not None:
             self.points_layer.visible = not self.points_layer.visible
 
-    def toggle_scale_bar(self):
+    def toggle_scale_bar(self) -> None:
         if _napari_le_7_0:
             self.viewer.scale_bar.unit = "nm"
         if _napari_gt_8_0:
@@ -249,7 +252,7 @@ class ImageView(QWidget):
         else:
             self.viewer.scale_bar.visible = not self.viewer.scale_bar.visible
 
-    def _dim_order_menu(self, point: QPoint):
+    def _dim_order_menu(self, point: QPoint) -> None:
         menu = QMenu()
         for key in ORDER_DICT:
             action = menu.addAction(key)
@@ -261,34 +264,34 @@ class ImageView(QWidget):
 
         menu.exec_(self.roll_dim_button.mapToGlobal(point))
 
-    def _set_new_order(self, text: str):
+    def _set_new_order(self, text: str) -> None:
         self._current_order = text
         self.viewer.dims.order = ORDER_DICT[text]
 
-    def _reset_view(self):
+    def _reset_view(self) -> None:
         self._set_new_order("xy")
         self.viewer.dims.order = ORDER_DICT[self._current_order]
         self.viewer.reset_view()
 
-    def _rotate_dim(self):
+    def _rotate_dim(self) -> None:
         self._set_new_order(NEXT_ORDER[self._current_order])
 
-    def camera_change(self, _args):
+    def camera_change(self, _args: Event) -> None:
         self.old_scene.transform.changed.disconnect(self._view_changed)
         self.old_scene: BaseCamera = self.viewer_widget.view.camera
         self.old_scene.transform.changed.connect(self._view_changed, position="last")
 
-    def _view_changed(self, _args):
+    def _view_changed(self, _args: Event) -> None:
         self.view_changed.emit()
 
-    def get_state(self):
+    def get_state(self) -> dict[str, Any]:
         return {
             "ndisplay": self.viewer.dims.ndisplay,
             "point": self.viewer.dims.point,
             "camera": self.viewer_widget.view.camera.get_state(),
         }
 
-    def set_state(self, dkt):
+    def set_state(self, dkt: dict[str, Any]) -> None:
         if "ndisplay" in dkt and self.viewer.dims.ndisplay != dkt["ndisplay"]:
             self.viewer.dims.ndisplay = dkt["ndisplay"]
             return
@@ -299,7 +302,7 @@ class ImageView(QWidget):
             with suppress(KeyError):
                 self.viewer_widget.view.camera.set_state(dkt["camera"])
 
-    def change_mask_visibility(self):
+    def change_mask_visibility(self) -> None:
         for image_info in self.image_info.values():
             if image_info.mask is not None:
                 image_info.mask.visible = self.mask_chk.isChecked()
@@ -328,7 +331,7 @@ class ImageView(QWidget):
         if image_info.mask is not None:
             image_info.mask.scale = image.normalized_scaling()
 
-    def _active_layer(self):
+    def _active_layer(self) -> Layer | None:
         return self.viewer.layers.selection.active
 
     def _coordinates(self) -> list[int] | None:
@@ -337,7 +340,7 @@ class ImageView(QWidget):
             return None
         return [int(x) for x in active_layer.world_to_data(self.viewer.cursor.position)]
 
-    def print_info(self, event=None):
+    def print_info(self, event: Event | None = None) -> None:
         cords = self._coordinates()
         if cords is None:
             return
@@ -388,7 +391,7 @@ class ImageView(QWidget):
             return self.settings.image
         return self.image_info[self.current_image].image
 
-    def update_points(self):
+    def update_points(self) -> None:
         if self.settings.points is not None:
             self.points_view_button.setVisible(True)
             if self.points_layer is None or self.points_layer not in self.viewer.layers:
@@ -450,17 +453,17 @@ class ImageView(QWidget):
         res[None] = [0, 0, 0, 0]
         return res
 
-    def set_roi_colormap(self, image_info) -> None:
+    def set_roi_colormap(self, image_info: ImageInfo) -> None:
         image_info.roi.colormap = DirectLabelColormap(color_dict=self.get_roi_view_parameters(image_info))
 
-    def update_roi_coloring(self):
+    def update_roi_coloring(self) -> None:
         for image_info in self.image_info.values():
             if image_info.roi is None:
                 continue
             self.set_roi_colormap(image_info)
             image_info.roi.opacity = self.settings.get_from_profile(f"{self.name}.image_state.opacity", 1.0)
 
-    def remove_all_roi(self):
+    def remove_all_roi(self) -> None:
         for image_info in self.image_info.values():
             if image_info.roi is None:
                 continue
@@ -480,19 +483,19 @@ class ImageView(QWidget):
             image_info.roi.metadata["alternative"] = self.roi_alternative_selection
 
     @ensure_main_thread
-    def update_rendering(self):
+    def update_rendering(self) -> None:
         rendering = self.settings.get_from_profile(RENDERING_MODE_NAME_STR, RENDERING_LIST[0])
         for image_info in self.image_info.values():
             if image_info.roi is not None and hasattr(image_info.roi, "rendering"):
                 image_info.roi.rendering = rendering
 
     @ensure_main_thread
-    def update_roi_labeling(self):
+    def update_roi_labeling(self) -> None:
         for image_info in self.image_info.values():
             if image_info.roi is not None:
                 self.set_roi_colormap(image_info)
 
-    def add_roi_layer(self, image_info: ImageInfo):
+    def add_roi_layer(self, image_info: ImageInfo) -> None:
         if image_info.roi_info.roi is None:
             return
         roi = image_info.roi_info.alternative.get(self.roi_alternative_selection, image_info.roi_info.roi)
@@ -509,7 +512,7 @@ class ImageView(QWidget):
         image_info.roi = self.viewer.add_labels(roi, **kwargs)
         image_info.roi.contour = border_thick if only_border else 0
 
-    def set_mask(self, mask: np.ndarray | None = None, image: Image | None = None) -> None:
+    def set_mask(self, mask: npt.NDArray[np.integer | np.bool_] | None = None, image: Image | None = None) -> None:
         image = self.get_image(image)
         if image.file_path not in self.image_info:
             raise ValueError("Image not added to viewer")
@@ -537,7 +540,7 @@ class ImageView(QWidget):
         image_info.mask.visible = self.mask_chk.isChecked()
         self._toggle_mask_chk_visibility()
 
-    def _toggle_mask_chk_visibility(self):
+    def _toggle_mask_chk_visibility(self) -> None:
         visibility = any(
             image_info.mask is not None and image_info.mask.metadata.get("valid", False)
             for image_info in self.image_info.values()
@@ -545,7 +548,7 @@ class ImageView(QWidget):
         self.mask_chk.setVisible(visibility)
         self.mask_label.setVisible(visibility)
 
-    def update_mask_parameters(self):
+    def update_mask_parameters(self) -> None:
         opacity = self.mask_opacity()
         colormap = self.mask_color()
         for image_info in self.image_info.values():
@@ -553,11 +556,11 @@ class ImageView(QWidget):
                 image_info.mask.opacity = opacity
                 image_info.mask.colormap = DirectLabelColormap(color_dict=colormap)
 
-    def set_image(self, image: Image | None = None):
+    def set_image(self, image: Image | None = None) -> None:
         self.image_info = {}
         self.add_image(image, True)
 
-    def has_image(self, image: Image):
+    def has_image(self, image: Image) -> bool:
         return image.file_path in self.image_info
 
     @staticmethod
@@ -570,7 +573,7 @@ class ImageView(QWidget):
             return bilateral(array, parameters[1])
         return median(array, int(parameters[1]))
 
-    def _remove_worker(self, sender=None):
+    def _remove_worker(self, sender: QObject | None = None) -> None:
         if sender is None:
             sender = self.sender()
         for worker in self.worker_list:
@@ -594,12 +597,12 @@ class ImageView(QWidget):
         worker.start()
 
     @Slot(object)
-    def _add_layer_util_end(self, val):
+    def _add_layer_util_end(self, val: tuple[np.ndarray | None, NapariImage]) -> None:
         data_, layer_ = val
         if data_ is not None:
             layer_.data = data_
 
-    def _add_or_move_layer(self, layer: Layer | None, index):
+    def _add_or_move_layer(self, layer: Layer | None, index: int) -> None:
         if layer is None:
             return
         if layer not in self.viewer.layers:
@@ -607,7 +610,7 @@ class ImageView(QWidget):
         else:
             self.viewer.layers.move(self.viewer.layers.index(layer), index)
 
-    def _add_image(self, image_data: tuple[ImageInfo, bool]):
+    def _add_image(self, image_data: tuple[ImageInfo, bool]) -> None:
         image_info, replace = image_data
         image = image_info.image
 
@@ -650,7 +653,7 @@ class ImageView(QWidget):
         self._toggle_mask_chk_visibility()
         self.image_added.emit()
 
-    def add_image(self, image: Image | None, replace=False):
+    def add_image(self, image: Image | None, replace: bool = False) -> Image:
         if image is None:
             image = self.settings.image
 
@@ -683,7 +686,7 @@ class ImageView(QWidget):
 
     if USE_THREADS:  # pragma: no cover
 
-        def _prepare_layers(self, image, parameters, replace):
+        def _prepare_layers(self, image: Image, parameters: "ImageParameters", replace: bool) -> None:
             worker = prepare_layers(image, parameters, replace)
             worker.returned.connect(self._add_image)
             worker.finished.connect(self._remove_worker)
@@ -692,7 +695,7 @@ class ImageView(QWidget):
 
     else:  # pragma: no cover
 
-        def _prepare_layers(self, image, parameters, replace):
+        def _prepare_layers(self, image: Image, parameters: "ImageParameters", replace: bool) -> None:
             self._add_image(_prepare_layers(image, parameters, replace))
 
     def images_bounds(self) -> tuple[list[int], list[int]]:
@@ -713,12 +716,12 @@ class ImageView(QWidget):
         return size, min_shape
 
     @staticmethod
-    def _shift_layer(layer: Layer, translate_2d):
+    def _shift_layer(layer: Layer, translate_2d: Sequence[float] | npt.NDArray[np.floating]) -> None:
         translate = [0] * layer.ndim
         translate[-2:] = translate_2d
         layer.translate = translate
 
-    def grid_view(self):
+    def grid_view(self) -> None:
         """Present multiple images in grid view."""
         n_row = np.ceil(np.sqrt(len(self.image_info))).astype(int)
         n_row = max(1, n_row)
@@ -735,7 +738,7 @@ class ImageView(QWidget):
                 self._shift_layer(image_info.roi, translate_2d)
         self.viewer.reset_view()
 
-    def change_visibility(self, name: str, index: int):
+    def change_visibility(self, name: str, index: int) -> None:
         for image_info in self.image_info.values():
             if len(image_info.layers) > index:
                 image_info.layers[index].visible = self.channel_control.channel_visibility[index]
@@ -752,13 +755,13 @@ class ImageView(QWidget):
                         )
                         image_info.filter_info[index] = filter_type
 
-    def reset_image_size(self):
+    def reset_image_size(self) -> None:
         self.viewer.reset_view()
 
-    def set_theme(self, theme: str):
+    def set_theme(self, theme: str) -> None:
         self.viewer.theme = theme
 
-    def closeEvent(self, event):
+    def closeEvent(self, event: QCloseEvent) -> None:
         for worker in self.worker_list:
             worker.quit()
         self.viewer.layers.clear()
@@ -777,12 +780,12 @@ class ImageView(QWidget):
                     logging.warning("Wrong value provided as layer annotation.")
         return " ".join(text_list)
 
-    def event(self, event: QEvent):
+    def event(self, event: QEvent) -> bool:
         if event.type() == QEvent.Type.ToolTip and self.components and (text := self.get_tool_tip_text()):
             QToolTip.showText(event.globalPos(), text, self)
         return super().event(event)
 
-    def _search_component(self):
+    def _search_component(self) -> None:
         try:
             max_components = max(max(image_info.roi_info.bound_info) for image_info in self.image_info.values())
         except ValueError as e:
@@ -797,7 +800,7 @@ class ImageView(QWidget):
             dial.zoom_to.setDisabled(True)
         dial.show_right_of_mouse()
 
-    def component_unmark(self, _num):
+    def component_unmark(self, _num: int) -> None:
         for el in self.image_info.values():
             if el.highlight is None:
                 continue
@@ -805,7 +808,7 @@ class ImageView(QWidget):
                 el.highlight.metadata["timer"].stop()
             el.highlight.visible = False
 
-    def _mark_layer(self, num: int, flash: bool, image_info: ImageInfo):
+    def _mark_layer(self, num: int, flash: bool, image_info: ImageInfo) -> None:
         bound_info = image_info.roi_info.bound_info.get(num, None)
         if bound_info is None:
             return
@@ -836,7 +839,7 @@ class ImageView(QWidget):
         if flash:
             layer = image_info.highlight
 
-            def flash_fun(layer_=layer):
+            def flash_fun(layer_: Labels = layer) -> None:
                 opacity = layer_.opacity + 0.1
                 if opacity > 1:
                     opacity = 0.1
@@ -848,7 +851,7 @@ class ImageView(QWidget):
             timer.start()
             layer.metadata["timer"] = timer
 
-    def component_mark(self, num: int, flash: bool = False):
+    def component_mark(self, num: int, flash: bool = False) -> None:
         self.component_unmark(num)
         self._search_type = SearchType.Highlight
         self._last_component = num
@@ -883,7 +886,7 @@ class ImageView(QWidget):
             rect.pos = pos
             self.viewer_widget.view.camera.set_state({"rect": rect})
 
-    def component_zoom(self, num):
+    def component_zoom(self, num: int) -> None:
         self.component_unmark(num)
         self._search_type = SearchType.Zoom_in
         self._last_component = num
@@ -900,7 +903,11 @@ class ImageView(QWidget):
             self.set_state({"camera": {"rect": rect}})
         self._update_point(lower_bound, upper_bound)
 
-    def _update_point(self, lower_bound, upper_bound):
+    def _update_point(
+        self,
+        lower_bound: np.ndarray[tuple[int], np.dtype[np.float64]],
+        upper_bound: np.ndarray[tuple[int], np.dtype[np.float64]],
+    ) -> None:
         point = (lower_bound + upper_bound) / 2
         current_point = self.viewer.dims.point
         for i in range(self.viewer.dims.ndim - self.viewer.dims.ndisplay):
@@ -908,10 +915,12 @@ class ImageView(QWidget):
                 self.viewer.dims.set_point(i, point[i])
 
     @staticmethod
-    def _data_to_world(layer: Layer, cords):
+    def _data_to_world(layer: Layer, cords: npt.NDArray[np.number]) -> np.ndarray[tuple[int], np.dtype[np.float64]]:
         return layer._transforms[1:3].simplified(cords)  # pylint: disable=protected-access
 
-    def _bounding_box(self, num) -> tuple[np.ndarray, np.ndarray] | None:
+    def _bounding_box(
+        self, num: int
+    ) -> tuple[np.ndarray[tuple[int], np.dtype[np.float64]], np.ndarray[tuple[int], np.dtype[np.float64]]] | None:
         lower_bound_list = []
         upper_bound_list = []
         for image_info in self.image_info.values():
@@ -930,20 +939,20 @@ class ImageView(QWidget):
 
 
 class NapariQtViewer(QtViewer):
-    def __init__(self, viewer):
+    def __init__(self, viewer: Viewer) -> None:
         super().__init__(viewer, show_welcome_screen=False)
         layout = self.widget(0).layout()
         if layout is not None:
             # Before napari 0.7.0
             layout.setContentsMargins(0, 5, 0, 2)
 
-    def dragEnterEvent(self, event):  # pylint: disable=no-self-use
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:  # pylint: disable=no-self-use
         """
         Ignore napari reading mechanism.
         """
         event.ignore()
 
-    def close(self):
+    def close(self) -> bool:
         self.dockConsole.deleteLater()
         self.dockLayerList.deleteLater()
         self.dockLayerControls.deleteLater()
@@ -951,20 +960,20 @@ class NapariQtViewer(QtViewer):
             self.activityDock.deleteLater()
         return super().close()
 
-    def closeEvent(self, event):
+    def closeEvent(self, event: QCloseEvent) -> None:
         self.close()
         super().closeEvent(event)
 
-    def _render(self):
+    def _render(self) -> npt.NDArray[np.uint8]:
         return self.canvas._scene_canvas.render()
 
     @property
-    def view(self):
+    def view(self) -> "ViewBox":
         return self.canvas.view
 
 
 class SearchComponentModal(QtPopup):
-    def __init__(self, image_view: ImageView, search_type: SearchType, component_num: int, max_components):
+    def __init__(self, image_view: ImageView, search_type: SearchType, component_num: int, max_components: int) -> None:
         super().__init__(image_view)
         self.image_view = image_view
         self.zoom_to = QEnumComboBox(self, SearchType)
@@ -982,13 +991,13 @@ class SearchComponentModal(QtPopup):
         layout.addWidget(self.zoom_to)
         self.frame.setLayout(layout)
 
-    def _component_num_changed(self):
+    def _component_num_changed(self) -> None:
         if self.zoom_to.currentEnum() == SearchType.Highlight:
             self.image_view.component_mark(self.component_selector.value(), flash=True)
         else:
             self.image_view.component_zoom(self.component_selector.value())
 
-    def closeEvent(self, event):
+    def closeEvent(self, event: QCloseEvent) -> None:
         super().closeEvent(event)
         self.image_view.component_unmark(0)
 
@@ -1029,7 +1038,9 @@ def _prepare_layers(image: Image, param: ImageParameters, replace: bool) -> tupl
 prepare_layers = thread_worker(_prepare_layers)
 
 
-def _calc_layer_filter(layer: NapariImage, filter_type: NoiseFilterType, radius: float):
+def _calc_layer_filter(
+    layer: NapariImage, filter_type: NoiseFilterType, radius: float
+) -> tuple[np.ndarray | None, NapariImage]:
     if filter_type == NoiseFilterType.No or radius == 0:
         return None, layer
     return ImageView.calculate_filter(layer.data, parameters=(filter_type, radius)), layer
@@ -1038,7 +1049,7 @@ def _calc_layer_filter(layer: NapariImage, filter_type: NoiseFilterType, radius:
 calc_layer_filter = thread_worker(_calc_layer_filter)
 
 
-def _print_dict(dkt: MutableMapping, indent="") -> str:
+def _print_dict(dkt: MutableMapping[str, Any], indent: str = "") -> str:
     if not isinstance(dkt, MutableMapping):  # pragma: no cover
         logging.error("%s instead of dict passed to _print_dict", type(dkt))
         return indent + str(dkt)
@@ -1051,7 +1062,7 @@ def _print_dict(dkt: MutableMapping, indent="") -> str:
     return "\n".join(res)
 
 
-def _print_list(lst: list, prefix: str) -> str:
+def _print_list(lst: Sequence[Any], prefix: str) -> str:
     if not lst:
         return ""
     if len(lst) == 1:

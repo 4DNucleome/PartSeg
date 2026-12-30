@@ -10,8 +10,10 @@ import os
 import pprint
 import re
 import traceback
+from collections.abc import Mapping, MutableMapping
 from contextlib import suppress
 from importlib.metadata import PackageNotFoundError, version
+from typing import Any, TextIO
 
 import numpy as np
 import requests
@@ -42,7 +44,7 @@ from PartSeg import __version__, state_store
 from PartSeg.common_backend.python_syntax_highlight import Pylighter
 from PartSegCore.io_utils import find_problematic_leafs
 from PartSegCore.segmentation.algorithm_base import SegmentationLimitException
-from PartSegCore.utils import numpy_repr
+from PartSegCore.utils import ErrorInfo, numpy_repr
 
 try:
     from qtpy import QT5
@@ -55,7 +57,7 @@ _FEEDBACK_URL = "https://sentry.io/api/0/projects/{organization_slug}/{project_s
 )
 
 
-def _print_traceback(exception, file_):
+def _print_traceback(exception: BaseException, file_: TextIO) -> None:
     while True:
         print_exc(exception, file_=file_, fmt=Format(custom_var_printers=[(np.ndarray, numpy_repr)]))
         if exception.__cause__ is not None:
@@ -73,7 +75,13 @@ class ErrorDialog(QDialog):
     Dialog to present user the exception information. User can send error report (possible to add custom information).
     """
 
-    def __init__(self, exception: Exception, description: str, additional_notes: str = "", additional_info=None):
+    def __init__(
+        self,
+        exception: Exception,
+        description: str,
+        additional_notes: str = "",
+        additional_info: traceback.StackSummary | tuple[dict[str, Any], traceback.StackSummary] | None = None,
+    ) -> None:
         super().__init__()
         self.exception = exception
         self.additional_notes = additional_notes
@@ -113,7 +121,7 @@ class ErrorDialog(QDialog):
             exec_info = exc_info_from_error(exception)
             self.exception_tuple = event_from_exception(exec_info)
 
-    def setup_ui(self):
+    def setup_ui(self) -> None:
         layout = QVBoxLayout()
         info_text = QLabel(
             "If you see these dialog it not means that you do something wrong. "
@@ -146,10 +154,10 @@ class ErrorDialog(QDialog):
 
     if QT5:
 
-        def exec(self):
+        def exec(self) -> None:
             self.exec_()
 
-    def exec_(self):
+    def exec_(self) -> int | None:
         """
         Check if dialog should be shown  base on :py:data:`state_store.show_error_dialog`.
         If yes then show dialog. Otherwise print exception traceback on stderr.
@@ -161,7 +169,7 @@ class ErrorDialog(QDialog):
         super().exec_()
         return None
 
-    def create_issue(self):
+    def create_issue(self) -> None:
         """
         Create issue on github. This method is used when user disable error reporting.
         """
@@ -188,7 +196,7 @@ class ErrorDialog(QDialog):
 
         webbrowser.open(f"{url}{urllib.parse.urlencode(data)}")
 
-    def send_report(self):
+    def send_report(self) -> None:
         """
         Construct final error message and send it using sentry.
         """
@@ -250,9 +258,9 @@ class ExceptionListItem(QListWidgetItem):
     # TODO Prevent from reporting disc error
     def __init__(
         self,
-        exception: Exception | tuple[Exception, list],
+        exception: Exception | ErrorInfo,
         parent: QListWidget | None = None,
-    ):
+    ) -> None:
         if isinstance(exception, Exception):
             traceback_summary = None
         else:
@@ -271,12 +279,12 @@ class ExceptionList(QListWidget):
     List to store exceptions.
     """
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.itemDoubleClicked.connect(self.item_double_clicked)
 
     @staticmethod
-    def item_double_clicked(el: QListWidgetItem):
+    def item_double_clicked(el: QListWidgetItem) -> None:
         """
         If element clicked is :py:class:`ExceptionListItem` then open
         :py:class:`ErrorDialog` for reporting this error.
@@ -291,10 +299,10 @@ class ExceptionList(QListWidget):
 class DataImportErrorDialog(QDialog):
     def __init__(
         self,
-        errors: dict[str, Exception | list[tuple[str, dict]]],
+        errors: Mapping[str, Exception | list[tuple[str, MutableMapping[str, Any]]]],
         parent: QWidget | None = None,
         text: str = "During import data part of the entries was filtered out",
-    ):
+    ) -> None:
         super().__init__(parent)
         self.setWindowTitle("Data import error")
         self.setWindowIcon(QIcon(":/icons/error.png"))
@@ -335,7 +343,7 @@ class DataImportErrorDialog(QDialog):
         btn_layout.addWidget(copy_btn)
         self.layout().addLayout(btn_layout)
 
-    def _copy_to_clipboard(self):
+    def _copy_to_clipboard(self) -> None:
         res = ""
         for file_path, values in self.errors.items():
             res += f"{file_path}\n"
@@ -356,7 +364,15 @@ class QMessageFromException(QMessageBox):
 
     """
 
-    def __init__(self, icon, title, text, exception, standard_buttons=QMessageBox.StandardButton.Ok, parent=None):
+    def __init__(
+        self,
+        icon: QMessageBox.Icon,
+        title: str | None,
+        text: str | None,
+        exception: Exception | None,
+        standard_buttons: QMessageBox.StandardButton = QMessageBox.StandardButton.Ok,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(icon, title, text, standard_buttons, parent)
         self.exception = exception
         stream = io.StringIO()
@@ -366,12 +382,12 @@ class QMessageFromException(QMessageBox):
     @classmethod
     def critical(
         cls,
-        parent=None,
-        title="",
-        text="",
-        standard_buttons=QMessageBox.StandardButton.Ok,
-        default_button=QMessageBox.StandardButton.NoButton,
-        exception=None,
+        parent: QWidget | None = None,
+        title: str = "",
+        text: str = "",
+        standard_buttons: QMessageBox.StandardButton = QMessageBox.StandardButton.Ok,
+        default_button: QMessageBox.StandardButton = QMessageBox.StandardButton.NoButton,
+        exception: Exception | None = None,
     ) -> QMessageBox.StandardButton:  # pylint: disable=arguments-differ
         ob = cls(
             icon=QMessageBox.Icon.Critical,
@@ -387,12 +403,12 @@ class QMessageFromException(QMessageBox):
     @classmethod
     def information(
         cls,
-        parent=None,
-        title="",
-        text="",
-        standard_buttons=QMessageBox.StandardButton.Ok,
-        default_button=QMessageBox.StandardButton.NoButton,
-        exception=None,
+        parent: QWidget | None = None,
+        title: str = "",
+        text: str = "",
+        standard_buttons: QMessageBox.StandardButton = QMessageBox.StandardButton.Ok,
+        default_button: QMessageBox.StandardButton = QMessageBox.StandardButton.NoButton,
+        exception: Exception | None = None,
     ) -> QMessageBox.StandardButton:  # pylint: disable=arguments-differ
         ob = cls(
             icon=QMessageBox.Icon.Information,
@@ -408,12 +424,12 @@ class QMessageFromException(QMessageBox):
     @classmethod
     def question(
         cls,
-        parent=None,
-        title="",
-        text="",
-        standard_buttons=QMessageBox.StandardButton.Ok,
-        default_button=QMessageBox.StandardButton.NoButton,
-        exception=None,
+        parent: QWidget | None = None,
+        title: str = "",
+        text: str = "",
+        standard_buttons: QMessageBox.StandardButton = QMessageBox.StandardButton.Ok,
+        default_button: QMessageBox.StandardButton = QMessageBox.StandardButton.NoButton,
+        exception: Exception | None = None,
     ) -> QMessageBox.StandardButton:  # pylint: disable=arguments-differ
         ob = cls(
             icon=QMessageBox.Icon.Question,
@@ -429,12 +445,12 @@ class QMessageFromException(QMessageBox):
     @classmethod
     def warning(
         cls,
-        parent=None,
-        title="",
-        text="",
-        standard_buttons=QMessageBox.StandardButton.Ok,
-        default_button=QMessageBox.StandardButton.NoButton,
-        exception=None,
+        parent: QWidget | None = None,
+        title: str = "",
+        text: str = "",
+        standard_buttons: QMessageBox.StandardButton = QMessageBox.StandardButton.Ok,
+        default_button: QMessageBox.StandardButton = QMessageBox.StandardButton.NoButton,
+        exception: Exception | None = None,
     ) -> QMessageBox.StandardButton:  # pylint: disable=arguments-differ
         ob = cls(
             icon=QMessageBox.Icon.Warning,

@@ -11,8 +11,8 @@ from typing import Any
 
 import numpy as np
 from fonticon_fa6 import FA6S
-from qtpy.QtCore import Qt, Signal, Slot
-from qtpy.QtGui import QColor, QMouseEvent, QPainter, QPaintEvent
+from qtpy.QtCore import QEvent, Qt, Signal, Slot
+from qtpy.QtGui import QColor, QEnterEvent, QMouseEvent, QPainter, QPaintEvent, QShowEvent
 from qtpy.QtWidgets import (
     QApplication,
     QColorDialog,
@@ -38,7 +38,9 @@ from PartSegCore.utils import BaseModel
 _icon_selector = IconSelector()
 
 
-def add_alpha_channel(colors):
+def add_alpha_channel(
+    colors: np.ndarray[tuple[int, int], np.dtype[np.uint8]],
+) -> np.ndarray[tuple[int, int], np.dtype[np.uint8]]:
     if colors.shape[1] == 4:
         return colors
     new_label = np.zeros((colors.shape[0], 4), dtype=np.uint8)
@@ -48,19 +50,19 @@ def add_alpha_channel(colors):
 
 
 class _LabelShow(QWidget):
-    def __init__(self, label: np.ndarray):
+    def __init__(self, label: np.ndarray) -> None:
         super().__init__()
         self.image = None
         self.set_labels(label)
 
-    def set_labels(self, label):
+    def set_labels(self, label: np.ndarray[tuple[int, int], np.dtype[np.uint8]]) -> None:
         if label.ndim != 2 and label.shape[1] not in (3, 4):
             raise ValueError("Wrong array shape")  # pragma: no cover
         label = add_alpha_channel(label)
         self.image = NumpyQImage(label.reshape((1, *label.shape)))
         self.repaint()
 
-    def paintEvent(self, event: QPaintEvent):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         rect = self.rect()
         painter.drawRect(rect)
@@ -75,7 +77,7 @@ class LabelShow(QWidget):
     edit_labels_with_name = Signal(str, list)
     selected = Signal(str)
 
-    def __init__(self, name: str, label: list[Sequence[float]], removable, parent=None):
+    def __init__(self, name: str, label: list[Sequence[int]], removable: bool, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.label = label
         self.name = name
@@ -109,23 +111,23 @@ class LabelShow(QWidget):
         self.edit_btn.clicked.connect(self.edit_fun)
         self.radio_btn.toggled.connect(self.selected_fun)
 
-    def set_checked(self, val):
+    def set_checked(self, val: bool) -> None:
         self.radio_btn.setChecked(val)
         if self.removable:
             self.remove_btn.setDisabled(val)
 
     @Slot()
-    def remove_fun(self):
+    def remove_fun(self) -> None:
         if self.remove_btn.isEnabled():
             self.remove_labels.emit(self.name)
 
     @Slot()
-    def edit_fun(self):
+    def edit_fun(self) -> None:
         self.edit_labels_with_name.emit(self.name, deepcopy(self.label))
         self.edit_labels.emit(deepcopy(self.label))
 
     @Slot(bool)
-    def selected_fun(self):
+    def selected_fun(self) -> None:
         if self.radio_btn.isChecked():
             self.selected.emit(self.name)
 
@@ -134,14 +136,14 @@ class LabelChoose(QWidget):
     edit_signal = Signal(list)
     edit_with_name_signal = Signal(str, list)
 
-    def __init__(self, settings, parent=None):
+    def __init__(self, settings: ViewSettings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.settings = settings
         layout = QVBoxLayout()
         self.setLayout(layout)
 
     @Slot(str)
-    def change_scheme(self, name):
+    def change_scheme(self, name: str) -> None:
         self.settings.current_labels = name
         for i in range(self.layout().count()):
             el = self.layout().itemAt(i)
@@ -152,12 +154,12 @@ class LabelChoose(QWidget):
                     el.widget().set_checked(True)
 
     @Slot(str)
-    def remove(self, name: str):
+    def remove(self, name: str) -> None:
         if name in self.settings.label_color_dict:
             del self.settings.label_color_dict[name]
         self.refresh()
 
-    def refresh(self):
+    def refresh(self) -> None:
         for _ in range(self.layout().count()):
             el = self.layout().takeAt(0)
             if el.widget():
@@ -180,32 +182,32 @@ class LabelChoose(QWidget):
             self.layout().addWidget(label)
         self.layout().addStretch(1)
 
-    def _label_show(self, name: str, label: list[Sequence[float]], removable) -> LabelShow:
+    def _label_show(self, name: str, label: list[Sequence[int]], removable: bool) -> LabelShow:
         return LabelShow(name, label, removable, self)
 
-    def showEvent(self, _):
+    def showEvent(self, _: QShowEvent) -> None:
         self.refresh()
 
 
 class ColorShow(QLabel):
     """Widget to show chosen color. Change mouse cursor when above."""
 
-    def __init__(self, color, parent=None):
+    def __init__(self, color: Sequence[int], parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.color = color
         self._qcolor = QColor(*color)
 
-    def paintEvent(self, event: QPaintEvent):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.fillRect(event.rect(), self._qcolor)
 
-    def enterEvent(self, _event):  # pylint: disable=no-self-use
+    def enterEvent(self, _event: QEnterEvent) -> None:  # pylint: disable=no-self-use
         QApplication.setOverrideCursor(Qt.CursorShape.DragMoveCursor)
 
-    def leaveEvent(self, _event):  # pylint: disable=no-self-use
+    def leaveEvent(self, _event: QEvent) -> None:  # pylint: disable=no-self-use
         QApplication.restoreOverrideCursor()
 
-    def set_color(self, color):
+    def set_color(self, color: Sequence[int]) -> None:
         self.color = color
         self._qcolor = QColor(*color)
         self.repaint()
@@ -214,7 +216,7 @@ class ColorShow(QLabel):
 class LabelEditor(QWidget):
     """Widget for create label scheme."""
 
-    def __init__(self, settings: ViewSettings, parent=None):
+    def __init__(self, settings: ViewSettings, parent: QWidget | None = None) -> None:
         super().__init__(parent=parent)
         self.settings = settings
         self.color_list = []
@@ -251,13 +253,13 @@ class LabelEditor(QWidget):
         layout.addLayout(self.color_layout)
         self.setLayout(layout)
 
-    def _import_action(self):
+    def _import_action(self) -> None:
         dial = PLoadDialog(LabelsLoad, settings=self.settings, path=IO_LABELS_COLORMAP)
         if dial.exec_():
             res = dial.get_result()
             self.set_colors("", res.load_class.load(res.load_location))
 
-    def _export_action(self):
+    def _export_action(self) -> None:
         if not self.color_layout.count():
             return
         self.get_colors()
@@ -271,7 +273,7 @@ class LabelEditor(QWidget):
             res.save_class.save(res.save_destination, self.get_colors(), res.parameters)
 
     @Slot(str, list)
-    def set_colors(self, name: str, colors: list):
+    def set_colors(self, name: str, colors: Sequence[Sequence[int]]) -> None:
         for _ in range(self.color_layout.count()):
             el = self.color_layout.takeAt(0)
             if el.widget():
@@ -279,12 +281,12 @@ class LabelEditor(QWidget):
         for color in colors:
             self.color_layout.addWidget(ColorShow(color, self))
 
-    def remove_color(self):
+    def remove_color(self) -> None:
         if self.color_layout.count():
             el = self.color_layout.takeAt(self.color_layout.count() - 1)
             el.widget().deleteLater()
 
-    def add_color(self):
+    def add_color(self) -> None:
         color = self.color_picker.currentColor()
         self.color_layout.addWidget(ColorShow([color.red(), color.green(), color.blue()], self))
 
@@ -292,7 +294,7 @@ class LabelEditor(QWidget):
         count = self.color_layout.count()
         return [self.color_layout.itemAt(i).widget().color for i in range(count)]
 
-    def save(self):
+    def save(self) -> None:
         count = self.color_layout.count()
         if not count:
             return
@@ -300,14 +302,14 @@ class LabelEditor(QWidget):
         self.prohibited_names.add(rand_name)
         self.settings.label_color_dict[rand_name] = self.get_colors()
 
-    def mousePressEvent(self, e: QMouseEvent):
+    def mousePressEvent(self, e: QMouseEvent) -> None:
         child = self.childAt(e.pos())
         if not isinstance(child, ColorShow):
             self.chosen = None
             return
         self.chosen = child
 
-    def mouseMoveEvent(self, e: QMouseEvent):
+    def mouseMoveEvent(self, e: QMouseEvent) -> None:
         if self.chosen is None:
             return
         index = self.color_layout.indexOf(self.chosen)
@@ -315,7 +317,7 @@ class LabelEditor(QWidget):
         if index2 != index:
             self.color_layout.insertWidget(index2, self.chosen)
 
-    def mouseReleaseEvent(self, e: QMouseEvent):
+    def mouseReleaseEvent(self, e: QMouseEvent) -> None:
         self.chosen = None
 
 
@@ -329,10 +331,10 @@ class LabelsLoad(LoadBase):
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: Sequence[str | BytesIO | Path],
         range_changed: Callable[[int, int], Any] | None = None,
         step_changed: Callable[[int], Any] | None = None,
-        metadata: dict | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> list[list[float]]:
         if isinstance(byt := load_locations[0], BytesIO):
             return json.loads(byt.read().decode("utf-8"))
@@ -340,7 +342,7 @@ class LabelsLoad(LoadBase):
             return json.load(f_p)
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "label_json"
 
 
@@ -348,18 +350,18 @@ class LabelsSave(SaveBase):
     __argument_class__ = BaseModel
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "label_json"
 
     @classmethod
     def save(
         cls,
         save_location: str | BytesIO | Path,
-        project_info,
-        parameters: dict | None = None,
-        range_changed=None,
-        step_changed=None,
-    ):
+        project_info: list[Sequence[int]],
+        parameters: dict[str, Any] | None = None,
+        range_changed: Callable[[int, int], Any] | None = None,
+        step_changed: Callable[[int], Any] | None = None,
+    ) -> None:
         if isinstance(save_location, BytesIO):
             save_location.write(json.dumps(project_info).encode("utf-8"))
             return

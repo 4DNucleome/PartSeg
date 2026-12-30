@@ -12,7 +12,7 @@ import local_migrator
 import numpy as np
 from fonticon_fa6 import FA6S
 from napari.utils import Colormap
-from qtpy.QtCore import QPointF, QRect, Qt, Signal
+from qtpy.QtCore import QPointF, QRect, Qt, Signal, SignalInstance
 from qtpy.QtGui import (
     QBrush,
     QColor,
@@ -69,11 +69,11 @@ class ColormapEdit(QWidget):
 
     double_clicked = Signal(float)  # On double click emit signal with current position factor.
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.color_list: list[Color] = []
         self.position_list: list[float] = []
-        self.move_ind = None
+        self.move_ind: int | None = None
         self.image = convert_colormap_to_image(Colormap([(0, 0, 0)]))
         self.setMinimumHeight(60)
 
@@ -95,12 +95,12 @@ class ColormapEdit(QWidget):
 
         painter.restore()
 
-    def refresh(self):
+    def refresh(self) -> None:
         """Recreate presented image and force repaint event."""
         self.image = convert_colormap_to_image(self._colormap())
         self.repaint()
 
-    def _get_color_ind(self, ratio) -> int | None:
+    def _get_color_ind(self, ratio: float) -> int | None:
         ind = bisect.bisect_left(self.position_list, ratio)
         if len(self.position_list) > ind and abs(self.position_list[ind] - ratio) < 0.01:
             return ind
@@ -108,7 +108,7 @@ class ColormapEdit(QWidget):
             return ind - 1
         return None
 
-    def _get_ratio(self, event: QMouseEvent, margin=10):
+    def _get_ratio(self, event: QMouseEvent, margin: int = 10) -> float | None:
         frame_margin = 10
         width = self.width() - 2 * frame_margin
         mouse_x = get_mouse_x(event)
@@ -162,7 +162,7 @@ class ColormapEdit(QWidget):
             return
         self.double_clicked.emit(ratio)
 
-    def add_color(self, position: float, color: Color):
+    def add_color(self, position: float, color: Color) -> None:
         """
         Add color to current colormap.
 
@@ -174,16 +174,16 @@ class ColormapEdit(QWidget):
         self.position_list.insert(ind, position)
         self.refresh()
 
-    def clear(self):
+    def clear(self) -> None:
         """
         Remove color markers. Reset to initial state.
         """
-        self.color_list = []
-        self.position_list = []
+        self.color_list: list[Color] = []
+        self.position_list: list[float] = []
         self.image = convert_colormap_to_image(Colormap([(0, 0, 0), (1, 1, 1)]))
         self.repaint()
 
-    def distribute_evenly(self):
+    def distribute_evenly(self) -> None:
         """
         Distribute color markers evenly.
         """
@@ -213,13 +213,13 @@ class ColormapEdit(QWidget):
         return Colormap(colors=color_list, controls=position_list)
 
     @colormap.setter
-    def colormap(self, val: Colormap):
+    def colormap(self, val: Colormap) -> None:
         """Colormap setter."""
         self.position_list = val.controls.tolist()
         self.color_list = [Color.from_tuple(x) for x in val.colors.tolist()]
         self.refresh()
 
-    def reverse(self):
+    def reverse(self) -> None:
         self.position_list = [1 - x for x in reversed(self.position_list)]
         self.color_list = list(reversed(self.color_list))
         self.refresh()
@@ -235,7 +235,7 @@ class ColormapCreator(QWidget):
     emitted on save button click. Contains current colormap in format accepted by :py:func:`create_color_map`
     """
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent=parent)
         self.color_picker = QColorDialog()
         self.color_picker.setWindowFlag(Qt.WindowType.Widget)
@@ -277,11 +277,11 @@ class ColormapCreator(QWidget):
         self.reverse_btn.clicked.connect(self.show_colormap.reverse)
         self.distribute_btn.clicked.connect(self.show_colormap.distribute_evenly)
 
-    def add_color(self, pos):
+    def add_color(self, pos: float) -> None:
         color = self.color_picker.currentColor()
         self.show_colormap.add_color(pos, color_from_qcolor(color))
 
-    def save(self):
+    def save(self) -> None:
         if self.show_colormap.colormap:
             self.colormap_selected.emit(self.show_colormap.colormap)
 
@@ -289,7 +289,7 @@ class ColormapCreator(QWidget):
         """:return: current colormap"""
         return self.show_colormap.colormap
 
-    def set_colormap(self, colormap: Colormap):
+    def set_colormap(self, colormap: Colormap) -> None:
         """Set current colormap."""
         self.show_colormap.colormap = colormap
         self.show_colormap.refresh()
@@ -298,7 +298,7 @@ class ColormapCreator(QWidget):
 class PColormapCreatorMid(ColormapCreator):
     """Class to add export and import buttons to ColormapCreator without full PColormapCreator."""
 
-    def __init__(self, settings: BaseSettings):
+    def __init__(self, settings: BaseSettings) -> None:
         super().__init__()
         self.settings = settings
         self.export_btn = QPushButton("Export")
@@ -310,13 +310,13 @@ class PColormapCreatorMid(ColormapCreator):
         self.export_btn.clicked.connect(self._export_action)
         self.import_btn.clicked.connect(self._import_action)
 
-    def _import_action(self):
+    def _import_action(self) -> None:
         dial = PLoadDialog(ColormapLoad, settings=self.settings, path=IO_LABELS_COLORMAP)
         if dial.exec_():
             res = dial.get_result()
             self.show_colormap.colormap = res.load_class.load(res.load_location)
 
-    def _export_action(self):
+    def _export_action(self) -> None:
         dial = PSaveDialog(
             ColormapSave,
             settings=self.settings,
@@ -332,7 +332,7 @@ class PColormapCreator(PColormapCreatorMid):
     :py:class:`~.ColormapCreator` variant which save result in :py:class:`.ViewSettings`.
     """
 
-    def __init__(self, settings: BaseSettings):
+    def __init__(self, settings: BaseSettings) -> None:
         super().__init__(settings)
         for i, el in enumerate(settings.get_from_profile("custom_colors", [])):
             self.color_picker.setCustomColor(
@@ -341,7 +341,7 @@ class PColormapCreator(PColormapCreatorMid):
         self.prohibited_names = set(self.settings.colormap_dict.keys())  # Prohibited name is added to reduce
         # probability of colormap cache collision
 
-    def _save_custom_colors(self):
+    def _save_custom_colors(self) -> None:
         colors = [color_from_qcolor(self.color_picker.customColor(i)) for i in range(self.color_picker.customCount())]
         self.settings.set_in_profile("custom_colors", colors)
 
@@ -349,14 +349,14 @@ class PColormapCreator(PColormapCreatorMid):
         """Save custom colors on hide."""
         self._save_custom_colors()
 
-    def save(self):
+    def save(self) -> None:
         if self.show_colormap.colormap:
             rand_name = custom_name_generate(self.prohibited_names, self.settings.colormap_dict)
             save_colormap_in_settings(self.settings, self.show_colormap.colormap, rand_name)
             self.colormap_selected.emit(self.settings.colormap_dict[rand_name][0])
 
 
-def save_colormap_in_settings(settings: ViewSettings, colormap: Colormap, name: str):
+def save_colormap_in_settings(settings: ViewSettings, colormap: Colormap, name: str) -> None:
     colors = list(colormap.colors)
     positions = list(colormap.controls)
     if positions[0] != 0:
@@ -393,8 +393,14 @@ class ChannelPreview(QWidget):
     """Signal with name of colormap (name)"""
 
     def __init__(
-        self, colormap: Colormap, accepted: bool, name: str, removable: bool = False, used: bool = False, parent=None
-    ):
+        self,
+        colormap: Colormap,
+        accepted: bool,
+        name: str,
+        removable: bool = False,
+        used: bool = False,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
         self.image = convert_colormap_to_image(colormap)
         self.colormap = colormap
@@ -436,12 +442,12 @@ class ChannelPreview(QWidget):
         self.setMinimumHeight(max(metrics.height(), self.edit_btn.minimumHeight(), self.checked.minimumHeight()) + 20)
         self.setToolTip(self.name)
 
-    def _selection_changed(self, _=None):
+    def _selection_changed(self, _: typing.Any = None) -> None:
         chk = self.checked.isChecked()
         self.selection_changed.emit(self.name, chk)
         self.remove_btn.setEnabled(not chk and self.removable)
 
-    def set_blocked(self, block):
+    def set_blocked(self, block: bool) -> None:
         """Set if block possibility of remove or uncheck."""
         self.checked.setDisabled(block)
         if self.removable and not block:
@@ -451,20 +457,20 @@ class ChannelPreview(QWidget):
             self.remove_btn.setDisabled(True)
 
     @property
-    def state_changed(self):
+    def state_changed(self) -> SignalInstance:
         """Inner checkbox stateChanged signal."""
         return self.checked.stateChanged
 
     @property
-    def is_checked(self):
+    def is_checked(self) -> bool:
         """If colormap is selected."""
         return self.checked.isChecked()
 
-    def set_chosen(self, state: bool):
+    def set_chosen(self, state: bool) -> None:
         """Set selection of check box."""
         self.checked.setChecked(state)
 
-    def paintEvent(self, event: QPaintEvent):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         layout = self.layout()
         first_el = layout.itemAt(0).widget()
@@ -492,11 +498,14 @@ class ColormapList(QWidget):
     """Hide or show colormap"""
 
     def __init__(
-        self, colormap_map: dict[str, tuple[Colormap, bool]], selected: Iterable[str] | None = None, parent=None
-    ):
+        self,
+        colormap_map: dict[str, tuple[Colormap, bool]],
+        selected: Iterable[str] | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent=parent)
         self._selected = set() if selected is None else set(selected)
-        self._blocked = set()
+        self._blocked: set[str] = set()
         self.current_columns = 1
         self.colormap_map = colormap_map
         self._widget_dict: dict[str, ChannelPreview] = {}
@@ -517,14 +526,14 @@ class ColormapList(QWidget):
         layout.addWidget(self.scroll_area)
         self.setLayout(layout)
 
-    def showEvent(self, event: QShowEvent):
+    def showEvent(self, event: QShowEvent) -> None:
         self.refresh()
 
     def get_selected(self) -> set[str]:
         """Already selected colormaps."""
         return self._selected
 
-    def change_selection(self, name, selected):
+    def change_selection(self, name: str, selected: bool) -> None:
         if selected:
             self._selected.add(name)
         else:
@@ -535,18 +544,18 @@ class ColormapList(QWidget):
         """Channels that cannot be turn of and remove."""
         return self._blocked
 
-    def _get_columns(self):
+    def _get_columns(self) -> int:
         return max(1, self.width() // 500)
 
-    def resizeEvent(self, event: QResizeEvent):
+    def resizeEvent(self, event: QResizeEvent) -> None:
         if self._get_columns() != self.current_columns:
             self.refresh()
             self.central_widget.repaint()
 
-    def refresh(self):
+    def refresh(self) -> None:
         layout: QGridLayout = self.grid_layout
         cache_dict: dict[str, ChannelPreview] = {}
-        self._widget_dict = {}
+        self._widget_dict: dict[str, ChannelPreview] = {}
         for _ in range(layout.count()):
             el: ChannelPreview = layout.takeAt(0).widget()
             if el.name in self.colormap_map:
@@ -599,11 +608,11 @@ class ColormapList(QWidget):
         """
         self._widget_dict[name].set_chosen(state)
 
-    def get_colormap_widget(self, name) -> ChannelPreview:
+    def get_colormap_widget(self, name: str) -> ChannelPreview:
         """Access to widget showing colormap. Created for testing purpose."""
         return self._widget_dict[name]
 
-    def _remove_request(self, name):
+    def _remove_request(self, name: str) -> None:
         _, removable = self.colormap_map[name]
         if not removable:
             raise ValueError(f"ColorMap {name} is protected from remove")
@@ -622,7 +631,7 @@ class PColormapList(ColormapList):
         for protect used channels from uncheck or remove
     """
 
-    def __init__(self, settings: ViewSettings, control_names: list[str]):
+    def __init__(self, settings: ViewSettings, control_names: list[str]) -> None:
         super().__init__(settings.colormap_dict)
         settings.colormap_dict.colormap_removed.connect(self.refresh)
         settings.colormap_dict.colormap_added.connect(self.refresh)
@@ -633,7 +642,7 @@ class PColormapList(ColormapList):
     def get_selected(self) -> set[str]:
         return set(self.settings.chosen_colormap)
 
-    def change_selection(self, name, selected):
+    def change_selection(self, name: str, selected: bool) -> None:
         self.visibility_colormap_change.emit(name, selected)
         self.settings.chosen_colormap_change(name, selected)
 
@@ -646,7 +655,7 @@ class PColormapList(ColormapList):
                 blocked.add(self.settings.get_channel_colormap_name(el, i))
         return blocked
 
-    def _change_colormap_visibility(self, name, visible):
+    def _change_colormap_visibility(self, name: str, visible: bool) -> None:
         colormaps = set(self.settings.chosen_colormap)
         if visible:
             colormaps.add(name)
@@ -660,18 +669,18 @@ class ColormapSave(SaveBase):
     __argument_class__ = BaseModel
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "colormap_json"
 
     @classmethod
     def save(
         cls,
         save_location: str | BytesIO | Path,
-        project_info,
-        parameters: dict | None = None,
-        range_changed=None,
-        step_changed=None,
-    ):
+        project_info: Colormap,
+        parameters: dict[str, typing.Any] | None = None,
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         with open(save_location, "w") as f:
             json.dump(project_info, f, cls=local_migrator.Encoder, indent=4)
 
@@ -684,16 +693,16 @@ class ColormapLoad(LoadBase):
     __argument_class__ = BaseModel
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "colormap_json"
 
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
+        metadata: dict[str, typing.Any] | None = None,
     ) -> Colormap:
         with open(load_locations[0]) as f:
             return json.load(f, object_hook=local_migrator.object_hook)

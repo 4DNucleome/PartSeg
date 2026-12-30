@@ -2,7 +2,7 @@ import typing
 from os.path import basename, dirname, isdir, isfile
 from pathlib import Path
 
-from qtpy.QtWidgets import QFileDialog
+from qtpy.QtWidgets import QFileDialog, QWidget
 
 from PartSegCore.io_utils import LoadBase
 
@@ -24,10 +24,10 @@ class IOMethodMock:
 
     __fields__: typing.ClassVar[dict[str, typing.Any]] = {}
 
-    def __init__(self, name: str):
+    def __init__(self, name: str) -> None:
         self.name = name
 
-    def __call__(self, *args, **kwargs):
+    def __call__(self, *args: typing.Any, **kwargs: typing.Any) -> "IOMethodMock":
         return self
 
     def get_name(self) -> str:
@@ -52,7 +52,7 @@ class IOMethodMock:
         return False
 
     @staticmethod
-    def get_fields() -> list:
+    def get_fields() -> list[typing.Any]:
         return []
 
     @staticmethod
@@ -60,7 +60,7 @@ class IOMethodMock:
         return 1
 
     @staticmethod
-    def save(*args, **kwargs):
+    def save(*args: typing.Any, **kwargs: typing.Any) -> None:
         """For keep compatibility with SaveBase."""
 
 
@@ -68,9 +68,9 @@ class LoadRegisterFileDialog(QFileDialog):
     def __init__(
         self,
         io_register: IORegister,
-        caption,
-        parent=None,
-    ):
+        caption: str,
+        parent: QWidget | None = None,
+    ) -> None:
         if isinstance(io_register, str):
             io_register = {io_register: IOMethodMock(io_register)}
         if isinstance(io_register, list):
@@ -86,10 +86,10 @@ class CustomLoadDialog(LoadRegisterFileDialog):
     def __init__(
         self,
         load_register: IORegister,
-        parent=None,
-        caption="Load file",
+        parent: QWidget | None = None,
+        caption: str = "Load file",
         history: list[str] | None = None,
-    ):
+    ) -> None:
         super().__init__(load_register, caption, parent)
         self.setOption(QFileDialog.Option.DontUseNativeDialog, True)
         self.setFileMode(QFileDialog.FileMode.ExistingFile)
@@ -100,7 +100,7 @@ class CustomLoadDialog(LoadRegisterFileDialog):
             history = self.history() + history
             self.setHistory(history)
 
-    def accept(self):
+    def accept(self) -> None:
         selected_files = [
             x for x in self.selectedFiles() if self.fileMode == QFileDialog.FileMode.Directory or isfile(x)
         ]
@@ -133,10 +133,10 @@ class PLoadDialog(CustomLoadDialog):
         settings: "BaseSettings",
         path: str,
         default_directory: str | None = None,
-        filter_path="",
-        parent=None,
-        caption="Load file",
-    ):
+        filter_path: str = "",
+        parent: QWidget | None = None,
+        caption: str = "Load file",
+    ) -> None:
         if default_directory is None:
             default_directory = str(Path.home())
         super().__init__(
@@ -152,7 +152,7 @@ class PLoadDialog(CustomLoadDialog):
         if self.filter_path:
             self.selectNameFilter(self.settings.get(self.filter_path, ""))
 
-    def accept(self):
+    def accept(self) -> None:
         super().accept()
         if self.result() != QFileDialog.DialogCode.Accepted:
             return
@@ -169,7 +169,7 @@ class SelectDirectoryDialog(QFileDialog):
         settings: "BaseSettings",
         settings_path: str | list[str],
         default_directory: str | None = None,
-        parent=None,
+        parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent, "Select directory")
         if default_directory is None:

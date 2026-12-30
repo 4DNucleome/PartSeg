@@ -9,8 +9,19 @@ from enum import Enum
 
 from magicgui import register_type
 from magicgui.widgets import Combobox
-from qtpy.QtCore import QPointF, QRect, Qt, QTimer
-from qtpy.QtGui import QColor, QFontMetrics, QPainter, QPaintEvent, QPalette, QPolygonF
+from qtpy.QtCore import QEvent, QPointF, QRect, QSize, Qt, QTimer, SignalInstance
+from qtpy.QtGui import (
+    QColor,
+    QEnterEvent,
+    QFontMetrics,
+    QHideEvent,
+    QMouseEvent,
+    QPainter,
+    QPaintEvent,
+    QPalette,
+    QPolygonF,
+    QShowEvent,
+)
 from qtpy.QtWidgets import (
     QAbstractSpinBox,
     QComboBox,
@@ -35,14 +46,14 @@ class ChannelComboBox(QComboBox):
         """Return current channel. Starting from 0."""
         return Channel(self.currentIndex())
 
-    def set_value(self, val: Channel | int):
+    def set_value(self, val: Channel | int) -> None:
         """Set current channel . Starting from 0."""
         if isinstance(val, Channel):
             self.setCurrentIndex(val.value)
             return
         self.setCurrentIndex(val)
 
-    def change_channels_num(self, num: int):
+    def change_channels_num(self, num: int) -> None:
         """Change number of channels."""
         block = self.blockSignals(True)
         index = self.currentIndex()
@@ -57,12 +68,12 @@ class ChannelComboBox(QComboBox):
 class MguiChannelComboBox(Combobox):
     """Combobox for selecting channel index. Channel numeration starts from 1 for user and from 0 for developer."""
 
-    def change_channels_num(self, num: int):
+    def change_channels_num(self, num: int) -> None:
         """Change number of channels."""
         self.choices = [Channel(i) for i in range(num)]  # pylint: disable=attribute-defined-outside-init
         # TODO understand why pylint do not se choices property in magicgui
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: typing.Any) -> None:
         super().__init__(choices=[Channel(i) for i in range(10)], **kwargs)
 
 
@@ -82,7 +93,7 @@ class EnumComboBox(QEnumComboBox):
     :param parent: parent widget
     """
 
-    def __init__(self, enum, parent=None):
+    def __init__(self, enum: type[Enum], parent: QWidget | None = None) -> None:
         super().__init__(parent=parent, enum_class=enum)
 
     def get_value(self) -> EnumType:
@@ -90,14 +101,14 @@ class EnumComboBox(QEnumComboBox):
         return self.currentEnum()
 
     @property
-    def current_choose(self):
+    def current_choose(self) -> SignalInstance:
         """Current value as Enum member."""
         return self.currentEnumChanged
 
-    def _emit_signal(self):
+    def _emit_signal(self) -> None:
         self.current_choose.emit(self.get_value())
 
-    def set_value(self, value: EnumType | int):
+    def set_value(self, value: EnumType | int) -> None:
         """Set value with Eunum or int."""
         if isinstance(value, int):
             self.setCurrentIndex(value)
@@ -115,10 +126,10 @@ class Spacing(QWidget):
         title: str,
         data_sequence: typing.Sequence[float | int],
         unit: Units,
-        parent=None,
-        input_type: QAbstractSpinBox = QDoubleSpinBox,
+        parent: QWidget | None = None,
+        input_type: type[QAbstractSpinBox] = QDoubleSpinBox,
         data_range: tuple[float, float] = (0, 100000),
-    ):
+    ) -> None:
         """
         :param title: title of the widget
         :param data_sequence: initial values of the widget
@@ -155,18 +166,18 @@ class Spacing(QWidget):
         layout.addStretch(1)
         self.setLayout(layout)
 
-    def get_values(self):
+    def get_values(self) -> list[float]:
         return [x.value() / UNIT_SCALE[self.units.currentEnum().value] for x in self.elements]
 
-    def set_values(self, value_list):
+    def set_values(self, value_list: typing.Iterable[float]) -> None:
         for val, wid in zip(value_list, self.elements, strict=True):
             wid.setValue(val)
 
-    def get_unit_str(self):
+    def get_unit_str(self) -> str:
         return self.units.currentText() if self.has_units else ""
 
 
-def right_label(text):
+def right_label(text: str) -> QLabel:
     label = QLabel(text)
     label.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight)
     return label
@@ -186,7 +197,7 @@ class CustomSpinBox(QSpinBox):
     :param kwargs: keyword arguments passed to :py:class:`QSpinBox` constructor
     """
 
-    def __init__(self, *args, bounds=None, **kwargs):
+    def __init__(self, *args: typing.Any, bounds: tuple[float, float] | None = None, **kwargs: typing.Any) -> None:
         super().__init__(*args, **kwargs)
         self.setStepType(QAbstractSpinBox.StepType.AdaptiveDecimalStepType)
         if bounds is not None:
@@ -207,7 +218,7 @@ class CustomDoubleSpinBox(QDoubleSpinBox):
     :param kwargs: keyword arguments passed to :py:class:`QDoubleSpinBox` constructor
     """
 
-    def __init__(self, *args, bounds=None, **kwargs):
+    def __init__(self, *args: typing.Any, bounds: tuple[float, float] | None = None, **kwargs: typing.Any) -> None:
         super().__init__(*args, **kwargs)
         self.setStepType(QAbstractSpinBox.StepType.AdaptiveDecimalStepType)
         if bounds is not None:
@@ -226,14 +237,16 @@ class ProgressCircle(QWidget):
       This widget currently have no minimum size. You need to specify it in your code
     """
 
-    def __init__(self, background: QColor = "white", main_color: QColor = "darkCyan", parent=None):
+    def __init__(
+        self, background: QColor | str = "white", main_color: QColor | str = "darkCyan", parent: QWidget | None = None
+    ) -> None:
         super().__init__(parent)
         self.nominator = 1
         self.denominator = 1
         self.background_color = QColor(background)
         self.main_color = QColor(main_color)
 
-    def paintEvent(self, event: QPaintEvent):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -261,7 +274,7 @@ class ProgressCircle(QWidget):
         painter.drawPolygon(polygon)
         painter.restore()
 
-    def set_fraction(self, nominator, denominator=1):
+    def set_fraction(self, nominator: float, denominator: float = 1) -> None:
         """
         Set fraction.
 
@@ -283,7 +296,7 @@ class InfoLabel(QWidget):
     :param parent: passed to :py:class:`QWidget` constructor
     """
 
-    def __init__(self, text_list: list[str], delay: int = 10000, parent=None):
+    def __init__(self, text_list: list[str], delay: int = 10000, parent: QWidget | None = None) -> None:
         if len(text_list) == 0:
             raise ValueError("List of text to show should be non empty.")
         super().__init__(parent)
@@ -307,36 +320,36 @@ class InfoLabel(QWidget):
         self.setLayout(layout)
         self.change_text()
 
-    def mouseDoubleClickEvent(self, _):
+    def mouseDoubleClickEvent(self, _: QMouseEvent) -> None:
         """Force change text."""
         self.change_text()
         self.time = 0
         self.progress.set_fraction(self.time, self.delay)
 
-    def enterEvent(self, _):
+    def enterEvent(self, _: QEnterEvent) -> None:
         """Stop timer."""
         self.timer.stop()
 
-    def leaveEvent(self, _):
+    def leaveEvent(self, _: QEvent) -> None:
         """Start timer."""
         self.timer.start()
 
-    def showEvent(self, _):
+    def showEvent(self, _: QShowEvent) -> None:
         """Start timer."""
         self.timer.start()
 
-    def hideEvent(self, _):
+    def hideEvent(self, _: QHideEvent) -> None:
         """Stop timer."""
         self.timer.stop()
 
-    def one_step(self):
+    def one_step(self) -> None:
         self.time += self.time_step
         if self.time > self.delay:
             self.time = 0
             self.change_text()
         self.progress.set_fraction(self.time, self.delay)
 
-    def change_text(self):
+    def change_text(self) -> None:
         """Change text in cyclic mode."""
         self.label.setText(self.text_list[self.index])
         self.index = (self.index + 1) % len(self.text_list)
@@ -348,7 +361,7 @@ class TextShow(QTextEdit):
     Limit to show first :py:attr:`lines` without scroll bar.
     """
 
-    def __init__(self, lines=5, text="", parent=None):
+    def __init__(self, lines: int = 5, text: str = "", parent: QWidget | None = None) -> None:
         super().__init__(text, parent)
         self.lines = lines
         self.setReadOnly(True)
@@ -356,12 +369,12 @@ class TextShow(QTextEdit):
         p.setColor(QPalette.ColorRole.Base, p.color(self.backgroundRole()))
         self.setPalette(p)
 
-    def height(self):
+    def height(self) -> int:
         metrics = QFontMetrics(self.currentFont())
         height = metrics.height()
         return height * 5
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         s = super().sizeHint()
         metrics = QFontMetrics(self.currentFont())
         height = metrics.height()
@@ -372,10 +385,10 @@ class TextShow(QTextEdit):
 class Hline(QWidget):
     """Horizontal line."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setMinimumHeight(3)
 
-    def paintEvent(self, _):
+    def paintEvent(self, _: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.drawLine(0, 0, self.width(), 0)

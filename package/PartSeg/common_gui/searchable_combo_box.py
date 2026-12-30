@@ -1,7 +1,9 @@
+from typing import Any
+
 from packaging.version import parse
 from qtpy import QT_VERSION
 from qtpy.QtCore import Qt, Signal
-from qtpy.QtWidgets import QComboBox, QCompleter
+from qtpy.QtWidgets import QComboBox, QCompleter, QWidget
 
 
 class SearchComboBox(QComboBox):
@@ -12,7 +14,7 @@ class SearchComboBox(QComboBox):
     if parse(QT_VERSION) < parse("5.14.0"):
         textActivated = Signal(str)  # pragma: no cover
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setEditable(True)
         self.completer_object = QCompleter()
@@ -24,13 +26,13 @@ class SearchComboBox(QComboBox):
         if parse(QT_VERSION) < parse("5.14.0"):  # pragma: no cover
             self.currentIndexChanged.connect(self._text_activated)
 
-    def _text_activated(self):  # pragma: no cover
+    def _text_activated(self) -> None:  # pragma: no cover
         self.textActivated.emit(self.currentText())
 
-    def addItem(self, *args):
+    def addItem(self, *args: Any) -> None:
         super().addItem(*args)
         self.completer_object.setModel(self.model())
 
-    def addItems(self, *args):
+    def addItems(self, *args: Any) -> None:
         super().addItems(*args)
         self.completer_object.setModel(self.model())

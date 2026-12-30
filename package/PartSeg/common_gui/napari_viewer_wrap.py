@@ -1,14 +1,22 @@
+from collections.abc import Iterable, Sequence
 from contextlib import suppress
+from typing import Any
 
+import numpy as np
 from napari import Viewer as NViewer
+from napari.layers import Image as NapariImage
+from napari.layers import Labels, Points
 from napari.utils.colormaps import Colormap
+from numpy import typing as npt
 from qtpy.QtWidgets import QCheckBox, QFormLayout, QPushButton, QWidget
 
 from PartSeg.common_backend.base_settings import BaseSettings
 
 
 class SynchronizeWidget(QWidget):
-    def __init__(self, settings: BaseSettings, viewer: NViewer, partseg_viewer_name, parent=None):
+    def __init__(
+        self, settings: BaseSettings, viewer: NViewer, partseg_viewer_name: str, parent: QWidget | None = None
+    ) -> None:
         super().__init__(parent=parent)
         self.settings = settings
         self.viewer = viewer
@@ -54,12 +62,14 @@ class SynchronizeWidget(QWidget):
         ]
         return [self.settings.colormap_dict[name][0] for name in colormaps_name]
 
-    def _clean_layers(self, layers_list):
+    def _clean_layers(self, layers_list: Iterable[str]) -> None:
         for name in layers_list:
             with suppress(KeyError, ValueError):
                 del self.viewer.layers[name]
 
-    def _substitute_image_layer(self, name, data, scale, cmap, name_list):
+    def _substitute_image_layer(
+        self, name: str, data: np.ndarray, scale: Sequence[float] | None, cmap: Colormap | None, name_list: set[str]
+    ) -> NapariImage:
         if name in name_list and name in self.viewer.layers:
             try:
                 layer = self.viewer.layers[name]
@@ -81,7 +91,9 @@ class SynchronizeWidget(QWidget):
             name_list.remove(layer.name)
         return layer
 
-    def _substitute_labels_layer(self, name, data, scale, name_list):
+    def _substitute_labels_layer(
+        self, name: str, data: npt.NDArray[np.integer | np.bool_], scale: Sequence[float] | None, name_list: set[str]
+    ) -> Labels:
         if name in name_list and name in self.viewer.layers:
             try:
                 layer = self.viewer.layers[name]
@@ -101,7 +113,9 @@ class SynchronizeWidget(QWidget):
             name_list.remove(layer.name)
         return layer
 
-    def _substitute_points_layer(self, name, data, scale, name_list):
+    def _substitute_points_layer(
+        self, name: str, data: np.ndarray, scale: Sequence[float], name_list: set[str]
+    ) -> Points:
         if name in name_list and name in self.viewer.layers:
             try:
                 layer = self.viewer.layers[name]
@@ -120,11 +134,11 @@ class SynchronizeWidget(QWidget):
             name_list.remove(layer.name)
         return layer
 
-    def _sync_image(self):
+    def _sync_image(self) -> None:
         if self.sync_image_chk.isChecked():
             self.sync_image()
 
-    def sync_image(self):
+    def sync_image(self) -> None:
         """
         Sync image and mask from PartSeg.
         """
@@ -145,11 +159,11 @@ class SynchronizeWidget(QWidget):
         self._clean_layers(image_layers)
         self.layer_name_dict["image"] = current_layers
 
-    def _sync_roi(self):
+    def _sync_roi(self) -> None:
         if self.sync_ROI_chk.isChecked():
             self.sync_roi()
 
-    def sync_roi(self):
+    def sync_roi(self) -> None:
         """
         Sync ROI and alternative representation form PartSeg.
         """
@@ -168,11 +182,11 @@ class SynchronizeWidget(QWidget):
         self._clean_layers(roi_layers)
         self.layer_name_dict["roi"] = current_layers
 
-    def _sync_additional(self):
+    def _sync_additional(self) -> None:
         if self.sync_additional_chk.isChecked():
             self.sync_additional()
 
-    def sync_additional(self):
+    def sync_additional(self) -> None:
         """Sync additional layers from PartSeg."""
         additional_layers = set(self.layer_name_dict.get("additional", []))
         scale = self.settings.image.normalized_scaling()
@@ -192,11 +206,11 @@ class SynchronizeWidget(QWidget):
         self._clean_layers(additional_layers)
         self.layer_name_dict["additional"] = current_layers
 
-    def _sync_points(self):
+    def _sync_points(self) -> None:
         if self.sync_points_chk.isChecked():
             self.sync_points()
 
-    def sync_points(self):
+    def sync_points(self) -> None:
         points_layers = set(self.layer_name_dict.get("points", []))
 
         if self.settings.points is not None:
@@ -213,7 +227,7 @@ class Viewer(NViewer):
 
     _napari_app_id = False
 
-    def __init__(self, settings: BaseSettings, partseg_viewer_name: str, **kwargs):
+    def __init__(self, settings: BaseSettings, partseg_viewer_name: str, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self._settings = settings
         self._sync_widget = SynchronizeWidget(settings, self, partseg_viewer_name)
@@ -222,7 +236,7 @@ class Viewer(NViewer):
 
     def create_initial_layers(
         self, image: bool = True, roi: bool = True, additional_layers: bool = False, points: bool = True
-    ):
+    ) -> None:
         """
         Synchronize give set of layers.
 

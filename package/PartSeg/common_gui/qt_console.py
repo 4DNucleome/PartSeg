@@ -5,27 +5,28 @@ Code from https://github.com/napari/napari-console.
 # pylint: disable=no-value-for-parameter,unexpected-keyword-arg
 import re
 import sys
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ipykernel.connect import get_connection_file
 from ipykernel.inprocess.ipkernel import InProcessInteractiveShell
 from ipykernel.zmqshell import ZMQInteractiveShell
 from IPython import get_ipython
 from IPython.terminal.interactiveshell import TerminalInteractiveShell
+from napari.utils.events import Event
 from qtconsole.client import QtKernelClient
 from qtconsole.inprocess import QtInProcessKernelManager
 from qtconsole.rich_jupyter_widget import RichJupyterWidget
-from qtpy.QtGui import QColor
+from qtpy.QtGui import QCloseEvent, QColor
 
 if TYPE_CHECKING:  # pragma: no cover
     from PartSeg.common_gui.main_window import BaseMainWindow
 
 
-def _empty_push(_):
+def _empty_push(_: Any) -> None:
     """Empty function for push."""
 
 
-def str_to_rgb(arg):
+def str_to_rgb(arg: str) -> list[int]:
     """Convert an rgb string 'rgb(x,y,z)' to a list of ints [x,y,z]."""
     return list(map(int, re.match(r"rgb\((\d+),\s*(\d+),\s*(\d+)\)", arg).groups()))
 
@@ -69,7 +70,7 @@ class QtConsole(RichJupyterWidget):  # pylint: disable=abstract-method
         Shell for the kernel if it exists, None otherwise.
     """
 
-    def __init__(self, main_window: "BaseMainWindow"):
+    def __init__(self, main_window: "BaseMainWindow") -> None:
         super().__init__()
 
         self.main_window = main_window
@@ -136,7 +137,7 @@ class QtConsole(RichJupyterWidget):  # pylint: disable=abstract-method
 
         self.enable_calltips = False
 
-    def _update_theme(self, event=None):
+    def _update_theme(self, event: Event | None = None) -> None:
         """Update the napari GUI theme."""
         from napari.qt import get_stylesheet  # noqa: PLC0415
         from napari.utils.theme import get_theme, template  # noqa: PLC0415
@@ -154,7 +155,7 @@ class QtConsole(RichJupyterWidget):  # pylint: disable=abstract-method
         bracket_color = QColor(*str_to_rgb(theme["highlight"]))
         self._bracket_matcher.format.setBackground(bracket_color)
 
-    def closeEvent(self, event):
+    def closeEvent(self, event: QCloseEvent) -> None:
         """Clean up the integrated console in napari."""
         if self.kernel_client is not None:
             self.kernel_client.stop_channels()

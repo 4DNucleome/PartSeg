@@ -7,7 +7,7 @@ from qtpy.QtWidgets import QDialog, QGridLayout, QLabel, QPushButton
 
 
 class DirectoryDialog(QDialog):
-    def __init__(self, path_to_directory, additional_text=""):
+    def __init__(self, path_to_directory: str, additional_text: str = "") -> None:
         super().__init__()
         self.setWindowTitle("Path dialog")
         self.path_to_directory = path_to_directory
@@ -28,7 +28,7 @@ class DirectoryDialog(QDialog):
         layout.addWidget(open_btn, 2, 1)
         self.setLayout(layout)
 
-    def open_folder(self):
+    def open_folder(self) -> None:
         if sys.platform in ["linux", "linux2"]:
             subprocess.Popen(["xdg-open", self.path_to_directory])  # nosec
         elif sys.platform == "darwin":

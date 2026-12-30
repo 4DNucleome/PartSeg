@@ -4,7 +4,7 @@ from qtpy.QtWidgets import QCheckBox
 
 
 class LockCheckBox(QCheckBox):
-    def paintEvent(self, event: QPaintEvent):
+    def paintEvent(self, event: QPaintEvent) -> None:
         rect = event.rect()
         painter = QPainter(self)
         color = painter.pen().color()

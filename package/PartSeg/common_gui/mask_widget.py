@@ -1,5 +1,6 @@
 from contextlib import suppress
 from functools import partial
+from typing import Any
 
 from qtpy.QtCore import Signal
 from qtpy.QtWidgets import QCheckBox, QDialog, QHBoxLayout, QLabel, QPushButton, QSpinBox, QVBoxLayout, QWidget
@@ -11,14 +12,14 @@ from PartSegCore.mask_create import MaskProperty
 from PartSegCore.segmentation.algorithm_base import calculate_operation_radius
 
 
-def off_widget(widget: QWidget, combo_box: QEnumComboBox, _val=None):
+def off_widget(widget: QWidget, combo_box: QEnumComboBox, _val: Any = None) -> None:
     widget.setDisabled(combo_box.currentEnum() == RadiusType.NO)
 
 
 class MaskWidget(QWidget):
     values_changed = Signal()
 
-    def __init__(self, settings: ImageSettings, parent=None):
+    def __init__(self, settings: ImageSettings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setContentsMargins(0, 0, 0, 0)
         self.settings = settings
@@ -68,7 +69,7 @@ class MaskWidget(QWidget):
         self.reversed_mask.stateChanged.connect(self._value_changed_wrap)
         self.setup_ui()
 
-    def setup_ui(self):
+    def setup_ui(self) -> None:
         layout = QVBoxLayout()
         layout1 = QHBoxLayout()
         layout1.addWidget(QLabel("Dilate mask:"))
@@ -104,7 +105,7 @@ class MaskWidget(QWidget):
         self.setLayout(layout)
         self.dilate_change()
 
-    def _value_changed_wrap(self, _val=None):
+    def _value_changed_wrap(self, _val: Any = None) -> None:
         # noinspection PyUnresolvedReferences
         self.values_changed.emit()
 
@@ -116,7 +117,7 @@ class MaskWidget(QWidget):
             return [int(x + 0.5) for x in radius]
         return int(radius)
 
-    def dilate_change(self):
+    def dilate_change(self) -> None:
         if self.dilate_radius.value() == 0 or self.dilate_dim.currentEnum() == RadiusType.NO:
             self.radius_information.setText("Dilation radius: 0")
         else:
@@ -126,7 +127,7 @@ class MaskWidget(QWidget):
             else:
                 self.radius_information.setText(f"Dilation radius: {dilate_radius}")
 
-    def get_mask_property(self):
+    def get_mask_property(self) -> MaskProperty:
         return MaskProperty(
             dilate=self.dilate_dim.currentEnum() if self.dilate_radius.value() != 0 else RadiusType.NO,
             dilate_radius=self.dilate_radius.value() if self.dilate_dim.currentEnum() != RadiusType.NO else 0,
@@ -137,7 +138,7 @@ class MaskWidget(QWidget):
             reversed_mask=self.reversed_mask.isChecked(),
         )
 
-    def set_mask_property(self, prop: MaskProperty):
+    def set_mask_property(self, prop: MaskProperty) -> None:
         self.dilate_dim.setCurrentEnum(prop.dilate)
         self.dilate_radius.setValue(prop.dilate_radius)
         self.fill_holes.setCurrentEnum(prop.fill_holes)
@@ -148,7 +149,7 @@ class MaskWidget(QWidget):
 
 
 class MaskDialogBase(QDialog):
-    def __init__(self, settings: BaseSettings):
+    def __init__(self, settings: BaseSettings) -> None:
         super().__init__()
         self.setWindowTitle("Mask manager")
         self.settings = settings
@@ -195,11 +196,11 @@ class MaskDialogBase(QDialog):
             self.mask_widget.set_mask_property(mask_prop)
         self.mask_widget.values_changed.connect(self.values_changed)
 
-    def set_next(self):
+    def set_next(self) -> None:
         if self.settings.history_redo_size():
             self.mask_widget.set_mask_property(self.settings.history_next_element().mask_property)
 
-    def values_changed(self):
+    def values_changed(self) -> None:
         if (
             self.settings.history_redo_size()
             and self.mask_widget.get_mask_property() == self.settings.history_next_element().mask_property
@@ -208,13 +209,13 @@ class MaskDialogBase(QDialog):
         else:
             self.next_button.setText("Next mask (new)")
 
-    def reset_next_fun(self):
+    def reset_next_fun(self) -> None:
         self.settings.history_redo_clean()
         self.next_button.setText("Next mask (new)")
         self.reset_next_btn.setDisabled(True)
 
-    def next_mask(self):
+    def next_mask(self) -> None:
         raise NotImplementedError
 
-    def prev_mask(self):
+    def prev_mask(self) -> None:
         raise NotImplementedError
