@@ -1554,6 +1554,9 @@ def _rescale_image(data: np.ndarray):
         return data
     if np.issubdtype(data.dtype, np.integer) and data.min() >= 0 and data.max() < 255:
         return data.astype(np.uint8)
+    if np.issubdtype(data.dtype, np.signedinteger):
+        # the range of signed data may not fit in its dtype
+        data = data.astype(np.float64)
     min_val = data.min()
     max_val = data.max()
     return ((data - min_val) / ((max_val - min_val) / 254)).astype(np.uint8)
