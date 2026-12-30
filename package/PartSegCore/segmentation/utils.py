@@ -1,8 +1,9 @@
 import numpy as np
+import numpy.typing as npt
 import SimpleITK as sitk
 
 
-def close_small_holes(image, max_hole_size):
+def close_small_holes(image: npt.NDArray[np.integer | np.bool_], max_hole_size: int) -> npt.NDArray[np.integer]:
     if image.dtype == bool:
         image = image.astype(np.uint8)
     if len(image.shape) == 2 or (len(image.shape) == 3 and image.shape[0] == 1):

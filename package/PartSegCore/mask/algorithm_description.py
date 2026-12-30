@@ -1,3 +1,4 @@
+import typing
 import warnings
 
 from PartSegCore.algorithm_describe_base import AlgorithmSelection
@@ -29,7 +30,7 @@ MaskAlgorithmSelection.register(MorphologicalWatershed)
 MaskAlgorithmSelection.register(SplitImageOnParts)
 
 
-def __getattr__(name):  # pragma: no cover
+def __getattr__(name: str) -> typing.Any:  # pragma: no cover
     if name == "mask_algorithm_dict":
         warnings.warn(
             "mask_algorithm_dict is deprecated. Please use MaskAlgorithmSelection instead",

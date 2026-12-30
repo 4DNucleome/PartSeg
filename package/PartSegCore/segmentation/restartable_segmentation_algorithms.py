@@ -6,6 +6,7 @@ from collections import defaultdict
 from copy import deepcopy
 
 import numpy as np
+import numpy.typing as npt
 import SimpleITK
 from local_migrator import REGISTER, class_to_str, register_class, rename_key
 from pydantic import Field, validator
@@ -35,12 +36,14 @@ from PartSegCore.segmentation.watershed import BaseWatershed, WatershedSelection
 from PartSegCore.universal_const import Units
 from PartSegCore.utils import BaseModel, bisect
 from PartSegCore_compiled_backend.multiscale_opening import PyMSO, calculate_mu_mid
-from PartSegImage import Channel
+from PartSegImage import Channel, Image
+
+IntT = typing.TypeVar("IntT", bound=np.integer)
 
 REQUIRE_MASK_STR = "Need mask"
 
 
-def blank_operator(_x, _y):
+def blank_operator(_x: typing.Any, _y: typing.Any) -> typing.Any:
     raise NotImplementedError
 
 
@@ -53,31 +56,31 @@ class RestartableAlgorithm(ROIExtractionAlgorithm, ABC):
     :ivar dict ~.new_parameters: variable for store parameters for next run
     """
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: typing.Any) -> None:
         super().__init__()
         self.parameters: dict[str, typing.Any | None] = defaultdict(lambda: None)
         self.new_parameters = self.__argument_class__() if self.__new_style__ else {}  # pylint: disable=not-callable
 
-    def set_image(self, image):
+    def set_image(self, image: Image | None) -> None:
         self.parameters = defaultdict(lambda: None)
         super().set_image(image)
 
-    def set_mask(self, mask):
+    def set_mask(self, mask: npt.NDArray[np.integer | np.bool_] | None) -> None:
         super().set_mask(mask)
         self.parameters["threshold"] = None
 
-    def get_info_text(self):
+    def get_info_text(self) -> str:
         return "No info [Report this ass error]"
 
     def get_segmentation_profile(self) -> ROIExtractionProfile:
         return ROIExtractionProfile(name="", algorithm=self.get_name(), values=deepcopy(self.new_parameters))
 
     @classmethod
-    def support_time(cls):
+    def support_time(cls) -> bool:
         return False
 
     @classmethod
-    def support_z(cls):
+    def support_z(cls) -> bool:
         return True
 
     @abstractmethod
@@ -88,7 +91,7 @@ class RestartableAlgorithm(ROIExtractionAlgorithm, ABC):
 
 class BorderRimParameters(BorderRimBase.__argument_class__):
     @staticmethod
-    def header():
+    def header() -> str:
         return REQUIRE_MASK_STR
 
 
@@ -101,18 +104,18 @@ class BorderRim(RestartableAlgorithm):
     __argument_class__ = BorderRimParameters
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Border Rim"
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.distance = 0
         self.units = Units.nm
 
-    def get_info_text(self):
+    def get_info_text(self) -> str:
         return REQUIRE_MASK_STR if self.mask is None else ""
 
-    def calculation_run(self, _report_fun) -> ROIExtractionResult:
+    def calculation_run(self, _report_fun: typing.Callable[[str, int], None]) -> ROIExtractionResult:
         if self.mask is not None:
             result = BorderRimBase.border_mask(
                 mask=self.mask, voxel_size=self.image.spacing, **self.new_parameters.dict()
@@ -123,7 +126,7 @@ class BorderRim(RestartableAlgorithm):
 
 class MaskDistanceSplitParameters(MaskDistanceSplitBase.__argument_class__):
     @staticmethod
-    def header():
+    def header() -> str:
         return REQUIRE_MASK_STR
 
 
@@ -160,7 +163,7 @@ class ThresholdBaseAlgorithmParameters(BaseModel):
     )
 
     @validator("noise_filtering")
-    def _noise_filter_validate(cls, v):  # pylint: disable=no-self-use
+    def _noise_filter_validate(cls, v: typing.Any) -> typing.Any:  # pylint: disable=no-self-use
         if not isinstance(v, dict):
             return v
         algorithm = NoiseFilterSelection[v["name"]]
@@ -185,14 +188,14 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
 
     threshold_operator = staticmethod(blank_operator)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: typing.Any) -> None:
         super().__init__()
-        self.cleaned_image = None
-        self.threshold_image = None
-        self._sizes_array = []
+        self.cleaned_image: np.ndarray | None = None
+        self.threshold_image: npt.NDArray[np.integer] | None = None
+        self._sizes_array: npt.NDArray[np.integer] | list[int] = []
         self.components_num = 0
-        self.threshold_info = None
-        self.old_threshold_info = None
+        self.threshold_info: typing.Any = None
+        self.old_threshold_info: typing.Any = None
 
     def get_additional_layers(
         self, full_segmentation: np.ndarray | None = None
@@ -212,7 +215,7 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
             "no size filtering": AdditionalLayerDescription(data=full_segmentation, layer_type="labels"),
         }
 
-    def prepare_result(self, roi: np.ndarray) -> ROIExtractionResult:
+    def prepare_result(self, roi: npt.NDArray[np.integer]) -> ROIExtractionResult:
         """
         Collect data for result.
 
@@ -228,16 +231,16 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
             roi_annotation=annotation,
         )
 
-    def set_image(self, image):
+    def set_image(self, image: Image | None) -> None:
         super().set_image(image)
         self.threshold_info = None
 
-    def get_info_text(self):
+    def get_info_text(self) -> str:
         return f"Threshold: {self.threshold_info}\nSizes: " + ", ".join(
             map(str, self._sizes_array[1 : self.components_num + 1])
         )
 
-    def _lack_of_components(self):
+    def _lack_of_components(self) -> ROIExtractionResult:
         res = self.prepare_result(self.threshold_image.astype(np.uint8))
         info_text = (
             "Something wrong with chosen threshold. Please check it. "
@@ -266,7 +269,7 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
             return True
         return False
 
-    def _calculate_threshold(self, restarted: bool):
+    def _calculate_threshold(self, restarted: bool) -> bool:
         """Calculate threshold if cleaned image is changed."""
         if restarted or self.new_parameters.threshold != self.parameters["threshold"]:
             self.parameters["threshold"] = deepcopy(self.new_parameters.threshold)
@@ -274,7 +277,7 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
             return True
         return False
 
-    def _calculate_components(self, restarted: bool):
+    def _calculate_components(self, restarted: bool) -> bool:
         """Calculate components if threshold image is changed."""
         if restarted or self.new_parameters.side_connection != self.parameters["side_connection"]:
             self.parameters["side_connection"] = self.new_parameters.side_connection
@@ -286,7 +289,7 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
             return True
         return False
 
-    def _filter_by_size(self, restarted: bool) -> np.ndarray | None:
+    def _filter_by_size(self, restarted: bool) -> npt.NDArray[np.integer] | None:
         """Filter components by size if size filter is changed."""
         if restarted or self.new_parameters.minimum_size != self.parameters["size_filter"]:
             self.parameters["minimum_size"] = self.new_parameters.minimum_size
@@ -331,15 +334,17 @@ class ThresholdBaseAlgorithm(RestartableAlgorithm, ABC):
 
         return None
 
-    def clean(self):
+    def clean(self) -> None:
         super().clean()
         self.parameters: dict[str, typing.Any | None] = defaultdict(lambda: None)
         self.cleaned_image = None
         self.mask = None
 
-    def _threshold(self, image, thr=None):
+    def _threshold(
+        self, image: npt.NDArray[np.number], thr: type[BaseThreshold] | None = None
+    ) -> npt.NDArray[np.integer]:
         if thr is None:
-            thr: BaseThreshold = ThresholdSelection[self.new_parameters.threshold.name]
+            thr = ThresholdSelection[self.new_parameters.threshold.name]
         mask, thr_val = thr.calculate_mask(
             image, self.mask, self.new_parameters.threshold.values, self.threshold_operator
         )
@@ -367,7 +372,7 @@ class LowerThresholdAlgorithm(OneThresholdAlgorithm):
     threshold_operator = staticmethod(operator.gt)
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Lower threshold"
 
 
@@ -381,7 +386,7 @@ class UpperThresholdAlgorithm(OneThresholdAlgorithm):
     threshold_operator = staticmethod(operator.lt)
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Upper threshold"
 
 
@@ -391,14 +396,14 @@ class TwoThreshold(BaseModel):
     upper_threshold: float = Field(10000, ge=0, le=10**6)
 
 
-def _to_two_thresholds(dkt):
+def _to_two_thresholds(dkt: dict[str, typing.Any]) -> dict[str, typing.Any]:
     dkt["threshold"] = TwoThreshold(
         lower_threshold=dkt.pop("lower_threshold"), upper_threshold=dkt.pop("upper_threshold")
     )
     return dkt
 
 
-def _to_double_threshold(dkt):
+def _to_double_threshold(dkt: dict[str, typing.Any]) -> dict[str, typing.Any]:
     dkt["threshold"] = DoubleThresholdSelection(
         name=DoubleThreshold.get_name(),
         values=DoubleThresholdParams(
@@ -415,7 +420,7 @@ def _to_double_threshold(dkt):
     return dkt
 
 
-def _rename_algorithm(dkt):
+def _rename_algorithm(dkt: dict[str, typing.Any]) -> dict[str, typing.Any]:
     values = dkt["threshold"].values
     name = dkt["threshold"].name
     if name == "Base/Core":
@@ -442,28 +447,32 @@ class RangeThresholdAlgorithm(ThresholdBaseAlgorithm):
 
     __argument_class__ = RangeThresholdAlgorithmParameters
 
-    def _threshold(self, image, thr=None):
+    def _threshold(
+        self, image: npt.NDArray[np.number], thr: type[BaseThreshold] | None = None
+    ) -> npt.NDArray[np.integer]:
         if thr is None:
-            thr: BaseThreshold = RangeThresholdSelection[self.new_parameters.threshold.name]
+            thr = RangeThresholdSelection[self.new_parameters.threshold.name]
         mask, thr_val = thr.calculate_mask(image, self.mask, self.new_parameters.threshold.values, operator.ge)
         mask[mask == 2] = 0
         self.threshold_info = thr_val[::-1]
         return mask
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Range threshold"
 
 
 class TwoLevelThresholdBaseAlgorithm(ThresholdBaseAlgorithm, ABC):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
-        self.sprawl_area = None
-        self._original_output = None
+        self.sprawl_area: npt.NDArray[np.uint8] | None = None
+        self._original_output: npt.NDArray[np.integer] | None = None
 
-    def _threshold(self, image, thr=None):
+    def _threshold(
+        self, image: npt.NDArray[np.number], thr: type[BaseThreshold] | None = None
+    ) -> npt.NDArray[np.integer]:
         if thr is None:
-            thr: BaseThreshold = DoubleThresholdSelection[self.new_parameters.threshold.name]
+            thr = DoubleThresholdSelection[self.new_parameters.threshold.name]
         mask, thr_val = thr.calculate_mask(
             image, self.mask, self.new_parameters.threshold.values, self.threshold_operator
         )
@@ -483,7 +492,7 @@ class BaseThresholdFlowAlgorithmParameters(ThresholdBaseAlgorithmParameters):
     )
 
 
-def remove_object_touching_border(new_segment):
+def remove_object_touching_border(new_segment: npt.NDArray[IntT]) -> npt.NDArray[IntT]:
     non_one_dims = np.where(np.array(new_segment.shape) > 1)[0]
     slice_list = [slice(None)] * len(new_segment.shape)
     to_remove = set()
@@ -506,7 +515,7 @@ class BaseThresholdFlowAlgorithm(TwoLevelThresholdBaseAlgorithm, ABC):
     __argument_class__ = BaseThresholdFlowAlgorithmParameters
     new_parameters: BaseThresholdFlowAlgorithmParameters
 
-    def get_info_text(self):
+    def get_info_text(self) -> str:
         return (
             "Threshold: "
             + ", ".join(map(str, self.threshold_info))
@@ -516,21 +525,21 @@ class BaseThresholdFlowAlgorithm(TwoLevelThresholdBaseAlgorithm, ABC):
             + ", ".join(map(str, self.final_sizes[1:]))
         )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
-        self.finally_segment = None
-        self.final_sizes = []
+        self.finally_segment: npt.NDArray[np.integer] | None = None
+        self.final_sizes: npt.NDArray[np.integer] | list[int] = []
         self.threshold_info = [None, None]
 
-    def clean(self):
+    def clean(self) -> None:
         self.sprawl_area = None
         super().clean()
 
-    def set_image(self, image):
+    def set_image(self, image: Image | None) -> None:
         super().set_image(image)
         self.threshold_info = [None, None]
 
-    def calculation_run(self, report_fun) -> ROIExtractionResult | None:
+    def calculation_run(self, report_fun: typing.Callable[[str, int], None]) -> ROIExtractionResult | None:
         segment_data = super().calculation_run(report_fun)
         if segment_data is not None and self.components_num == 0:
             self.final_sizes = []
@@ -553,7 +562,7 @@ class BaseThresholdFlowAlgorithm(TwoLevelThresholdBaseAlgorithm, ABC):
             if self.threshold_operator(self.threshold_info[1], self.threshold_info[0]):
                 self.final_sizes = np.bincount(finally_segment.flat)
                 return self.prepare_result(self.finally_segment)
-            path_sprawl: BaseWatershed = WatershedSelection[self.new_parameters.flow_type.name]
+            path_sprawl: type[BaseWatershed] = WatershedSelection[self.new_parameters.flow_type.name]
             self.parameters["flow_type"] = self.new_parameters.flow_type
             new_segment = path_sprawl.sprawl(
                 self.sprawl_area,
@@ -593,7 +602,7 @@ class LowerThresholdFlowAlgorithm(BaseThresholdFlowAlgorithm):
     threshold_operator = staticmethod(operator.gt)
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Lower threshold with watershed"
 
 
@@ -601,7 +610,7 @@ class UpperThresholdFlowAlgorithm(BaseThresholdFlowAlgorithm):
     threshold_operator = staticmethod(operator.lt)
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Upper threshold with watershed"
 
 
@@ -619,15 +628,15 @@ class OtsuSegment(RestartableAlgorithm):
     new_parameters: OtsuSegmentParameters
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Multiple Otsu"
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
-        self._sizes_array = []
-        self.threshold_info = []
+        self._sizes_array: npt.NDArray[np.integer] | list[int] = []
+        self.threshold_info: list[float] = []
 
-    def calculation_run(self, report_fun):
+    def calculation_run(self, report_fun: typing.Callable[[str, int], None]) -> ROIExtractionResult:
         channel = self.get_channel(self.new_parameters.channel)
         noise_filtering_parameters = self.new_parameters.noise_filtering
         cleaned_image = NoiseFilterSelection[noise_filtering_parameters.name].noise_filter(
@@ -666,7 +675,7 @@ class OtsuSegment(RestartableAlgorithm):
             roi_annotation=annotations,
         )
 
-    def get_info_text(self):
+    def get_info_text(self) -> str:
         return (
             "Threshold: "
             + ", ".join(map(str, self.threshold_info))
@@ -685,7 +694,7 @@ class BaseMultiScaleOpening(TwoLevelThresholdBaseAlgorithm, ABC):  # pragma: no 
     __argument_class__ = BaseMultiScaleOpeningParameters
     new_parameters: BaseMultiScaleOpeningParameters
 
-    def get_info_text(self):
+    def get_info_text(self) -> str:
         return (
             "Threshold: "
             + ", ".join(map(str, self.threshold_info))
@@ -696,26 +705,26 @@ class BaseMultiScaleOpening(TwoLevelThresholdBaseAlgorithm, ABC):  # pragma: no 
             + f"\nsteps: {self.steps}"
         )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
-        self.finally_segment = None
-        self.final_sizes = []
+        self.finally_segment: npt.NDArray[np.integer] | None = None
+        self.final_sizes: npt.NDArray[np.integer] | list[int] = []
         self.threshold_info = [float("nan"), float("nan")]
         self.steps = 0
         self.mso = PyMSO()
         self.mso.set_use_background(True)
 
-    def clean(self):
+    def clean(self) -> None:
         self.sprawl_area = None
         self.mso = PyMSO()
         self.mso.set_use_background(True)
         super().clean()
 
-    def set_image(self, image):
+    def set_image(self, image: Image | None) -> None:
         super().set_image(image)
         self.threshold_info = [float("nan"), float("nan")]
 
-    def _can_expand(self, sprawl_area: np.ndarray) -> bool:
+    def _can_expand(self, sprawl_area: npt.NDArray[np.integer]) -> bool:
         """
         Check if thresholds are in proper order and there is any pixel that could be added to components.
 
@@ -725,7 +734,7 @@ class BaseMultiScaleOpening(TwoLevelThresholdBaseAlgorithm, ABC):  # pragma: no 
             return False
         return bool(np.any(sprawl_area))
 
-    def calculation_run(self, report_fun) -> ROIExtractionResult | None:
+    def calculation_run(self, report_fun: typing.Callable[[str, int], None]) -> ROIExtractionResult | None:
         if self.new_parameters.side_connection != self.parameters["side_connection"]:
             neigh, dist = calculate_distances_array(self.image.spacing, get_neigh(self.new_parameters.side_connection))
             self.mso.set_neighbourhood(neigh, dist)
@@ -761,7 +770,7 @@ class BaseMultiScaleOpening(TwoLevelThresholdBaseAlgorithm, ABC):  # pragma: no 
                 self.steps = 0
                 self.final_sizes = np.bincount(finally_segment.flat)
                 return self.prepare_result(finally_segment)
-            mu_calc: BaseMuMid = MuMidSelection[self.new_parameters.mu_mid.name]
+            mu_calc: type[BaseMuMid] = MuMidSelection[self.new_parameters.mu_mid.name]
             self.parameters["mu_mid"] = self.new_parameters.mu_mid
             mid_val = mu_calc.value(
                 sprawl_area,
@@ -790,7 +799,7 @@ class LowerThresholdMultiScaleOpening(BaseMultiScaleOpening):
     threshold_operator = staticmethod(operator.gt)
 
     @classmethod
-    def get_name(cls):  # pragma: no cover
+    def get_name(cls) -> str:  # pragma: no cover
         return "Lower threshold MultiScale Opening"
 
 
@@ -798,7 +807,7 @@ class UpperThresholdMultiScaleOpening(BaseMultiScaleOpening):
     threshold_operator = staticmethod(operator.lt)
 
     @classmethod
-    def get_name(cls):  # pragma: no cover
+    def get_name(cls) -> str:  # pragma: no cover
         return "Upper threshold MultiScale Opening"
 
 

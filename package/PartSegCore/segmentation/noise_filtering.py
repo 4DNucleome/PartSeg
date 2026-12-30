@@ -5,9 +5,10 @@ from enum import Enum
 
 import numpy as np
 from local_migrator import register_class, rename_key, update_argument
+from numpy import typing as npt
 from pydantic import Field
 
-from PartSegCore.algorithm_describe_base import AlgorithmDescribeBase, AlgorithmSelection
+from PartSegCore.algorithm_describe_base import AlgorithmDescribeBase, AlgorithmSelection, Register
 from PartSegCore.image_operations import bilateral, gaussian, median
 from PartSegCore.segmentation.algorithm_base import calculate_operation_radius as _calculate_operation_radius
 from PartSegCore.utils import BaseModel
@@ -18,7 +19,7 @@ class DimensionType(Enum):
     Layer = 1
     Stack = 2
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name.replace("_", " ")
 
 
@@ -26,7 +27,12 @@ class NoiseFilteringBase(AlgorithmDescribeBase, ABC):
     """Base class for noise filtering operations."""
 
     @classmethod
-    def noise_filter(cls, channel: np.ndarray, spacing: typing.Iterable[float], arguments: dict) -> np.ndarray:
+    def noise_filter(
+        cls,
+        channel: npt.NDArray[np.number],
+        spacing: typing.Sequence[float],
+        arguments: BaseModel | dict[str, typing.Any],
+    ) -> np.ndarray:
         """
         Apply noise filtering. Needs to be overloaded in implementation.
 
@@ -42,11 +48,16 @@ class NoneNoiseFiltering(NoiseFilteringBase):
     __argument_class__ = BaseModel
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "None"
 
     @classmethod
-    def noise_filter(cls, channel: np.ndarray, spacing: typing.Iterable[float], arguments: dict):
+    def noise_filter(
+        cls,
+        channel: npt.NDArray[np.number],
+        spacing: typing.Sequence[float],
+        arguments: BaseModel | dict[str, typing.Any],
+    ) -> np.ndarray:
         return channel
 
 
@@ -60,12 +71,14 @@ class GaussNoiseFiltering(NoiseFilteringBase):
     __argument_class__ = GaussNoiseFilteringParams
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Gauss"
 
     @classmethod
     @update_argument("arguments")
-    def noise_filter(cls, channel: np.ndarray, spacing: typing.Iterable[float], arguments: GaussNoiseFilteringParams):
+    def noise_filter(
+        cls, channel: npt.NDArray[np.number], spacing: typing.Sequence[float], arguments: GaussNoiseFilteringParams
+    ) -> np.ndarray:
         gauss_radius = calculate_operation_radius(arguments.radius, spacing, arguments.dimension_type)
         layer = arguments.dimension_type == DimensionType.Layer
         return gaussian(channel, gauss_radius, layer=layer)
@@ -80,20 +93,22 @@ class BilateralNoiseFiltering(NoiseFilteringBase):
     __argument_class__ = BilateralNoiseFilteringParams
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Bilateral"
 
     @classmethod
     @update_argument("arguments")
     def noise_filter(
-        cls, channel: np.ndarray, spacing: typing.Iterable[float], arguments: BilateralNoiseFilteringParams
-    ):
+        cls, channel: npt.NDArray[np.number], spacing: typing.Sequence[float], arguments: BilateralNoiseFilteringParams
+    ) -> np.ndarray:
         gauss_radius = calculate_operation_radius(arguments.radius, spacing, arguments.dimension_type)
         layer = arguments.dimension_type == DimensionType.Layer
         return bilateral(channel, max(gauss_radius), layer=layer)
 
 
-def calculate_operation_radius(radius, spacing, gauss_type):
+def calculate_operation_radius(
+    radius: float, spacing: typing.Sequence[float], gauss_type: DimensionType
+) -> list[float]:
     if gauss_type == DimensionType.Layer:
         # each layer is processed separately, so distance between layers should not impact radius
         spacing = spacing[-2:]
@@ -110,12 +125,14 @@ class MedianNoiseFiltering(NoiseFilteringBase):
     __argument_class__ = MedianNoiseFilteringParams
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Median"
 
     @classmethod
     @update_argument("arguments")
-    def noise_filter(cls, channel: np.ndarray, spacing: typing.Iterable[float], arguments: MedianNoiseFilteringParams):
+    def noise_filter(
+        cls, channel: npt.NDArray[np.number], spacing: typing.Sequence[float], arguments: MedianNoiseFilteringParams
+    ) -> np.ndarray:
         gauss_radius = calculate_operation_radius(arguments.radius, spacing, arguments.dimension_type)
         layer = arguments.dimension_type == DimensionType.Layer
         gauss_radius = [int(x) for x in gauss_radius]
@@ -132,7 +149,7 @@ NoiseFilterSelection.register(MedianNoiseFiltering)
 NoiseFilterSelection.register(BilateralNoiseFiltering)
 
 
-def __getattr__(name):  # pragma: no cover
+def __getattr__(name: str) -> Register:  # pragma: no cover
     if name == "noise_filtering_dict":
         warnings.warn(
             "noise_filtering_dict is deprecated. Please use NoiseFilterSelection instead",

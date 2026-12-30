@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import tifffile
 from local_migrator import update_argument
+from numpy import typing as npt
 from pydantic import Field
 from typing_extensions import deprecated
 
@@ -47,7 +48,7 @@ except ImportError:
     from napari.plugins._builtins import napari_write_points
 
 
-def empty_fun(_a0=None, _a1=None):
+def empty_fun(_a0: typing.Any = None, _a1: typing.Any = None) -> None:
     """
     Do nothing. Empty function to pass as report callback.
     """
@@ -75,7 +76,7 @@ class MaskProjectTuple(ProjectInfoBase):
 
     file_path: str
     image: Image | str | None
-    mask: np.ndarray | None = None
+    mask: npt.NDArray[np.integer | np.bool_] | None = None
     roi_info: ROIInfo = dataclasses.field(default_factory=lambda: ROIInfo(None))
     additional_layers: dict[str, AdditionalLayerDescription] = dataclasses.field(default_factory=dict)
     selected_components: list[int] = dataclasses.field(default_factory=list)
@@ -86,21 +87,21 @@ class MaskProjectTuple(ProjectInfoBase):
     points: np.ndarray | None = None
     frame_thickness: int = FRAME_THICKNESS
 
-    def get_raw_copy(self):
+    def get_raw_copy(self) -> "MaskProjectTuple":
         return MaskProjectTuple(self.file_path, self.image.substitute(mask=None))
 
-    def is_raw(self):
+    def is_raw(self) -> bool:
         return self.roi_info.roi is None
 
-    def is_masked(self):
+    def is_masked(self) -> bool:
         return self.mask is not None
 
-    def get_raw_mask_copy(self):
+    def get_raw_mask_copy(self) -> "MaskProjectTuple":
         return MaskProjectTuple(file_path=self.file_path, image=self.image.substitute(), mask=self.mask)
 
     @property
     @deprecated("roi is deprecated")
-    def roi(self):  # pragma: no cover
+    def roi(self) -> npt.NDArray[np.integer] | None:  # pragma: no cover
         return self.roi_info.roi
 
 
@@ -118,7 +119,7 @@ class SaveROIOptions(BaseModel):
     spacing: list[float] = Field([10**-6, 10**-6, 10**-6], hidden=True)
 
 
-def _save_mask_roi(project: MaskProjectTuple, tar_file: tarfile.TarFile, parameters: SaveROIOptions):
+def _save_mask_roi(project: MaskProjectTuple, tar_file: tarfile.TarFile, parameters: SaveROIOptions) -> None:
     segmentation_buff = BytesIO()
     # noinspection PyTypeChecker
     if project.image is not None:
@@ -136,8 +137,11 @@ def _save_mask_roi(project: MaskProjectTuple, tar_file: tarfile.TarFile, paramet
 
 
 def _save_mask_roi_metadata(
-    project: MaskProjectTuple, tar_file: tarfile.TarFile, parameters: SaveROIOptions, file_data
-):
+    project: MaskProjectTuple,
+    tar_file: tarfile.TarFile,
+    parameters: SaveROIOptions,
+    file_data: tarfile.TarFile | str | Path | TextIOBase | BufferedIOBase | RawIOBase | IOBase,
+) -> None:
     metadata = {
         "components": [int(x) for x in project.selected_components],
         "parameters": {str(k): v for k, v in project.roi_extraction_parameters.items()},
@@ -162,7 +166,7 @@ def _save_mask_roi_metadata(
     tar_file.addfile(metadata_tar, metadata_buff)
 
 
-def _save_mask_mask(project: MaskProjectTuple, tar_file: tarfile.TarFile):
+def _save_mask_mask(project: MaskProjectTuple, tar_file: tarfile.TarFile) -> None:
     mask = project.mask
     if mask.dtype == bool:
         mask = mask.astype(np.uint8)
@@ -172,14 +176,14 @@ def _save_mask_mask(project: MaskProjectTuple, tar_file: tarfile.TarFile):
     tar_file.addfile(mask_tar, fileobj=mask_buff)
 
 
-def _save_mask_alternative(project: MaskProjectTuple, tar_file: tarfile.TarFile):
+def _save_mask_alternative(project: MaskProjectTuple, tar_file: tarfile.TarFile) -> None:
     alternative_buff = BytesIO()
     np.savez(alternative_buff, **project.roi_info.alternative)
     alternative_tar = get_tarinfo("alternative.npz", alternative_buff)
     tar_file.addfile(alternative_tar, fileobj=alternative_buff)
 
 
-def _save_mask_history(project: MaskProjectTuple, tar_file: tarfile.TarFile):
+def _save_mask_history(project: MaskProjectTuple, tar_file: tarfile.TarFile) -> None:
     el_info = []
     for i, hist in enumerate(project.history):
         el_info.append(
@@ -205,9 +209,9 @@ def save_stack_segmentation(
     file_data: tarfile.TarFile | str | Path | TextIOBase | BufferedIOBase | RawIOBase | IOBase,
     segmentation_info: MaskProjectTuple,
     parameters: SaveROIOptions,
-    range_changed=empty_fun,
-    step_changed=empty_fun,
-):
+    range_changed: typing.Callable[[int, int], typing.Any] = empty_fun,
+    step_changed: typing.Callable[[int], typing.Any] = empty_fun,
+) -> None:
     range_changed(0, 7)
     tar_file, _file_path = open_tar_file(file_data, "w:gz")
     step_changed(1)
@@ -230,7 +234,9 @@ def save_stack_segmentation(
     step_changed(6)
 
 
-def load_stack_segmentation_from_tar(tar_file: tarfile.TarFile, file_path: str, step_changed=None):
+def load_stack_segmentation_from_tar(
+    tar_file: tarfile.TarFile, file_path: str, step_changed: typing.Callable[[int], typing.Any] | None = None
+) -> MaskProjectTuple:
     if step_changed is None:
         step_changed = empty_fun
     if check_segmentation_type(tar_file) != SegmentationType.mask:
@@ -299,7 +305,11 @@ def load_stack_segmentation_from_tar(tar_file: tarfile.TarFile, file_path: str, 
     )
 
 
-def load_stack_segmentation(file_data: str | Path, range_changed=None, step_changed=None):
+def load_stack_segmentation(
+    file_data: tarfile.TarFile | str | Path | TextIOBase | BufferedIOBase | RawIOBase | IOBase,
+    range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+    step_changed: typing.Callable[[int], typing.Any] | None = None,
+) -> MaskProjectTuple:
     if range_changed is None:
         range_changed = empty_fun
     if step_changed is None:
@@ -321,20 +331,20 @@ class LoadROI(LoadBase):
     """
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Segmentation to image (*.seg *.tgz)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "seg"
 
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
+        metadata: dict[str, typing.Any] | None = None,
     ) -> MaskProjectTuple:
         segmentation_tuple = load_stack_segmentation(
             load_locations[0], range_changed=range_changed, step_changed=step_changed
@@ -349,7 +359,7 @@ class LoadROI(LoadBase):
         return dataclasses.replace(segmentation_tuple, roi_extraction_parameters=parameters)
 
     @classmethod
-    def partial(cls):
+    def partial(cls) -> bool:
         return False
 
 
@@ -359,20 +369,20 @@ class LoadROIParameters(LoadBase):
     """
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Segmentation parameters (*.json *.seg *.tgz)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "seg_par"
 
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
+        metadata: dict[str, typing.Any] | None = None,
     ) -> MaskProjectTuple:
         file_data = load_locations[0]
 
@@ -408,20 +418,20 @@ class LoadROIImage(LoadBase):
     """
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "ROI project with image (*.seg *.tgz)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "roi_image"
 
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
+        metadata: dict[str, typing.Any] | None = None,
     ) -> MaskProjectTuple:
         seg = LoadROI.load(load_locations)
         base_file = load_locations[1] if len(load_locations) > 1 else seg.image
@@ -453,20 +463,20 @@ class LoadStackImage(LoadBase):
     """
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Image(*.tif *.tiff *.lsm *.czi *.oib *.oif *.obsep)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "img"
 
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
+        metadata: dict[str, typing.Any] | None = None,
     ) -> MaskProjectTuple:
         if metadata is None:
             metadata = {"default_spacing": (10**-6, 10**-6, 10**-6)}
@@ -485,26 +495,26 @@ class LoadStackImageWithMask(LoadBase):
     """
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "img_with_mask"
 
     @classmethod
-    def get_next_file(cls, file_paths: list[str]):
+    def get_next_file(cls, file_paths: typing.Sequence[str]) -> str:
         base, ext = os.path.splitext(file_paths[0])
         return f"{base}_mask{ext}"
 
     @classmethod
-    def number_of_files(cls):
+    def number_of_files(cls) -> int:
         return 2
 
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
-    ) -> ProjectInfoBase | list[ProjectInfoBase]:
+        metadata: dict[str, typing.Any] | None = None,
+    ) -> MaskProjectTuple:
         if metadata is None:
             metadata = {"default_spacing": (10**-6, 10**-6, 10**-6)}
         image = GenericImageReader.read_image(
@@ -529,11 +539,11 @@ class SaveROI(SaveBase):
     __argument_class__ = SaveROIOptions
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "ROI project (*.seg *.tgz)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "seg"
 
     @classmethod
@@ -543,9 +553,9 @@ class SaveROI(SaveBase):
         save_location: str | BytesIO | Path,
         project_info: MaskProjectTuple,
         parameters: SaveROIOptions,
-        range_changed=None,
-        step_changed=None,
-    ):
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         save_stack_segmentation(save_location, project_info, parameters)
 
 
@@ -560,15 +570,15 @@ class SaveComponentsOptions(BaseModel):
 
 def save_components(
     image: Image,
-    components: list,
-    dir_path: str,
+    components: typing.Sequence[int],
+    dir_path: str | Path,
     roi_info: ROIInfo,
     parameters: SaveComponentsOptions | None = None,
     points: np.ndarray | None = None,
-    range_changed=None,
-    step_changed=None,
+    range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+    step_changed: typing.Callable[[int], typing.Any] | None = None,
     writer_class: type[BaseImageWriter] = ImageWriter,
-):
+) -> None:
     if range_changed is None:
         range_changed = empty_fun
     if step_changed is None:
@@ -617,7 +627,7 @@ class SaveComponents(SaveBase):
     __argument_class__ = SaveComponentsOptions
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "comp"
 
     @classmethod
@@ -627,9 +637,9 @@ class SaveComponents(SaveBase):
         save_location: str | BytesIO | Path,
         project_info: MaskProjectTuple,
         parameters: SaveComponentsOptions,
-        range_changed=None,
-        step_changed=None,
-    ):
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         save_components(
             project_info.image,
             project_info.selected_components,
@@ -650,7 +660,7 @@ class SaveComponentsImagej(SaveBase):
     __argument_class__ = SaveComponentsOptions
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "comp_imagej"
 
     @classmethod
@@ -660,9 +670,9 @@ class SaveComponentsImagej(SaveBase):
         save_location: str | BytesIO | Path,
         project_info: MaskProjectTuple,
         parameters: SaveComponentsOptions,
-        range_changed=None,
-        step_changed=None,
-    ):
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         save_components(
             project_info.image,
             project_info.selected_components,
@@ -690,10 +700,10 @@ class SaveParametersJSON(SaveBase):
         cls,
         save_location: str | BytesIO | Path,
         project_info: ROIExtractionProfile | MaskProjectTuple,
-        parameters: dict | None = None,
-        range_changed=None,
-        step_changed=None,
-    ):
+        parameters: dict[str, typing.Any] | None = None,
+        range_changed: typing.Callable[[int, int], typing.Any] | None = None,
+        step_changed: typing.Callable[[int], typing.Any] | None = None,
+    ) -> None:
         """
         :param save_location: path to save
         :param project_info: data to save in json file
@@ -712,7 +722,7 @@ class SaveParametersJSON(SaveBase):
         return []
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "json"
 
     @classmethod
@@ -724,11 +734,11 @@ class LoadROIFromTIFF(LoadBase):
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
-    ) -> ProjectInfoBase | list[ProjectInfoBase]:
+        metadata: dict[str, typing.Any] | None = None,
+    ) -> MaskProjectTuple:
         image = TiffImageReader.read_image(load_locations[0])
         roi = image.get_channel(0)
         return MaskProjectTuple(
@@ -739,7 +749,7 @@ class LoadROIFromTIFF(LoadBase):
         )
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "roi_tiff"
 
     @classmethod
@@ -747,7 +757,7 @@ class LoadROIFromTIFF(LoadBase):
         return "ROI from tiff (*.tif *.tiff)"
 
 
-def load_metadata(data: str | Path | typing.TextIO):
+def load_metadata(data: str | Path | typing.TextIO) -> typing.Any:
     """
     Load metadata saved in json format for segmentation mask.
 

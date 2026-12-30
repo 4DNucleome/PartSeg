@@ -3,11 +3,12 @@ import warnings
 from abc import ABC
 
 import numpy as np
+import numpy.typing as npt
 import SimpleITK as sitk
 from local_migrator import register_class, rename_key, update_argument
 from pydantic import Field
 
-from PartSegCore.algorithm_describe_base import AlgorithmDescribeBase, AlgorithmSelection
+from PartSegCore.algorithm_describe_base import AlgorithmDescribeBase, AlgorithmSelection, Register
 from PartSegCore.segmentation.algorithm_base import SegmentationLimitException
 from PartSegCore.segmentation.utils import close_small_holes
 from PartSegCore.utils import BaseModel
@@ -40,11 +41,11 @@ class BaseThreshold(AlgorithmDescribeBase, ABC):
     @classmethod
     def calculate_mask(
         cls,
-        data: np.ndarray,
-        mask: np.ndarray | None,
+        data: npt.NDArray[np.number],
+        mask: npt.NDArray[np.integer | np.bool_] | None,
         arguments: BaseModel,
-        operator: typing.Callable[[object, object], bool],
-    ):
+        operator: typing.Callable[[typing.Any, typing.Any], typing.Any],
+    ) -> tuple[npt.NDArray[np.integer], float | tuple[float, float]]:
         raise NotImplementedError
 
 
@@ -52,12 +53,18 @@ class ManualThreshold(BaseThreshold):
     __argument_class__ = SingleThresholdParams
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Manual"
 
     @classmethod
     @update_argument("arguments")
-    def calculate_mask(cls, data: np.ndarray, mask: np.ndarray | None, arguments: SingleThresholdParams, operator):
+    def calculate_mask(
+        cls,
+        data: npt.NDArray[np.number],
+        mask: npt.NDArray[np.integer | np.bool_] | None,
+        arguments: SingleThresholdParams,
+        operator: typing.Callable[[typing.Any, typing.Any], typing.Any],
+    ) -> tuple[npt.NDArray[np.uint8], float]:
         result = np.array(operator(data, arguments.threshold)).astype(np.uint8)
         if mask is not None:
             result[mask == 0] = 0
@@ -70,8 +77,12 @@ class SitkThreshold(BaseThreshold, ABC):
     @classmethod
     @update_argument("arguments")
     def calculate_mask(
-        cls, data: np.ndarray, mask: np.ndarray | None, arguments: SimpleITKThresholdParams128, operator
-    ):
+        cls,
+        data: npt.NDArray[np.number],
+        mask: npt.NDArray[np.integer | np.bool_] | None,
+        arguments: SimpleITKThresholdParams128,
+        operator: typing.Callable[[typing.Any, typing.Any], typing.Any],
+    ) -> tuple[npt.NDArray[np.uint8], float]:
         if mask is not None and mask.dtype != np.uint8 and arguments.apply_mask:
             mask = (mask > 0).astype(np.uint8)
         ob, bg, th_op = (0, 1, np.min) if operator(1, 0) else (1, 0, np.max)
@@ -88,17 +99,17 @@ class SitkThreshold(BaseThreshold, ABC):
         return result, threshold
 
     @staticmethod
-    def calculate_threshold(*args, **kwargs):
+    def calculate_threshold(*args: typing.Any, **kwargs: typing.Any) -> sitk.Image:
         raise NotImplementedError
 
 
 class OtsuThreshold(SitkThreshold):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Otsu"
 
     @staticmethod
-    def calculate_threshold(*args, **kwargs):
+    def calculate_threshold(*args: typing.Any, **kwargs: typing.Any) -> sitk.Image:
         return sitk.OtsuThreshold(*args)
 
 
@@ -106,11 +117,11 @@ class LiThreshold(SitkThreshold):
     __argument_class__ = SimpleITKThresholdParams256
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Li"
 
     @staticmethod
-    def calculate_threshold(*args, **kwargs):
+    def calculate_threshold(*args: typing.Any, **kwargs: typing.Any) -> sitk.Image:
         return sitk.LiThreshold(*args)
 
 
@@ -118,11 +129,11 @@ class MaximumEntropyThreshold(SitkThreshold):
     __argument_class__ = SimpleITKThresholdParams256
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Maximum Entropy"
 
     @staticmethod
-    def calculate_threshold(*args, **kwargs):
+    def calculate_threshold(*args: typing.Any, **kwargs: typing.Any) -> sitk.Image:
         return sitk.MaximumEntropyThreshold(*args)
 
 
@@ -130,11 +141,11 @@ class RenyiEntropyThreshold(SitkThreshold):
     __argument_class__ = SimpleITKThresholdParams256
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Renyi Entropy"
 
     @staticmethod
-    def calculate_threshold(*args, **kwargs):
+    def calculate_threshold(*args: typing.Any, **kwargs: typing.Any) -> sitk.Image:
         return sitk.RenyiEntropyThreshold(*args)
 
 
@@ -142,11 +153,11 @@ class ShanbhagThreshold(SitkThreshold):
     __argument_class__ = SimpleITKThresholdParams256
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Shanbhag"
 
     @staticmethod
-    def calculate_threshold(*args, **kwargs):
+    def calculate_threshold(*args: typing.Any, **kwargs: typing.Any) -> sitk.Image:
         return sitk.ShanbhagThreshold(*args)
 
 
@@ -154,11 +165,11 @@ class TriangleThreshold(SitkThreshold):
     __argument_class__ = SimpleITKThresholdParams256
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Triangle"
 
     @staticmethod
-    def calculate_threshold(*args, **kwargs):
+    def calculate_threshold(*args: typing.Any, **kwargs: typing.Any) -> sitk.Image:
         return sitk.TriangleThreshold(*args)
 
 
@@ -166,11 +177,11 @@ class YenThreshold(SitkThreshold):
     __argument_class__ = SimpleITKThresholdParams256
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Yen"
 
     @staticmethod
-    def calculate_threshold(*args, **kwargs):
+    def calculate_threshold(*args: typing.Any, **kwargs: typing.Any) -> sitk.Image:
         return sitk.YenThreshold(*args)
 
 
@@ -178,11 +189,11 @@ class HuangThreshold(SitkThreshold):
     __argument_class__ = SimpleITKThresholdParams256
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Huang"
 
     @staticmethod
-    def calculate_threshold(*args, **kwargs):
+    def calculate_threshold(*args: typing.Any, **kwargs: typing.Any) -> sitk.Image:
         return sitk.HuangThreshold(*args)
 
 
@@ -190,11 +201,11 @@ class IntermodesThreshold(SitkThreshold):
     __argument_class__ = SimpleITKThresholdParams256
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Intermodes"
 
     @staticmethod
-    def calculate_threshold(*args, **kwargs):
+    def calculate_threshold(*args: typing.Any, **kwargs: typing.Any) -> sitk.Image:
         try:
             return sitk.IntermodesThreshold(*args)
         except RuntimeError as e:
@@ -207,11 +218,11 @@ class IsoDataThreshold(SitkThreshold):
     __argument_class__ = SimpleITKThresholdParams256
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Iso Data"
 
     @staticmethod
-    def calculate_threshold(*args, **kwargs):
+    def calculate_threshold(*args: typing.Any, **kwargs: typing.Any) -> sitk.Image:
         return sitk.IsoDataThreshold(*args)
 
 
@@ -219,11 +230,11 @@ class KittlerIllingworthThreshold(SitkThreshold):
     __argument_class__ = SimpleITKThresholdParams256
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Kittler Illingworth"
 
     @staticmethod
-    def calculate_threshold(*args, **kwargs):
+    def calculate_threshold(*args: typing.Any, **kwargs: typing.Any) -> sitk.Image:
         try:
             return sitk.KittlerIllingworthThreshold(*args)
         except RuntimeError as e:
@@ -236,11 +247,11 @@ class MomentsThreshold(SitkThreshold):
     __argument_class__ = SimpleITKThresholdParams256
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Moments"
 
     @staticmethod
-    def calculate_threshold(*args, **kwargs):
+    def calculate_threshold(*args: typing.Any, **kwargs: typing.Any) -> sitk.Image:
         return sitk.MomentsThreshold(*args)
 
 
@@ -250,11 +261,11 @@ class MultipleOtsuThreshold(BaseThreshold):
     @classmethod
     def calculate_mask(
         cls,
-        data: np.ndarray,
-        mask: np.ndarray | None,
+        data: npt.NDArray[np.number],
+        mask: npt.NDArray[np.integer | np.bool_] | None,
         arguments: MultipleOtsuThresholdParams,
-        operator: typing.Callable[[object, object], bool],
-    ):
+        operator: typing.Callable[[typing.Any, typing.Any], typing.Any],
+    ) -> tuple[npt.NDArray[np.uint8], float]:
         cleaned_image_sitk = sitk.GetImageFromArray(data)
         res = sitk.OtsuMultipleThresholds(cleaned_image_sitk, arguments.components, 0, arguments.bins, arguments.valley)
         res = sitk.GetArrayFromImage(res)
@@ -302,16 +313,22 @@ class DoubleThreshold(BaseThreshold):
     __argument_class__ = DoubleThresholdParams
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Base/Core"
 
     @classmethod
     @update_argument("arguments")
-    def calculate_mask(cls, data: np.ndarray, mask: np.ndarray | None, arguments: DoubleThresholdParams, operator):
-        thr: BaseThreshold = ThresholdSelection[arguments.core_threshold.name]
+    def calculate_mask(
+        cls,
+        data: npt.NDArray[np.number],
+        mask: npt.NDArray[np.integer | np.bool_] | None,
+        arguments: DoubleThresholdParams,
+        operator: typing.Callable[[typing.Any, typing.Any], typing.Any],
+    ) -> tuple[npt.NDArray[np.integer], tuple[float, float]]:
+        thr: type[BaseThreshold] = ThresholdSelection[arguments.core_threshold.name]
         mask1, thr_val1 = thr.calculate_mask(data, mask, arguments.core_threshold.values, operator)
 
-        thr: BaseThreshold = ThresholdSelection[arguments.base_threshold.name]
+        thr = ThresholdSelection[arguments.base_threshold.name]
         mask2, thr_val2 = thr.calculate_mask(data, mask, arguments.base_threshold.values, operator)
         mask2[mask2 > 0] = 1
         mask2[mask1 > 0] = 2
@@ -327,7 +344,7 @@ class RangeThreshold(DoubleThreshold):
     __argument_class__ = RangeThresholdParams
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Range"
 
 
@@ -341,18 +358,18 @@ class DoubleOtsu(BaseThreshold):
     __argument_class__ = DoubleOtsuParams
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Double Otsu"
 
     @classmethod
     @update_argument("arguments")
     def calculate_mask(
         cls,
-        data: np.ndarray,
-        mask: np.ndarray | None,
+        data: npt.NDArray[np.number],
+        mask: npt.NDArray[np.integer | np.bool_] | None,
         arguments: DoubleOtsuParams,
-        operator: typing.Callable[[object, object], bool],
-    ):
+        operator: typing.Callable[[typing.Any, typing.Any], typing.Any],
+    ) -> tuple[npt.NDArray[np.integer], tuple[float, float]]:
         cleaned_image_sitk = sitk.GetImageFromArray(data)
         res = sitk.OtsuMultipleThresholds(cleaned_image_sitk, 2, 0, arguments.bins, arguments.valley)
         res = sitk.GetArrayFromImage(res)
@@ -375,17 +392,17 @@ class MultipleOtsu(BaseThreshold):
     __argument_class__ = MultipleOtsuDoubleThresholdParams
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Multiple Otsu"
 
     @classmethod
     def calculate_mask(
         cls,
-        data: np.ndarray,
-        mask: np.ndarray | None,
+        data: npt.NDArray[np.number],
+        mask: npt.NDArray[np.integer | np.bool_] | None,
         arguments: MultipleOtsuDoubleThresholdParams,
-        operator: typing.Callable[[object, object], bool],
-    ):
+        operator: typing.Callable[[typing.Any, typing.Any], typing.Any],
+    ) -> tuple[npt.NDArray[np.integer], tuple[float, float]]:
         cleaned_image_sitk = sitk.GetImageFromArray(data)
         res = sitk.OtsuMultipleThresholds(cleaned_image_sitk, arguments.components, 0, arguments.bins, arguments.valley)
         res = sitk.GetArrayFromImage(res)
@@ -449,19 +466,19 @@ class MaximumDistanceCore(BaseThreshold):
     __argument_class__ = MaximumDistanceWatershedParams
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Maximum Distance Core"
 
     @classmethod
     @update_argument("arguments")
     def calculate_mask(
         cls,
-        data: np.ndarray,
-        mask: np.ndarray | None,
+        data: npt.NDArray[np.number],
+        mask: npt.NDArray[np.integer | np.bool_] | None,
         arguments: MaximumDistanceWatershedParams,
-        operator: typing.Callable[[object, object], bool],
-    ):
-        thr: BaseThreshold = ThresholdSelection[arguments.threshold.name]
+        operator: typing.Callable[[typing.Any, typing.Any], typing.Any],
+    ) -> tuple[npt.NDArray[np.integer], tuple[float, float]]:
+        thr: type[BaseThreshold] = ThresholdSelection[arguments.threshold.name]
         mask1, thr_val = thr.calculate_mask(data, mask, arguments.threshold.values, operator)
         mask1 = sitk.GetArrayFromImage(
             sitk.RelabelComponent(sitk.ConnectedComponent(sitk.GetImageFromArray(mask1)), arguments.minimum_size)
@@ -507,7 +524,7 @@ RangeThresholdSelection.register(RangeThreshold)
 RangeThresholdSelection.register(DoubleOtsu)
 
 
-def __getattr__(name):  # pragma: no cover
+def __getattr__(name: str) -> Register:  # pragma: no cover
     if name == "threshold_dict":
         warnings.warn(
             "threshold_dict is deprecated. Please use ThresholdSelection instead", category=FutureWarning, stacklevel=2
