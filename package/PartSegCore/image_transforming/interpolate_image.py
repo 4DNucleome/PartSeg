@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from typing import Any
 
 from scipy.ndimage import zoom
 
@@ -10,7 +11,7 @@ from PartSegImage import Image
 
 class InterpolateImage(TransformBase):
     @classmethod
-    def get_fields(cls):
+    def get_fields(cls) -> list[AlgorithmProperty | str]:
         return ["It can be very slow.", AlgorithmProperty("scale", "Scale", 1.0)]
 
     @classmethod
@@ -22,7 +23,7 @@ class InterpolateImage(TransformBase):
         ]
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Spline Interpolate"
 
     @classmethod
@@ -30,7 +31,7 @@ class InterpolateImage(TransformBase):
         cls,
         image: Image,
         roi_info: ROIInfo | None,
-        arguments: dict,
+        arguments: dict[str, Any],
         callback_function: Callable[[str, int], None] | None = None,
     ) -> tuple[Image, ROIInfo | None]:
         keys = [x for x in arguments if x.startswith("scale")]
@@ -57,7 +58,7 @@ class InterpolateImage(TransformBase):
         return image.substitute(data=array, image_spacing=spacing, mask=mask), None
 
     @classmethod
-    def calculate_initial(cls, image: Image):
+    def calculate_initial(cls, image: Image) -> dict[str, float]:
         min_val = min(image.spacing)
         return {
             f"scale_{letter}": x / min_val

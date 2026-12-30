@@ -13,6 +13,7 @@ register: function for registering operation in inner structures.
 register_dict: holds information where register given operation type. Strongly suggest to use register function instead.
 """
 
+from collections.abc import Iterable
 from enum import Enum
 
 from PartSegCore import io_utils
@@ -110,7 +111,12 @@ reload_module_list = [
 ]
 
 
-def register(target: type[AlgorithmDescribeBase], target_type: RegisterEnum, replace=False, old_names=None):
+def register(
+    target: type[AlgorithmDescribeBase],
+    target_type: RegisterEnum,
+    replace: bool = False,
+    old_names: Iterable[str] | None = None,
+) -> None:
     """
     Register new operations in PartSeg inner structures.
 

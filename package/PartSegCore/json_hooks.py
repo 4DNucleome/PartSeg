@@ -1,3 +1,5 @@
+from typing import Any
+
 import local_migrator
 
 from PartSegCore._old_json_hooks import part_hook
@@ -10,7 +12,7 @@ class PartSegEncoder(local_migrator.Encoder):
     pass
 
 
-def _validate_plugin_prefix(dkt: dict):
+def _validate_plugin_prefix(dkt: dict[str, Any]) -> None:
     if dkt["__class__"].startswith(PLUGINS_STR):
         # workaround for plans exported from an old PartSeg bundle
         dkt["__class__"] = dkt["__class__"][PLUGINS_STR_LEN:]
@@ -21,7 +23,7 @@ def _validate_plugin_prefix(dkt: dict):
                     del dkt["__class_version_dkt__"][name]
 
 
-def partseg_object_hook(dkt: dict):
+def partseg_object_hook(dkt: dict[str, Any]) -> Any:
     if "__class__" in dkt:
         _validate_plugin_prefix(dkt)
         return local_migrator.object_hook(dkt)

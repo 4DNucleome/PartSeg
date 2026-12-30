@@ -19,7 +19,9 @@ from pydantic import BaseModel as PydanticBaseModel
 from sentry_sdk.utils import safe_repr as _safe_repr
 from typing_extensions import deprecated
 
-ErrorInfo = tuple[Exception, StackSummary | tuple[dict, StackSummary]]
+ErrorInfo = tuple[Exception, StackSummary | tuple[dict[str, typing.Any], StackSummary]]
+
+CallbackT = typing.TypeVar("CallbackT", bound=typing.Callable[..., typing.Any])
 
 
 __author__ = "Grzegorz Bokota"
@@ -30,7 +32,11 @@ if typing.TYPE_CHECKING:
     from napari.layers import Image
 
 
-def bisect(arr, val, comp):
+def bisect(
+    arr: typing.Sequence[typing.Any] | np.ndarray,
+    val: typing.Any,
+    comp: typing.Callable[[typing.Any, typing.Any], bool],
+) -> int:
     left = -1
     right = len(arr)
     while right - left > 1:
@@ -42,7 +48,7 @@ def bisect(arr, val, comp):
     return right
 
 
-def numpy_repr(val: np.ndarray):
+def numpy_repr(val: np.ndarray | None) -> str:
     if val is None:  # pragma: no cover
         return repr(val)
     if val.size < 20:
@@ -52,35 +58,35 @@ def numpy_repr(val: np.ndarray):
 
 class CallbackBase(ABC):
     @abstractmethod
-    def is_alive(self):
+    def is_alive(self) -> bool:
         raise NotImplementedError
 
     @abstractmethod
-    def __call__(self, *args, **kwarg):
+    def __call__(self, *args: typing.Any, **kwarg: typing.Any) -> None:
         raise NotImplementedError
 
 
 class CallbackFun(CallbackBase):
-    def __init__(self, fun: typing.Callable, max_args: int | None = None):
+    def __init__(self, fun: typing.Callable[..., typing.Any], max_args: int | None = None) -> None:
         self.fun = fun
         self.count = _inspect_signature(fun) if max_args is None else max_args
 
-    def is_alive(self):
+    def is_alive(self) -> bool:
         return True
 
-    def __call__(self, *args, **kwarg):
+    def __call__(self, *args: typing.Any, **kwarg: typing.Any) -> None:
         self.fun(*args[: self.count], **kwarg)
 
 
 class CallbackMethod(CallbackBase):
-    def __init__(self, method, max_args: int | None = None):
+    def __init__(self, method: MethodType, max_args: int | None = None) -> None:
         obj, name = self._get_proper_name(method)
         self.ref = weakref.ref(obj)
         self.name = name
         self.count = _inspect_signature(method) if max_args is None else max_args
 
     @staticmethod
-    def _get_proper_name(callback):
+    def _get_proper_name(callback: MethodType) -> tuple[typing.Any, str]:
         obj = callback.__self__
         if not hasattr(obj, callback.__name__) or getattr(obj, callback.__name__) != callback:
             # some decorators will alter method.__name__, so that obj.method
@@ -93,16 +99,16 @@ class CallbackMethod(CallbackBase):
             raise RuntimeError(f"During bind method {callback} of object {obj} an error happen")
         return obj, callback.__name__
 
-    def is_alive(self):
+    def is_alive(self) -> bool:
         return self.ref() is not None
 
-    def __call__(self, *args, **kwarg):
+    def __call__(self, *args: typing.Any, **kwarg: typing.Any) -> None:
         obj = self.ref()
         if obj is not None:
             getattr(obj, self.name)(*args[: self.count], **kwarg)
 
 
-def _inspect_signature(slot: typing.Callable) -> int | None:
+def _inspect_signature(slot: typing.Callable[..., typing.Any]) -> int | None:
     """
     Count maximal number of positional argument.
 
@@ -125,7 +131,7 @@ def _inspect_signature(slot: typing.Callable) -> int | None:
     return count
 
 
-def get_callback(callback: typing.Callable | MethodType, max_args=None) -> CallbackBase:
+def get_callback(callback: typing.Callable[..., typing.Any] | MethodType, max_args: int | None = None) -> CallbackBase:
     if inspect.ismethod(callback):
         return CallbackMethod(callback, max_args)
 
@@ -133,7 +139,7 @@ def get_callback(callback: typing.Callable | MethodType, max_args=None) -> Callb
 
 
 @register_class(old_paths=["PartSegCore.json_hooks.EventedDict"], allow_errors_in_values=True)
-class EventedDict(typing.MutableMapping):
+class EventedDict(typing.MutableMapping[str, typing.Any]):
     """
     Class for storing data in dictionary with possibility to connect to change of data.
 
@@ -145,7 +151,7 @@ class EventedDict(typing.MutableMapping):
     setted = Signal(str)
     deleted = Signal(str)
 
-    def __deepcopy__(self, memodict=None):
+    def __deepcopy__(self, memodict: dict[int, typing.Any] | None = None) -> typing.Self:
         if memodict is None:
             memodict = {}
         cls = self.__class__
@@ -154,18 +160,18 @@ class EventedDict(typing.MutableMapping):
         memodict[id(self)] = result
         return result
 
-    def __init__(self, klass=None, /, **kwargs):
+    def __init__(self, klass: type | dict[str, typing.Any] | None = None, /, **kwargs: typing.Any) -> None:
         super().__init__()
-        self._dict = {}
+        self._dict: dict[str, typing.Any] = {}
         if klass is None:
             klass = object
-        self._klass = klass if isinstance(klass, dict) else {"*": klass}
+        self._klass: dict[str, typing.Any] = klass if isinstance(klass, dict) else {"*": klass}
 
         for key, dkt in kwargs.items():
             self[key] = dkt
         self.base_key = ""
 
-    def __setitem__(self, k, v) -> None:
+    def __setitem__(self, k: str, v: typing.Any) -> None:
         klass = self._klass.get(k, self._klass.get("*", object))
         if isinstance(klass, dict):
             if not isinstance(v, typing.MutableMapping):
@@ -190,35 +196,35 @@ class EventedDict(typing.MutableMapping):
         self._dict[k] = v
         self.setted.emit(k)
 
-    def __delitem__(self, k) -> None:
+    def __delitem__(self, k: str) -> None:
         if k in self._dict and isinstance(self._dict[k], EventedDict):
             self._dict[k].setted.disconnect(self._propagate_setitem)
             self._dict[k].deleted.disconnect(self._propagate_del)
         del self._dict[k]
         self.deleted.emit(k)
 
-    def __getitem__(self, k):
+    def __getitem__(self, k: str) -> typing.Any:
         return self._dict[k]
 
     def __len__(self) -> int:
         return len(self._dict)
 
-    def __iter__(self) -> typing.Iterator:
+    def __iter__(self) -> typing.Iterator[str]:
         return iter(self._dict)
 
-    def as_dict(self):
+    def as_dict(self) -> dict[str, typing.Any]:
         return copy.copy(self._dict)
 
-    def as_dict_deep(self):
+    def as_dict_deep(self) -> dict[str, typing.Any]:
         return {k: v.as_dict_deep() if isinstance(v, EventedDict) else v for k, v in self._dict.items()}
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"EventedDict[{self._klass}]({self._dict})"
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"EventedDict(klass={self._klass}, {self._dict!r})"
 
-    def _propagate_setitem(self, key):
+    def _propagate_setitem(self, key: str) -> None:
         # Fixme when partial disconnect will work
         sender: EventedDict = Signal.sender()
         if sender.base_key:
@@ -226,7 +232,7 @@ class EventedDict(typing.MutableMapping):
         else:
             self.setted.emit(key)
 
-    def _propagate_del(self, key):
+    def _propagate_del(self, key: str) -> None:
         # Fixme when partial disconnect will work
         sender: EventedDict = Signal.sender()
         if sender.base_key:
@@ -235,7 +241,9 @@ class EventedDict(typing.MutableMapping):
             self.deleted.emit(key)
 
 
-def recursive_update_dict(main_dict: typing.MutableMapping, other_dict: typing.MutableMapping):
+def recursive_update_dict(
+    main_dict: typing.MutableMapping[str, typing.Any], other_dict: typing.Mapping[str, typing.Any]
+) -> None:
     """
     Recursive update main_dict with elements of other_dict.
 
@@ -277,14 +285,14 @@ class ProfileDict:
         {'c1': 7, 'c2': 8}
     """
 
-    def __init__(self, klass=None, **kwargs):
+    def __init__(self, klass: type | dict[str, typing.Any] | None = None, **kwargs: typing.Any) -> None:
         self._my_dict = EventedDict(klass, **kwargs)
         self._callback_dict: dict[str, list[CallbackBase]] = defaultdict(list)
 
         self._my_dict.setted.connect(self._call_callback)
         self._my_dict.deleted.connect(self._call_callback)
 
-    def as_dict(self):
+    def as_dict(self) -> dict[str, typing.Any]:
         return self.my_dict.as_dict()
 
     @property
@@ -292,7 +300,7 @@ class ProfileDict:
         return self._my_dict
 
     @my_dict.setter
-    def my_dict(self, value: dict | EventedDict):
+    def my_dict(self, value: dict[str, typing.Any] | EventedDict) -> None:
         if isinstance(value, dict):
             value = EventedDict(**value)
 
@@ -302,7 +310,7 @@ class ProfileDict:
         self._my_dict.setted.connect(self._call_callback)
         self._my_dict.deleted.connect(self._call_callback)
 
-    def update(self, ob: ProfileDict | dict | None = None, **kwargs):
+    def update(self, ob: ProfileDict | dict[str, typing.Any] | None = None, **kwargs: typing.Any) -> None:
         """
         Update dict recursively. Use :py:func:`~.recursive_update_dict`.
 
@@ -318,13 +326,13 @@ class ProfileDict:
         elif ob is None:
             recursive_update_dict(self.my_dict, kwargs)
 
-    def profile_change(self):
+    def profile_change(self) -> None:
         for callback in itertools.chain(*self._callback_dict.values()):
             callback()
 
     def connect(
-        self, key_path: typing.Sequence[str] | str, callback: typing.Callable[[], typing.Any], maxargs=None
-    ) -> typing.Callable:
+        self, key_path: typing.Sequence[str] | str, callback: CallbackT, maxargs: int | None = None
+    ) -> CallbackT:
         """
         Connect function to receive information when object on path was changed using :py:meth:`.set`.
 
@@ -342,7 +350,7 @@ class ProfileDict:
         self._callback_dict[key_path].append(get_callback(callback, maxargs))
         return callback
 
-    def set(self, key_path: typing.Sequence[str] | str, value):
+    def set(self, key_path: typing.Sequence[str] | str, value: typing.Any) -> typing.Any:
         """
         Set value from dict.
 
@@ -368,7 +376,7 @@ class ProfileDict:
         curr_dict[key_path[-1]] = value
         return curr_dict[key_path[-1]]
 
-    def _call_callback(self, key_path: typing.Sequence[str] | str):
+    def _call_callback(self, key_path: typing.Sequence[str] | str) -> None:
         if isinstance(key_path, str):
             key_path = key_path.split(".")
         full_path = ".".join(key_path[1:])
@@ -386,7 +394,7 @@ class ProfileDict:
         for callback in callback_list:
             callback(full_path)
 
-    def get(self, key_path: list | str, default=None):
+    def get(self, key_path: typing.Sequence[str] | str, default: typing.Any = None) -> typing.Any:
         """
         Get value from dict.
 
@@ -417,10 +425,10 @@ class ProfileDict:
         return check_loaded_dict(self.my_dict)
 
     @deprecated("Deprecated, use pop errors instead", category=FutureWarning)
-    def filter_data(self):  # pragma: no cover
+    def filter_data(self) -> None:  # pragma: no cover
         self.pop_errors()
 
-    def pop_errors(self) -> list[tuple[str, dict]]:
+    def pop_errors(self) -> list[tuple[str, typing.MutableMapping[str, typing.Any]]]:
         """Remove problematic entries from dict."""
         error_list = []
         for group, up_dkt in list(self.my_dict.items()):
@@ -433,7 +441,7 @@ class ProfileDict:
         return error_list
 
 
-def check_loaded_dict(dkt) -> bool:
+def check_loaded_dict(dkt: typing.Any) -> bool:
     """
     Recursive check if dict `dkt` or any sub dict contains '__error__' key.
 
@@ -451,7 +459,7 @@ class BaseModel(PydanticBaseModel):
     class Config:
         extra = "forbid"
 
-    def __getitem__(self, item):
+    def __getitem__(self, item: str) -> typing.Any:
         if item in self.__class__.model_fields:
             warnings.warn("Access to attribute by [] is deprecated. Use . instead", FutureWarning, stacklevel=2)
             return getattr(self, item)
@@ -476,7 +484,7 @@ class BaseModel(PydanticBaseModel):
         return copy_res
 
 
-def iterate_names(base_name: str, data_dict, max_length=None) -> str | None:
+def iterate_names(base_name: str, data_dict: typing.Container[str], max_length: int | None = None) -> str | None:
     if base_name not in data_dict:
         return base_name[:max_length]
     if max_length is not None:
@@ -495,7 +503,7 @@ def napari_image_repr(image: Image) -> str:
     )
 
 
-def safe_repr(val):
+def safe_repr(val: typing.Any) -> str:
     from napari.layers import Image  # noqa: PLC0415
 
     if isinstance(val, np.ndarray):

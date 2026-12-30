@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from math import acos, pi, sqrt
 
 import numpy as np
@@ -5,8 +6,8 @@ from typing_extensions import deprecated
 
 
 def find_density_orientation(
-    img, voxel_size, cutoff=1
-) -> tuple[np.ndarray[tuple[int, int], np.dtype[np.float64]], np.ndarray]:
+    img: np.ndarray[tuple[int, int, int], np.dtype], voxel_size: Sequence[float] | np.ndarray, cutoff: float = 1
+) -> tuple[np.ndarray[tuple[int, int], np.dtype[np.float64]], np.ndarray[tuple[int], np.dtype[np.float64]]]:
     """
     Identify axis of point set.
 
@@ -45,7 +46,11 @@ def find_density_orientation(
 
 
 @deprecated("This function is deprecated", category=FutureWarning)
-def get_rotation_parameters(isometric_matrix):  # pragma: no cover
+def get_rotation_parameters(
+    isometric_matrix: np.ndarray[tuple[int, int], np.dtype[np.float64]],
+) -> tuple[
+    np.ndarray[tuple[int, int], np.dtype[np.float64]], np.ndarray[tuple[int], np.dtype[np.float64]], float
+]:  # pragma: no cover
     """
     If 3x3 isometric matrix is not rotation matrix
     function transform it into rotation matrix
@@ -65,7 +70,9 @@ def get_rotation_parameters(isometric_matrix):  # pragma: no cover
     return isometric_matrix, np.array((x, y, z)), angel
 
 
-def density_mass_center(image, voxel_size=(1.0, 1.0, 1.0)):
+def density_mass_center(
+    image: np.ndarray, voxel_size: Sequence[float] | np.ndarray = (1.0, 1.0, 1.0)
+) -> np.ndarray[tuple[int], np.dtype[np.float64]]:
     """
     Args:
         image (np.ndarray): 3d numpy array.
@@ -97,7 +104,11 @@ def density_mass_center(image, voxel_size=(1.0, 1.0, 1.0)):
     return np.array(res) * voxel_size_array
 
 
-def calculate_density_momentum(image: np.ndarray, voxel_size=None, mass_center=None):
+def calculate_density_momentum(
+    image: np.ndarray,
+    voxel_size: Sequence[float] | np.ndarray | None = None,
+    mass_center: Sequence[float] | None = None,
+) -> float:
     """Calculate image momentum."""
     if voxel_size is None:
         voxel_size = np.array([1.0, 1.0, 1.0])

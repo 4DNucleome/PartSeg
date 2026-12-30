@@ -1,7 +1,9 @@
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Sequence
 from enum import Enum
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 import SimpleITK as sitk
 from local_migrator import register_class
 
@@ -16,7 +18,7 @@ class RadiusType(Enum):
     R2D = 1  #: operation in each layer separately
     R3D = 2  #: operation on whole stack
 
-    def __str__(self):
+    def __str__(self) -> str:
         return ["No", "2d", "3d"][self.value]
 
 
@@ -27,11 +29,13 @@ class NoiseFilterType(Enum):
     Median = 2
     Bilateral = 3
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
-def _generic_image_operation(image, radius, fun, layer):
+def _generic_image_operation(
+    image: np.ndarray, radius: float | Sequence[float], fun: Callable[[sitk.Image, Any], sitk.Image], layer: bool
+) -> np.ndarray:
     if image.ndim == 3 and image.shape[0] == 1:
         layer = True
     if image.ndim == 2:
@@ -45,7 +49,9 @@ def _generic_image_operation(image, radius, fun, layer):
     return _generic_image_operations_recurse(np.copy(image), radius, fun, layer)
 
 
-def _generic_image_operations_recurse(image, radius, fun, layer):
+def _generic_image_operations_recurse(
+    image: np.ndarray, radius: float | Sequence[float], fun: Callable[[sitk.Image, Any], sitk.Image], layer: bool
+) -> np.ndarray:
     if (not layer and image.ndim == 3) or image.ndim == 2:
         return sitk.GetArrayFromImage(fun(sitk.GetImageFromArray(image), radius))
 
@@ -54,7 +60,7 @@ def _generic_image_operations_recurse(image, radius, fun, layer):
     return image
 
 
-def gaussian(image: np.ndarray, radius: float, layer=True):
+def gaussian(image: np.ndarray, radius: float | Sequence[float], layer: bool = True) -> np.ndarray:
     """
     Gaussian blur of image.
 
@@ -66,7 +72,7 @@ def gaussian(image: np.ndarray, radius: float, layer=True):
     return _generic_image_operation(image, radius, sitk.DiscreteGaussian, layer)
 
 
-def bilateral(image: np.ndarray, radius: float, layer=True):
+def bilateral(image: np.ndarray, radius: float | Sequence[float], layer: bool = True) -> np.ndarray:
     """
     Gaussian blur of image.
 
@@ -78,7 +84,7 @@ def bilateral(image: np.ndarray, radius: float, layer=True):
     return _generic_image_operation(image, radius, sitk.Bilateral, layer)
 
 
-def median(image: np.ndarray, radius: int | list[int], layer=True):
+def median(image: np.ndarray, radius: int | Sequence[int], layer: bool = True) -> np.ndarray:
     """
     Median blur of image.
 
@@ -92,7 +98,7 @@ def median(image: np.ndarray, radius: int | list[int], layer=True):
     return _generic_image_operation(image, radius, sitk.Median, layer)
 
 
-def dilate(image, radius, layer=True):
+def dilate(image: np.ndarray, radius: int | Sequence[int], layer: bool = True) -> np.ndarray:
     """
     Dilate of image.
 
@@ -104,7 +110,7 @@ def dilate(image, radius, layer=True):
     return _generic_image_operation(image, radius, sitk.GrayscaleDilate, layer)
 
 
-def apply_filter(filter_type, image, radius, layer=True) -> np.ndarray:
+def apply_filter(filter_type: NoiseFilterType, image: np.ndarray, radius: float, layer: bool = True) -> np.ndarray:
     """
     Apply operation selected by filter type to image.
 
@@ -122,7 +128,7 @@ def apply_filter(filter_type, image, radius, layer=True) -> np.ndarray:
     return image
 
 
-def erode(image, radius, layer=True):
+def erode(image: np.ndarray, radius: int | Sequence[int], layer: bool = True) -> np.ndarray:
     """
     Erosion of image.
 
@@ -134,6 +140,6 @@ def erode(image, radius, layer=True):
     return _generic_image_operation(image, radius, sitk.GrayscaleErode, layer)
 
 
-def to_binary_image(image):
+def to_binary_image(image: np.ndarray) -> npt.NDArray[np.uint8]:
     """Convert image to binary. All positive values are set to 1."""
     return np.array(image > 0).astype(np.uint8)

@@ -1,12 +1,15 @@
 import typing
 
 import numpy as np
+import numpy.typing as npt
 import SimpleITK as sitk
 from local_migrator import register_class
 
 from PartSegCore.image_operations import RadiusType, dilate, erode
 from PartSegCore.utils import BaseModel
 from PartSegImage.image import minimal_dtype
+
+ScalarT = typing.TypeVar("ScalarT", bound=np.generic)
 
 
 @register_class(old_paths=["PartSeg.utils.mask_create.MaskProperty"])
@@ -34,7 +37,7 @@ class MaskProperty(BaseModel):
     clip_to_mask: bool
     reversed_mask: bool = False
 
-    def __str__(self):
+    def __str__(self) -> str:
         return (
             f"Mask property\ndilate: {self.dilate}\n"
             + (f"dilate radius {self.dilate_radius}\n" if self.dilate != RadiusType.NO else "")
@@ -44,7 +47,7 @@ class MaskProperty(BaseModel):
             + f"reversed mask {self.reversed_mask}"
         )
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return (
             f"Mask MaskProperty(dilate={self.dilate}, dilate radius={self.dilate_radius}, "
             f"fill holes={self.fill_holes}, max holes size={self.max_holes_size}, "
@@ -52,7 +55,7 @@ class MaskProperty(BaseModel):
             f"reversed mask={self.reversed_mask})"
         )
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         return (
             isinstance(other, MaskProperty)
             and self.dilate == other.dilate
@@ -64,7 +67,7 @@ class MaskProperty(BaseModel):
         )
 
     @classmethod
-    def simple_mask(cls) -> "MaskProperty":
+    def simple_mask(cls) -> typing.Self:
         """
         Create MaskProperty which describe simple conversion segmentation to mask.
 
@@ -80,7 +83,7 @@ class MaskProperty(BaseModel):
         )
 
 
-def mp_eq(self: MaskProperty, other: MaskProperty):
+def mp_eq(self: MaskProperty, other: MaskProperty) -> bool:
     """Compare two :class:`MaskProperty`."""
     return (
         self.__class__ == other.__class__
@@ -99,12 +102,12 @@ MaskProperty.__eq__ = mp_eq
 
 def calculate_mask(
     mask_description: MaskProperty,
-    roi: np.ndarray,
-    old_mask: np.ndarray | None,
+    roi: npt.NDArray[np.integer],
+    old_mask: npt.NDArray[np.integer | np.bool_] | None,
     spacing: typing.Iterable[float | int],
-    components: list[int] | None = None,
+    components: typing.Collection[int] | None = None,
     time_axis: int | None = 0,
-) -> np.ndarray:
+) -> npt.NDArray[np.integer | np.bool_]:
     """
     Calculate mask base on MaskProperty.
     If dilate_radius is negative then holes closing is done before erode,
@@ -152,9 +155,9 @@ def calculate_mask(
 def _calculate_mask(
     mask_description: MaskProperty,
     dilate_radius: list[int],
-    mask: np.ndarray,
-    old_mask: np.ndarray | None,
-) -> np.ndarray:
+    mask: npt.NDArray[np.integer | np.bool_],
+    old_mask: npt.NDArray[np.integer | np.bool_] | None,
+) -> npt.NDArray[np.integer | np.bool_]:
     if mask_description.dilate != RadiusType.NO and mask_description.dilate_radius != 0:
         if mask_description.dilate_radius > 0:
             mask = dilate(mask, dilate_radius, mask_description.dilate == RadiusType.R2D)
@@ -172,8 +175,8 @@ def _calculate_mask(
 
 
 def _cut_components(
-    mask: np.ndarray, image: np.ndarray, borders: int = 0
-) -> typing.Iterator[tuple[np.ndarray, list[slice], int]]:
+    mask: npt.NDArray[np.integer | np.bool_], image: npt.NDArray[ScalarT], borders: int = 0
+) -> typing.Iterator[tuple[npt.NDArray[ScalarT], tuple[slice, ...], int]]:
     sizes = np.bincount(mask.flat)
     for i, size in enumerate(sizes[1:], 1):
         if size > 0:
@@ -194,7 +197,9 @@ def _cut_components(
             yield res, tuple(new_cut), i
 
 
-def _fill_holes(mask_description: MaskProperty, mask: np.ndarray) -> np.ndarray:
+def _fill_holes(
+    mask_description: MaskProperty, mask: npt.NDArray[np.integer | np.bool_]
+) -> npt.NDArray[np.integer | np.bool_]:
     if mask_description.fill_holes == RadiusType.NO:
         return mask
     if mask_description.save_components:
@@ -217,7 +222,7 @@ def _fill_holes(mask_description: MaskProperty, mask: np.ndarray) -> np.ndarray:
     return mask
 
 
-def fill_holes_in_mask(mask: np.ndarray, volume: int) -> np.ndarray:
+def fill_holes_in_mask(mask: npt.NDArray[np.integer | np.bool_], volume: int) -> npt.NDArray[np.bool_]:
     """
     Fil holes in mask. If volume has positive Value then fill holes only smaller than this value.
 
@@ -249,7 +254,7 @@ def fill_holes_in_mask(mask: np.ndarray, volume: int) -> np.ndarray:
     return component_mask == 0
 
 
-def fill_2d_holes_in_mask(mask: np.ndarray, volume: int) -> np.ndarray:
+def fill_2d_holes_in_mask(mask: npt.NDArray[np.integer | np.bool_], volume: int) -> npt.NDArray[np.integer | np.bool_]:
     """
     Fill holes in each 2d layer separately.
 

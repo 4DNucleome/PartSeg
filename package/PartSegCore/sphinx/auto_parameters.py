@@ -16,7 +16,7 @@ from PartSegCore.algorithm_describe_base import (
 )
 
 
-def extract_type_name(type_):
+def extract_type_name(type_: Any) -> Any:
     if not hasattr(type_, "__name__"):
         if hasattr(type_, "__module__") and type_.__module__ == "typing" and hasattr(type_, "__origin__"):
             return type_.__origin__
@@ -24,7 +24,7 @@ def extract_type_name(type_):
     return type_.__name__
 
 
-def extract_type_info(type_):
+def extract_type_info(type_: Any) -> tuple[str, str | None]:
     if not hasattr(type_, "__module__"):
         return type_.__name__, None
 
@@ -34,7 +34,7 @@ def extract_type_info(type_):
 
 
 # noinspection PyUnusedLocal
-def algorithm_parameters_doc(app: Sphinx, what, name: str, obj, options, lines: list):
+def algorithm_parameters_doc(app: Sphinx, what: str, name: str, obj: Any, options: Any, lines: list[str]) -> None:
     if inspect.isclass(obj) and issubclass(obj, AlgorithmDescribeBase) and not inspect.isabstract(obj):
         fields = [x for x in get_fields_from_algorithm(obj) if isinstance(x, AlgorithmProperty)]
         if fields:
@@ -58,7 +58,7 @@ class RegisterDocumenter(ModuleLevelDocumenter):
     def document_members(self, all_members: bool = False) -> None:
         pass
 
-    def add_content(self, more_content: Any, **kwargs) -> None:
+    def add_content(self, more_content: Any, **kwargs: Any) -> None:
         super().add_content(more_content, **kwargs)
         if not isinstance(self.object, Register):
             raise ValueError("Not Register object")
