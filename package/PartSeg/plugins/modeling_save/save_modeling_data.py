@@ -56,17 +56,18 @@ class SaveModeling(SaveBase):
             raise OSError("save location exist and is not a directory")
         parameters = deepcopy(parameters)
         if parameters["clip"]:
-            points = np.nonzero(project_info.roi_info.roi)
-            lower_bound = np.min(points, axis=1)
-            lower_bound = np.max([lower_bound - 3, [0, 0, 0]], axis=0)
-            upper_bound = np.max(points, axis=1)
-            upper_bound = np.max([upper_bound + 3, np.array(project_info.roi_info.roi) - 1], axis=0)
+            image = project_info.image
+            # fit to image to have the same axes, including time, in all arrays
+            roi = image.fit_array_to_image(project_info.roi_info.roi)
+            points = np.nonzero(roi)
+            lower_bound = np.maximum(np.min(points, axis=1) - 3, 0)
+            # slice end is exclusive
+            upper_bound = np.minimum(np.max(points, axis=1) + 3 + 1, roi.shape)
             cut_area = tuple(slice(x, y) for x, y in zip(lower_bound, upper_bound, strict=True))
-            # WARNING time
-            image = project_info.image.cut_image((slice(None), *cut_area))
-            roi_info = ROIInfo(project_info.roi_info.roi[cut_area])
-
-            mask = project_info.mask[cut_area] if project_info.mask else None
+            roi_info = ROIInfo(roi[cut_area])
+            mask = image.fit_array_to_image(project_info.mask)[cut_area] if project_info.mask is not None else None
+            # margin is already in cut_area, so additional frame would make image bigger than ROI
+            image = image.cut_image(cut_area, frame=0)
             project_info = dataclasses.replace(project_info, image=image, roi_info=roi_info, mask=mask)
             parameters["clip"] = False
 
