@@ -175,7 +175,8 @@ def test_small_numpy_serialize(monkeypatch):
 def test_setup_sentry():
     """Check that all sentry_sdk functions used on application start exist in the installed version."""
     # Run in subprocess, because sentry_sdk.init changes global state
-    env = {**os.environ, "PARTSEG_SENTRY_URL": "http://a@127.0.0.1:9/1"}
+    # USERNAME is required by getpass.getuser on Windows, but tox does not pass it
+    env = {**os.environ, "PARTSEG_SENTRY_URL": "http://a@127.0.0.1:9/1", "USERNAME": "test"}
     result = subprocess.run(  # noqa: S603
         [sys.executable, "-c", SETUP_SENTRY_CODE], env=env, capture_output=True, text=True, timeout=60, check=False
     )
