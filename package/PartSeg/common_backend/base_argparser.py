@@ -132,7 +132,7 @@ class CustomParser(argparse.ArgumentParser):
         return args
 
 
-def _setup_sentry():  # pragma: no cover
+def _setup_sentry():
     if not state_store.sentry_url:
         state_store.report_errors = False
         return
