@@ -39,6 +39,7 @@ import numpy as np
 import pandas as pd
 import SimpleITK
 import tifffile
+from numpy import typing as npt
 
 from PartSegCore.algorithm_describe_base import ROIExtractionProfile
 from PartSegCore.analysis.algorithm_description import AnalysisAlgorithmSelection
@@ -74,10 +75,11 @@ from PartSegImage import Image, TiffImageReader
 
 if TYPE_CHECKING:
     import uuid
+    from collections.abc import Iterable, Sequence
 
     import xlsxwriter
 
-    from PartSegCore.analysis.measurement_calculation import MeasurementResult
+    from PartSegCore.analysis.measurement_calculation import MeasurementResult, MeasurementValueType
     from PartSegCore.segmentation import RestartableAlgorithm
 
 # https://support.microsoft.com/en-us/office/excel-specifications-and-limits-1672b34d-7043-467e-8e27-269d656771c3#ID0EDBD=Newer_versions
@@ -140,20 +142,20 @@ class CalculationProcess:
     call super function to support already defined operations.
     """
 
-    def __init__(self):
-        self.reused_mask = set()
-        self.mask_dict = {}
-        self.calculation = None
+    def __init__(self) -> None:
+        self.reused_mask: set[str] = set()
+        self.mask_dict: dict[str, npt.NDArray[np.integer | np.bool_]] = {}
+        self.calculation: FileCalculation | None = None
         self.measurement: list[MeasurementResult] = []
         self.image: Image | None = None
         self.roi_info: ROIInfo | None = None
         self.additional_layers: dict[str, AdditionalLayerDescription] = {}
-        self.mask: np.ndarray | None = None
+        self.mask: npt.NDArray[np.integer | np.bool_] | None = None
         self.history: list[HistoryElement] = []
-        self.algorithm_parameters: dict = {}
+        self.algorithm_parameters: dict[str, Any] = {}
         self.results: CalculationResultList = []
 
-    def _reset_image_cache(self):
+    def _reset_image_cache(self) -> None:
         self.image = None
         self.roi_info = None
         self.additional_layers = {}
@@ -164,7 +166,7 @@ class CalculationProcess:
         self.reused_mask = set()
 
     @staticmethod
-    def load_data(operation, calculation: FileCalculation) -> ProjectTuple | list[ProjectTuple]:
+    def load_data(operation: RootType, calculation: FileCalculation) -> ProjectTuple | list[ProjectTuple]:
         metadata = {"default_spacing": calculation.voxel_size}
 
         loader, ext_match = get_data_loader(operation, calculation.file_path)
@@ -223,7 +225,7 @@ class CalculationProcess:
             self._reset_image_cache()
         return self.results
 
-    def iterate_over(self, node: CalculationTree | list[CalculationTree]):
+    def iterate_over(self, node: CalculationTree | Iterable[CalculationTree]) -> None:
         """
         Execute calculation on node children or list oof nodes.
 
@@ -235,7 +237,7 @@ class CalculationProcess:
         for el in node:
             self.recursive_calculation(el)
 
-    def step_load_mask(self, operation: MaskMapper, children: list[CalculationTree]):
+    def step_load_mask(self, operation: MaskMapper, children: list[CalculationTree]) -> None:
         """
         Load mask using mask mapper (mask can be defined with suffix, substitution, or file with mapping saved,
         then iterate over ``children`` nodes.
@@ -267,7 +269,7 @@ class CalculationProcess:
         self.iterate_over(children)
         self.mask = old_mask
 
-    def step_segmentation(self, operation: ROIExtractionProfile, children: list[CalculationTree]):
+    def step_segmentation(self, operation: ROIExtractionProfile, children: list[CalculationTree]) -> None:
         """
         Perform segmentation and iterate over ``children`` nodes.
 
@@ -292,7 +294,7 @@ class CalculationProcess:
         self.iterate_over(children)
         self.roi_info, self.additional_layers, self.algorithm_parameters = backup_data
 
-    def step_mask_use(self, operation: MaskUse, children: list[CalculationTree]):
+    def step_mask_use(self, operation: MaskUse, children: list[CalculationTree]) -> None:
         """
         Use already defined mask and iterate over ``children`` nodes.
 
@@ -305,7 +307,7 @@ class CalculationProcess:
         self.iterate_over(children)
         self.mask = old_mask
 
-    def step_mask_operation(self, operation: MaskSum | MaskIntersection, children: list[CalculationTree]):
+    def step_mask_operation(self, operation: MaskSum | MaskIntersection, children: list[CalculationTree]) -> None:
         """
         Generate new mask by sum or intersection of existing and iterate over ``children`` nodes.
 
@@ -324,7 +326,7 @@ class CalculationProcess:
         self.iterate_over(children)
         self.mask = old_mask
 
-    def step_save(self, operation: Save):
+    def step_save(self, operation: Save) -> None:
         """
         Perform save operation selected in plan.
 
@@ -345,7 +347,7 @@ class CalculationProcess:
         os.makedirs(save_dir, exist_ok=True)
         save_class.save(save_path, project_tuple, operation.values)
 
-    def step_mask_create(self, operation: MaskCreate, children: list[CalculationTree]):
+    def step_mask_create(self, operation: MaskCreate, children: list[CalculationTree]) -> None:
         """
         Create mask from current segmentation state using definition.
 
@@ -373,7 +375,7 @@ class CalculationProcess:
         self.iterate_over(children)
         self.mask, self.history = backup
 
-    def step_measurement(self, operation: MeasurementCalculate):
+    def step_measurement(self, operation: MeasurementCalculate) -> None:
         """
         Calculate measurement defined in current operation.
 
@@ -403,7 +405,7 @@ class CalculationProcess:
         self.measurement.append(measurement)
         self.image.set_mask(old_mask)
 
-    def recursive_calculation(self, node: CalculationTree):
+    def recursive_calculation(self, node: CalculationTree) -> None:
         """
         Identify node type and then call proper ``step_*`` function.
 
@@ -446,15 +448,15 @@ class CalculationManager:
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.batch_manager = BatchManager()
         self.calculation_queue = Queue()
         self.calculation_dict: dict[uuid.UUID, Calculation] = OrderedDict()
-        self.calculation_sizes = []
+        self.calculation_sizes: list[int] = []
         self.calculation_size = 0
         self.calculation_done = 0
-        self.counter_dict = OrderedDict()
-        self.errors_list = []
+        self.counter_dict: OrderedDict[uuid.UUID, int] = OrderedDict()
+        self.errors_list: list[tuple[str, ErrorInfo]] = []
         self.writer = DataWriter()
 
     def is_valid_sheet_name(self, excel_path: str, sheet_name: str) -> bool:
@@ -468,15 +470,15 @@ class CalculationManager:
         """
         return self.writer.is_empty_sheet(excel_path, sheet_name)
 
-    def remove_calculation(self, calculation: Calculation):
+    def remove_calculation(self, calculation: Calculation) -> None:
         size = len(calculation.file_list)
         self.calculation_size -= size
         self.writer.remove_data_part(calculation)
 
-    def cancel_calculation(self, calculation: Calculation):
+    def cancel_calculation(self, calculation: Calculation) -> None:
         self.batch_manager.cancel_work(calculation)
 
-    def add_calculation(self, calculation: Calculation):
+    def add_calculation(self, calculation: Calculation) -> None:
         """
         :param calculation: Calculation
         """
@@ -497,10 +499,10 @@ class CalculationManager:
         """
         return self.batch_manager.has_work or not self.writer.writing_finished()
 
-    def kill_jobs(self):
+    def kill_jobs(self) -> None:
         self.batch_manager.kill_jobs()
 
-    def set_number_of_workers(self, val: int):
+    def set_number_of_workers(self, val: int) -> None:
         """
         Set number of workers to perform calculation.
 
@@ -554,7 +556,7 @@ class SheetData:
     Store single sheet information.
     """
 
-    def __init__(self, name: str, columns: list[tuple[str, str]], raw=False):
+    def __init__(self, name: str, columns: Sequence[tuple[str, str]], raw: bool = False) -> None:
         if len(columns) != len(set(columns)):
             raise ValueError(f"Columns should be unique: {columns}")
         self.name = name
@@ -563,9 +565,9 @@ class SheetData:
         else:
             self.columns = pd.MultiIndex.from_tuples([("name", "units"), *columns])
         self.data_frame = pd.DataFrame([], columns=self.columns)
-        self.row_list: list[Any] = []
+        self.row_list: list[tuple[int, Sequence[MeasurementValueType]]] = []
 
-    def add_data(self, data, ind):
+    def add_data(self, data: Sequence[MeasurementValueType], ind: int | None) -> None:
         if len(data) != len(self.columns):
             raise ValueError(
                 f"Wrong number of columns in data ({len(data)} instead of "
@@ -575,7 +577,7 @@ class SheetData:
             ind = len(self.row_list)
         self.row_list.append((ind, data))
 
-    def add_data_list(self, data, ind):
+    def add_data_list(self, data: Iterable[Sequence[MeasurementValueType]], ind: int | None) -> None:
         if ind is None:
             ind = len(self.row_list)
         for x in data:
@@ -598,7 +600,7 @@ class SheetData:
         self.row_list = []
         return self.name, self.data_frame
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"SheetData(name={self.name}, columns{list(self.columns)[1:]}, wait_rows={len(self.row_list)})"
 
 
@@ -616,7 +618,7 @@ class FileData:
 
     component_str = "_comp_"  #: separator for per component sheet information
 
-    def __init__(self, calculation: BaseCalculation, write_threshold: int = 40):
+    def __init__(self, calculation: BaseCalculation, write_threshold: int = 40) -> None:
         """
         :param BaseCalculation calculation: calculation information
         :param int write_threshold: every how many lines of data are written to disk
@@ -634,8 +636,10 @@ class FileData:
         data.add_data(
             [str(calculation.calculation_plan), json.dumps(calculation.calculation_plan, cls=PartSegEncoder)], 0
         )
-        self.sheet_dict = {}
-        self.calculation_info = {}
+        self.sheet_dict: dict[
+            uuid.UUID, tuple[SheetData, list[SheetData | None], list[list[tuple[tuple[str, str], bool]]]]
+        ] = {}
+        self.calculation_info: dict[uuid.UUID, CalculationPlan] = {}
         self.sheet_set = {"Errors"}
         self.new_count = 0
         self.write_threshold = write_threshold
@@ -644,10 +648,10 @@ class FileData:
         self.write_thread = threading.Thread(target=self.wrote_data_to_file)
         self.write_thread.daemon = True
         self.write_thread.start()
-        self._error_info = []
+        self._error_info: list[tuple[str, str]] = []
         self.add_data_part(calculation)
 
-    def finished(self):
+    def finished(self) -> bool:
         """Check if any data wait on write to disc."""
         return not self.writing and self.wrote_queue.empty()
 
@@ -672,7 +676,7 @@ class FileData:
             return False, f"Sheet name {name} already in use"
         return True, ""
 
-    def remove_data_part(self, calculation: BaseCalculation):
+    def remove_data_part(self, calculation: BaseCalculation) -> None:
         if calculation.uuid in self.sheet_dict:
             sheet_list = self.sheet_dict[calculation.uuid][1]
             for sheet in sheet_list:
@@ -685,7 +689,7 @@ class FileData:
         if calculation.uuid in self.calculation_info:
             del self.calculation_info[calculation.uuid]
 
-    def add_data_part(self, calculation: BaseCalculation):
+    def add_data_part(self, calculation: BaseCalculation) -> None:
         """
         Add new calculation which result will be stored in handled file.
 
@@ -735,7 +739,7 @@ class FileData:
         self.sheet_set.update(sheet_list)
         self.calculation_info[calculation.uuid] = calculation.calculation_plan
 
-    def wrote_data(self, uuid_id: uuid.UUID, data: ResponseData, ind: int | None = None):
+    def wrote_data(self, uuid_id: uuid.UUID, data: ResponseData, ind: int | None = None) -> None:
         """
         Add information to be stored in output file.
 
@@ -757,11 +761,11 @@ class FileData:
             self.dump_data()
             self.new_count = 0
 
-    def wrote_errors(self, file_path, error_description):
+    def wrote_errors(self, file_path: str, error_description: Exception) -> None:
         self.new_count += 1
         self._error_info.append((file_path, str(error_description)))
 
-    def dump_data(self):
+    def dump_data(self) -> None:
         """
         Fire writing data to disc.
         """
@@ -772,7 +776,7 @@ class FileData:
 
         self.wrote_queue.put((data, list(self.calculation_info.values()), self._error_info[:]))
 
-    def wrote_data_to_file(self):
+    def wrote_data_to_file(self) -> None:
         """
         Write data to hard drive.
         It is executed in separate thread.
@@ -809,7 +813,7 @@ class FileData:
     @classmethod
     def write_to_excel(
         cls, file_path: str, data: tuple[list[tuple[str, pd.DataFrame]], list[CalculationPlan], list[tuple[str, str]]]
-    ):
+    ) -> None:
         with pd.ExcelWriter(file_path) as writer:  # pylint: disable=abstract-class-instantiated
             new_sheet_names = []
             ind = 0
@@ -835,7 +839,7 @@ class FileData:
                 errors_data.to_excel(writer, sheet_name="Errors")
 
     @staticmethod
-    def write_calculation_plan(writer: pd.ExcelWriter, calculation_plan: CalculationPlan):
+    def write_calculation_plan(writer: pd.ExcelWriter, calculation_plan: CalculationPlan) -> None:
         book: xlsxwriter.Workbook = writer.book
         sheet_name = iterate_names(f"info {calculation_plan.name}"[:30], book.sheetnames, 30)
         if sheet_name is None:  # pragma: no cover
@@ -880,10 +884,10 @@ class FileData:
             res.append(self.error_queue.get())
         return res
 
-    def finish(self):
+    def finish(self) -> None:
         self.wrote_queue.put("finish")
 
-    def is_empty_sheet(self, sheet_name) -> bool:
+    def is_empty_sheet(self, sheet_name: str) -> bool:
         return self.good_sheet_name(sheet_name)[0]
 
 
@@ -892,7 +896,7 @@ class DataWriter:
     Handle information.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.file_dict: dict[str, FileData] = {}
 
     def is_empty_sheet(self, file_path: str, sheet_name: str) -> bool:
@@ -910,7 +914,7 @@ class DataWriter:
             return True
         return self.file_dict[file_path].is_empty_sheet(sheet_name)
 
-    def add_data_part(self, calculation: BaseCalculation):
+    def add_data_part(self, calculation: BaseCalculation) -> None:
         """
         Add information about calculation.
         """
@@ -919,7 +923,7 @@ class DataWriter:
         else:
             self.file_dict[calculation.measurement_file_path] = FileData(calculation)
 
-    def remove_data_part(self, calculation: BaseCalculation):
+    def remove_data_part(self, calculation: BaseCalculation) -> None:
         if calculation.measurement_file_path in self.file_dict:
             self.file_dict[calculation.measurement_file_path].remove_data_part(calculation)
 
@@ -935,7 +939,7 @@ class DataWriter:
         file_writer.wrote_data(calculation.uuid, data, ind)
         return file_writer.get_errors()
 
-    def add_calculation_error(self, calculation: BaseCalculation, file_path: str, error):
+    def add_calculation_error(self, calculation: BaseCalculation, file_path: str, error: Exception) -> None:
         file_writer = self.file_dict[calculation.measurement_file_path]
         file_writer.wrote_errors(file_path, error)
 
@@ -943,12 +947,12 @@ class DataWriter:
         """Check if all data are written to disc."""
         return all(x.finished() for x in self.file_dict.values())
 
-    def finish(self):
+    def finish(self) -> None:
         """Close all files."""
         for file_data in self.file_dict.values():
             file_data.finish()
 
-    def calculation_finished(self, calculation) -> list[ErrorInfo]:
+    def calculation_finished(self, calculation: BaseCalculation) -> list[ErrorInfo]:
         """
         Force write data for given calculation.
 

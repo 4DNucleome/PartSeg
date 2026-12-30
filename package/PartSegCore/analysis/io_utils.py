@@ -3,6 +3,7 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 import packaging.version
+from numpy import typing as npt
 from typing_extensions import deprecated
 
 from PartSegCore.mask_create import MaskProperty
@@ -20,28 +21,28 @@ class ProjectTuple(ProjectInfoBase):
     image: Image
     roi_info: ROIInfo = field(default_factory=lambda: ROIInfo(None))
     additional_layers: dict[str, AdditionalLayerDescription] = field(default_factory=dict)
-    mask: np.ndarray | None = None
+    mask: npt.NDArray[np.integer | np.bool_] | None = None
     history: list[HistoryElement] = field(default_factory=list)
-    algorithm_parameters: dict = field(default_factory=dict)
+    algorithm_parameters: dict[str, typing.Any] = field(default_factory=dict)
     errors: str = ""
     points: np.ndarray | None = None
 
-    def get_raw_copy(self):
+    def get_raw_copy(self) -> "ProjectTuple":
         return ProjectTuple(self.file_path, self.image.substitute(mask=None))
 
-    def is_raw(self):
+    def is_raw(self) -> bool:
         return self.roi_info.roi is None
 
-    def replace_(self, **kwargs):
+    def replace_(self, **kwargs: typing.Any) -> "ProjectTuple":
         return replace(self, **kwargs)
 
-    def is_masked(self):
+    def is_masked(self) -> bool:
         return self.mask is not None
 
-    def get_raw_mask_copy(self):
+    def get_raw_mask_copy(self) -> "ProjectTuple":
         return ProjectTuple(file_path=self.file_path, image=self.image.substitute(), mask=self.mask)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return (
             f"ProjectTuple(file_path={self.file_path},\nimage={self.image!r},\n"
             f"segmentation={numpy_repr(self.roi_info.roi)},\nsegmentation_info={self.roi_info!r},\n"
@@ -51,7 +52,7 @@ class ProjectTuple(ProjectInfoBase):
 
     @property
     @deprecated("roi is deprecated")
-    def roi(self):
+    def roi(self) -> npt.NDArray[np.integer] | None:
         return self.roi_info.roi
 
 
@@ -64,10 +65,10 @@ class MaskInfo(typing.NamedTuple):
     """
 
     file_path: str
-    mask_array: np.ndarray
+    mask_array: npt.NDArray[np.integer | np.bool_]
 
 
-def create_history_element_from_project(project_info: ProjectTuple, mask_property: MaskProperty):
+def create_history_element_from_project(project_info: ProjectTuple, mask_property: MaskProperty) -> HistoryElement:
     return HistoryElement.create(
         roi_info=project_info.roi_info,
         mask=project_info.mask,

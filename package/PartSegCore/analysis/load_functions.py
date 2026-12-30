@@ -56,7 +56,7 @@ __all__ = [
 from PartSegImage.image import Image
 
 
-def _load_history(tar_file):
+def _load_history(tar_file: tarfile.TarFile) -> list[HistoryElement]:
     history = []
     with suppress(KeyError):
         history_buff = tar_file.extractfile(tar_file.getmember("history/history.json")).read()
@@ -78,7 +78,7 @@ def _load_history(tar_file):
     return history
 
 
-def load_project_from_tar(tar_file, file_path):
+def load_project_from_tar(tar_file: tarfile.TarFile, file_path: str) -> ProjectTuple:
     if check_segmentation_type(tar_file) != SegmentationType.analysis:
         raise WrongFileTypeException
     image_buffer = BytesIO()
@@ -156,41 +156,41 @@ def load_project(
 
 class LoadProject(LoadBase):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Project (*.tgz *.tbz2 *.gz *.bz2)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "project"
 
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
+        metadata: dict[str, typing.Any] | None = None,
     ) -> ProjectTuple:
         return load_project(load_locations[0])
 
 
 class LoadStackImage(LoadBase):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Image (*.tif *.tiff *.lsm *.czi *.oib *.oif *.obsep)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "tiff_image"
 
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
-    ):
+        metadata: dict[str, typing.Any] | None = None,
+    ) -> ProjectTuple:
         if metadata is None:
             metadata = {"default_spacing": tuple(1 / UNIT_SCALE[Units.nm.value] for _ in range(3))}
 
@@ -211,15 +211,15 @@ class LoadStackImage(LoadBase):
 
 class LoadImageMask(LoadBase):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Image with mask (*.tif *.tiff *.lsm)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "image_with_mask"
 
     @classmethod
-    def number_of_files(cls):
+    def number_of_files(cls) -> int:
         return 2
 
     @classmethod
@@ -228,8 +228,8 @@ class LoadImageMask(LoadBase):
         load_locations: list[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
-    ):
+        metadata: dict[str, typing.Any] | None = None,
+    ) -> ProjectTuple:
         if metadata is None:
             metadata = {"default_spacing": (10**-6, 10**-6, 10**-6)}
         if len(load_locations) == 1:
@@ -247,33 +247,33 @@ class LoadImageMask(LoadBase):
         return ProjectTuple(load_locations[0], image, mask=image.mask)
 
     @classmethod
-    def get_next_file(cls, file_paths: list[str]):
+    def get_next_file(cls, file_paths: typing.Sequence[str]) -> str:
         base, ext = os.path.splitext(file_paths[0])
         return f"{base}_mask{ext}"
 
 
 class LoadMask(LoadBase):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "mask to image (*.tif *.tiff)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "mask_to_name"
 
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
-    ):
+        metadata: dict[str, typing.Any] | None = None,
+    ) -> MaskInfo:
         image_file = TiffFile(load_locations[0])
         count_pages = [0]
         mutex = Lock()
 
-        def report_func():
+        def report_func() -> None:
             mutex.acquire()
             count_pages[0] += 1
             step_changed(count_pages[0])
@@ -285,11 +285,11 @@ class LoadMask(LoadBase):
         return MaskInfo(load_locations[0], mask_data)
 
     @classmethod
-    def partial(cls):
+    def partial(cls) -> bool:
         return True
 
 
-def _mask_data_outside_mask(file_path):
+def _mask_data_outside_mask(file_path: str | BytesIO | Path) -> bool:
     if not isinstance(file_path, str):
         return False
     with tarfile.open(file_path, "r:*") as tar_file:
@@ -298,11 +298,11 @@ def _mask_data_outside_mask(file_path):
 
 
 def load_mask_project(
-    load_locations: list[str | BytesIO | Path],
+    load_locations: typing.Sequence[str | BytesIO | Path],
     range_changed: typing.Callable[[int, int], typing.Any],
     step_changed: typing.Callable[[int], typing.Any],
-    metadata: dict | None = None,
-):
+    metadata: dict[str, typing.Any] | None = None,
+) -> list[ProjectTuple]:
     data = LoadROIImage.load(load_locations, range_changed, step_changed, metadata)
     zero_out_cut_area = _mask_data_outside_mask(load_locations[0])
     image = data.image
@@ -340,29 +340,29 @@ def load_mask_project(
 
 class LoadMaskSegmentation(LoadBase):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Mask project (*.seg *.tgz)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "mask_project"
 
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
+        metadata: dict[str, typing.Any] | None = None,
     ) -> list[ProjectTuple]:
         if range_changed is None:
 
-            def range_changed(_x, _y):
+            def range_changed(_x: int, _y: int) -> None:
                 return None
 
         if step_changed is None:
 
-            def step_changed(_):
+            def step_changed(_: int) -> None:
                 return None
 
         return load_mask_project(load_locations, range_changed, step_changed, metadata)
@@ -370,17 +370,17 @@ class LoadMaskSegmentation(LoadBase):
 
 class LoadProfileFromJSON(LoadBase):
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "json"
 
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
-    ) -> tuple[dict, list]:
+        metadata: dict[str, typing.Any] | None = None,
+    ) -> tuple[dict[str, ROIExtractionProfile], list[typing.Any]]:
         return load_metadata_part(load_locations[0])
 
     @classmethod
@@ -388,7 +388,7 @@ class LoadProfileFromJSON(LoadBase):
         return "Segment profile (*.json)"
 
 
-def load_metadata(data: str | Path):
+def load_metadata(data: str | Path) -> typing.Any:
     """
     Load metadata saved in json format for segmentation mask.
 
@@ -398,7 +398,7 @@ def load_metadata(data: str | Path):
     return load_metadata_base(data)
 
 
-def update_algorithm_dict(dkt):
+def update_algorithm_dict(dkt: dict[str, typing.Any]) -> dict[str, typing.Any]:
     if "name" in dkt:
         profile = ROIExtractionProfile(name="", algorithm=dkt["name"], values=dkt["values"])
     elif "algorithm_name" in dkt:
@@ -422,16 +422,16 @@ load_dict = Register(
 
 class LoadImageForBatch(LoadBase):
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "load_all"
 
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
+        metadata: dict[str, typing.Any] | None = None,
     ) -> ProjectTuple | list[ProjectTuple]:
         ext = os.path.splitext(load_locations[0])[1].lower()
 
@@ -446,7 +446,7 @@ class LoadImageForBatch(LoadBase):
         raise ValueError(f"Cannot load file {load_locations[0]}")
 
     @staticmethod
-    def _clean_project(project: ProjectTuple):
+    def _clean_project(project: ProjectTuple) -> ProjectTuple:
         return ProjectTuple(file_path=project.file_path, image=project.image.substitute(mask=None))
 
     @classmethod

@@ -36,7 +36,7 @@ class RootType(Enum):
     Project = 1  #: PartSeg project with defined segmentation
     Mask_project = 2  #: Project from mask segmentation. It contains multiple elements.
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name.replace("_", " ")
 
 
@@ -51,7 +51,7 @@ class MaskCreate(MaskBase):
 
     mask_property: MaskProperty
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Mask create: {self.name}\n" + str(self.mask_property).split("\n", 1)[1]
 
 
@@ -107,7 +107,7 @@ class Save(BaseModel):
     directory: str
     algorithm: str
     short_name: str
-    values: dict
+    values: dict[str, typing.Any]
 
 
 @register_class(
@@ -131,11 +131,11 @@ class MeasurementCalculate(BaseModel):
     name_prefix: str
 
     @property
-    def name(self):
+    def name(self) -> str:
         """Name of used MeasurementProfile."""
         return self.measurement_profile.name
 
-    def __str__(self):
+    def __str__(self) -> str:
         channel = "Like segmentation" if self.channel == -1 else str(self.channel)
         desc = str(self.measurement_profile).split("\n", 1)[1]
         return f"MeasurementCalculate \nChannel: {channel}\nUnits: {self.units}\n{desc}\n"
@@ -183,7 +183,7 @@ class MaskMapper(BaseModel):
         """
 
     @abstractmethod
-    def get_parameters(self):
+    def get_parameters(self) -> dict[str, str]:
         """Parameters for serialize."""
 
     @staticmethod
@@ -207,7 +207,7 @@ class MaskSuffix(MaskMapper):
         base, ext = os.path.splitext(file_path)
         return base + self.suffix + ext
 
-    def get_parameters(self):
+    def get_parameters(self) -> dict[str, str]:
         return {"name": self.name, "suffix": self.suffix}
 
 
@@ -229,7 +229,7 @@ class MaskSub(MaskMapper):
         filename = filename.replace(self.base, self.rep)
         return os.path.join(dir_name, filename)
 
-    def get_parameters(self):
+    def get_parameters(self) -> dict[str, str]:
         return {"name": self.name, "base": self.base, "rep": self.rep}
 
 
@@ -237,7 +237,7 @@ class MaskSub(MaskMapper):
 class MaskFile(MaskMapper):
     # TODO Check implementation
     path_to_file: str
-    name_dict: dict | None = None
+    name_dict: dict[str, str] | None = None
 
     def is_ready(self) -> bool:
         return os.path.exists(self.path_to_file)
@@ -250,13 +250,13 @@ class MaskFile(MaskMapper):
         except (KeyError, AttributeError):
             return ""
 
-    def get_parameters(self):
+    def get_parameters(self) -> dict[str, str]:
         return {"name": self.name, "path_to_file": self.path_to_file}
 
-    def set_map_path(self, value):
+    def set_map_path(self, value: str) -> None:
         self.path_to_file = value
 
-    def parse_map(self, sep=";"):
+    def parse_map(self, sep: str = ";") -> None:
         if not os.path.exists(self.path_to_file):  # pragma: no cover
             logging.error("File does not exists: %s", self.path_to_file)
             raise ValueError(f"File for mapping mask does not exists: {self.path_to_file}")
@@ -301,27 +301,27 @@ class CalculationTree:
 
     def __init__(
         self,
-        operation: PydanticBaseModel | ROIExtractionProfile | MeasurementCalculate | RootType,
+        operation: PydanticBaseModel | ROIExtractionProfile | MeasurementCalculate | Operations | RootType,
         children: list["CalculationTree"],
-    ):
+    ) -> None:
         if operation == "root":
             operation = RootType.Image
         self.operation = operation
         self.children = children
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.operation}:\n[{'n'.join([str(x) for x in self.children])}]"
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"CalculationTree(operation={self.operation!r}, children={self.children})"
 
-    def as_dict(self):
+    def as_dict(self) -> dict[str, typing.Any]:
         return {"operation": self.operation, "children": self.children}
 
-    def is_bad(self):
+    def is_bad(self) -> bool:
         return any(el.is_bad() for el in self.children) or isinstance(self.operation, dict)
 
-    def get_error_source(self):
+    def get_error_source(self) -> list[str]:
         res = []
         for el in self.children:
             res.extend(el.get_error_source())
@@ -330,7 +330,7 @@ class CalculationTree:
         return res
 
     @classmethod
-    def get_source_error_dict(cls, dkt):
+    def get_source_error_dict(cls, dkt: typing.Any) -> list[str]:
         if not isinstance(dkt, dict) or "__error__" not in dkt:
             return []
         if "not found in register" in dkt["__error__"]:
@@ -378,7 +378,7 @@ class BaseCalculation:
         calculation_plan: "CalculationPlan",
         voxel_size: typing.Sequence[float],
         overwrite_voxel_size: bool = False,
-    ):
+    ) -> None:
         self.base_prefix = base_prefix
         self.result_prefix = result_prefix
         self.measurement_file_path = measurement_file_path
@@ -388,7 +388,7 @@ class BaseCalculation:
         self.voxel_size = voxel_size
         self.overwrite_voxel_size = overwrite_voxel_size
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return (
             f"{self.__class__.__name__}(calculation_plan={self.calculation_plan}, voxel_size={self.voxel_size}, "
             f"overwrite_voxel_size={self.overwrite_voxel_size}), "
@@ -413,15 +413,15 @@ class Calculation(BaseCalculation):
 
     def __init__(
         self,
-        file_list,
-        base_prefix,
-        result_prefix,
-        measurement_file_path,
-        sheet_name,
-        calculation_plan,
-        voxel_size,
-        overwrite_voxel_size=False,
-    ):
+        file_list: list[str],
+        base_prefix: str,
+        result_prefix: str,
+        measurement_file_path: str,
+        sheet_name: str,
+        calculation_plan: "CalculationPlan",
+        voxel_size: typing.Sequence[float],
+        overwrite_voxel_size: bool = False,
+    ) -> None:
         super().__init__(
             base_prefix,
             result_prefix,
@@ -448,7 +448,7 @@ class Calculation(BaseCalculation):
         return base
 
     @property
-    def measurement(self):
+    def measurement(self) -> list[MeasurementCalculate]:
         return self.calculation_plan.get_measurements()
 
 
@@ -457,41 +457,41 @@ class FileCalculation:
     Description of single file calculation.
     """
 
-    def __init__(self, file_path: str, calculation: BaseCalculation):
+    def __init__(self, file_path: str, calculation: BaseCalculation) -> None:
         self.file_path = file_path
         self.calculation = calculation
 
     @property
-    def base_prefix(self):
+    def base_prefix(self) -> str:
         """Path prefix which should be used to calculate relative path of processed files."""
         return self.calculation.base_prefix
 
     @property
-    def result_prefix(self):
+    def result_prefix(self) -> str:
         """Path prefix for saving structure."""
         return self.calculation.result_prefix
 
     @property
-    def calculation_plan(self):
+    def calculation_plan(self) -> "CalculationPlan":
         """Plan of calculation."""
         return self.calculation.calculation_plan
 
     @property
-    def uuid(self):
+    def uuid(self) -> uuid.UUID:
         """Uuid of whole calculation."""
         return self.calculation.uuid
 
     @property
-    def voxel_size(self):
+    def voxel_size(self) -> typing.Sequence[float]:
         """Default voxel size (for files which do not contains this information in metadata)."""
         return self.calculation.voxel_size
 
     @property
-    def overwrite_voxel_size(self):
+    def overwrite_voxel_size(self) -> bool:
         """Overwrite voxel size."""
         return self.calculation.overwrite_voxel_size
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"FileCalculation(file_path={self.file_path}, calculation={self.calculation})"
 
 
@@ -521,7 +521,7 @@ class CalculationPlan:
         RootType.__name__: RootType,
     }
 
-    def __init__(self, tree: CalculationTree | None = None, name: str = ""):
+    def __init__(self, tree: CalculationTree | None = None, name: str = "") -> None:
         """
         Calculate plan for batch calculation.
 
@@ -534,29 +534,29 @@ class CalculationPlan:
             self.execution_tree = tree
         self.segmentation_count = 0
         self.name = name
-        self.current_pos = []
-        self.changes = []
-        self.current_node = None
+        self.current_pos: list[int] = []
+        self.changes: list[tuple[list[int], CalculationTree | None, PlanChanges]] = []
+        self.current_node: CalculationTree | None = None
 
-    def is_bad(self):
+    def is_bad(self) -> bool:
         return self.execution_tree.is_bad()
 
-    def get_error_source(self):
+    def get_error_source(self) -> str:
         return ", ".join(self.execution_tree.get_error_source())
 
-    def as_dict(self):
+    def as_dict(self) -> dict[str, typing.Any]:
         return {"tree": self.execution_tree, "name": self.name}
 
-    def get_root_type(self):
+    def get_root_type(self) -> RootType:
         return self.execution_tree.operation
 
-    def set_root_type(self, root_type: RootType):
+    def set_root_type(self, root_type: RootType) -> None:
         self.execution_tree.operation = root_type
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"CalculationPlan<{self.name}>\n{self.execution_tree}"
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"CalculationPlan(name={self.name!r}, execution_tree={self.execution_tree!r})"
 
     def get_measurements(self, node: CalculationTree | None = None) -> list[MeasurementCalculate]:
@@ -576,29 +576,29 @@ class CalculationPlan:
             res.extend(self.get_measurements(el))
         return res
 
-    def get_changes(self):
+    def get_changes(self) -> list[tuple[list[int], CalculationTree | None, PlanChanges]]:
         ret = self.changes
         self.changes = []
         return ret
 
-    def position(self):
+    def position(self) -> list[int]:
         return self.current_pos
 
-    def set_position(self, value):
+    def set_position(self, value: list[int]) -> None:
         self.current_pos = value
         self.current_node = None
 
-    def clean(self):
+    def clean(self) -> None:
         self.execution_tree = CalculationTree(RootType.Image, [])
         self.current_pos = []
 
-    def __copy__(self):
+    def __copy__(self) -> "CalculationPlan":
         return CalculationPlan(name=self.name, tree=deepcopy(self.execution_tree))
 
-    def __deepcopy__(self, memo):
+    def __deepcopy__(self, memo: dict[int, typing.Any]) -> "CalculationPlan":
         return CalculationPlan(name=self.name, tree=deepcopy(self.execution_tree))
 
-    def get_node(self, search_pos: list[int] | None = None, parent=False) -> CalculationTree:
+    def get_node(self, search_pos: typing.Sequence[int] | None = None, parent: bool = False) -> CalculationTree:
         """
         :param search_pos: path to node, as list of children indices. If None then current position is used
         :param parent: if parent of the selected node should be returned
@@ -615,7 +615,7 @@ class CalculationPlan:
             node = node.children[pos]
         return node
 
-    def get_mask_names(self, node=None):
+    def get_mask_names(self, node: CalculationTree | None = None) -> set[str]:
         """
         :type node: CalculationTree
         :param node: root of tree to search. If None then current node is used
@@ -630,14 +630,14 @@ class CalculationPlan:
             res |= self.get_mask_names(el)
         return res
 
-    def get_file_mask_names(self):
+    def get_file_mask_names(self) -> tuple[set[str], set[str]]:
         node = self.get_node()
         used_mask = self.get_reused_mask()
         tree_mask_names = self.get_mask_names(node)
         return used_mask & tree_mask_names, tree_mask_names
 
     @staticmethod
-    def _get_reused_mask(node):
+    def _get_reused_mask(node: CalculationTree) -> set[str]:
         """
         :type node: CalculationTree
         :param node: node which direct children are checked
@@ -652,10 +652,10 @@ class CalculationPlan:
                 used_mask.add(el.operation.mask2)
         return used_mask
 
-    def get_reused_mask(self) -> set:
+    def get_reused_mask(self) -> set[str]:
         return self._get_reused_mask(self.execution_tree)
 
-    def get_node_type(self, parent=False) -> NodeType:
+    def get_node_type(self, parent: bool = False) -> NodeType:
         if self.current_pos is None:
             return NodeType.none
         if not self.current_pos:
@@ -676,7 +676,7 @@ class CalculationPlan:
             return NodeType.mask
         raise ValueError(f"[get_node_type] unknown node type {node.operation}")
 
-    def add_step(self, step):
+    def add_step(self, step: PydanticBaseModel | Operations | RootType) -> None:
         if self.current_pos is None:
             return
         node = self.get_node()
@@ -685,25 +685,25 @@ class CalculationPlan:
             self.segmentation_count += 1
         self.changes.append((self.current_pos, node.children[-1], PlanChanges.add_node))
 
-    def replace_step(self, step):
+    def replace_step(self, step: PydanticBaseModel | Operations | RootType) -> None:
         if self.current_pos is None:
             return
         node = self.get_node()
         node.operation = step
         self.changes.append((self.current_pos, node, PlanChanges.replace_node))
 
-    def replace_name(self, name):
+    def replace_name(self, name: str) -> None:
         if self.current_pos is None:
             return
         node = self.get_node()
         node.operation = node.operation.copy(update={"name": name})
         self.changes.append((self.current_pos, node, PlanChanges.replace_node))
 
-    def has_children(self):
+    def has_children(self) -> bool:
         node = self.get_node()
         return len(node.children) > 0
 
-    def remove_step(self):
+    def remove_step(self) -> None:
         path = copy(self.current_pos)
         if not path:
             return
@@ -713,16 +713,16 @@ class CalculationPlan:
         self.changes.append((self.current_pos, None, PlanChanges.remove_node))
         self.current_pos = self.current_pos[:-1]
 
-    def is_segmentation(self):
+    def is_segmentation(self) -> bool:
         return self.segmentation_count > 0
 
-    def set_name(self, text):
+    def set_name(self, text: str) -> None:
         self.name = text
 
-    def get_execution_tree(self):
+    def get_execution_tree(self) -> CalculationTree:
         return self.execution_tree
 
-    def _get_save_list(self, node):
+    def _get_save_list(self, node: CalculationTree) -> list[Save]:
         """
         :type node: CalculationTree
         :param node: root of tree to search
@@ -736,16 +736,16 @@ class CalculationPlan:
             res.extend(self._get_save_list(chl))
         return res
 
-    def get_save_list(self):
+    def get_save_list(self) -> list[Save]:
         return self._get_save_list(self.execution_tree)
 
-    def get_list_file_mask(self):
+    def get_list_file_mask(self) -> list[MaskMapper]:
         """
         :return: list[MaskMapper]
         """
         return [el.operation for el in self.execution_tree.children if isinstance(el.operation, MaskMapper)]
 
-    def set_path_to_mapping_file(self, num, path):
+    def set_path_to_mapping_file(self, num: int, path: str) -> MaskFile | None:
         for el in self.execution_tree.children:
             if num == 0:
                 el.operation.path_to_file = path
@@ -755,7 +755,7 @@ class CalculationPlan:
         return None
 
     @classmethod
-    def dict_load(cls, data_dict):
+    def dict_load(cls, data_dict: dict[str, typing.Any]) -> "CalculationPlan":
         res_plan = cls()
         name = data_dict["name"]
         res_plan.set_name(name)
@@ -771,7 +771,7 @@ class CalculationPlan:
         return res_plan
 
     @staticmethod
-    def get_el_name(el):  # noqa: C901, PLR0911, PLR0912
+    def get_el_name(el: PydanticBaseModel | Operations | RootType) -> str:  # noqa: C901, PLR0911, PLR0912
         """
         :param el: Plan element
         :return: str
@@ -818,7 +818,7 @@ class CalculationPlan:
     def pretty_print(self) -> str:
         return f"Calculation Plan: {self.name}\n{self._pretty_print(self.execution_tree, 0)}"
 
-    def _pretty_print(self, elem: CalculationTree, indent) -> str:
+    def _pretty_print(self, elem: CalculationTree, indent: int) -> str:
         if isinstance(elem.operation, str):
             name = elem.operation
         else:

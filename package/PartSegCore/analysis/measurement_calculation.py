@@ -1,6 +1,6 @@
 import warnings
 from collections import OrderedDict
-from collections.abc import Callable, Generator, Iterator, MutableMapping, Sequence
+from collections.abc import Callable, Generator, Iterator, Mapping, MutableMapping, Sequence
 from contextlib import suppress
 from enum import Enum, StrEnum
 from functools import reduce
@@ -8,6 +8,7 @@ from math import pi
 from typing import (
     Any,
     NamedTuple,
+    TypeAlias,
 )
 
 import numpy as np
@@ -15,9 +16,10 @@ import pandas as pd
 import SimpleITK
 from local_migrator import register_class, rename_key
 from mahotas.features import haralick
+from numpy import typing as npt
 from pydantic import Field
 from scipy.spatial.distance import cdist
-from sympy import Rational, symbols
+from sympy import Expr, Rational, symbols
 
 from PartSegCore import autofit as af
 from PartSegCore.algorithm_describe_base import Register, ROIExtractionProfile
@@ -27,13 +29,14 @@ from PartSegCore.analysis.measurement_base import (
     Leaf,
     MeasurementEntry,
     MeasurementMethodBase,
+    MeasurementUnit,
     Node,
     PerComponent,
     has_mask_components,
     has_roi_components,
 )
 from PartSegCore.mask_partition_utils import BorderRim, MaskDistanceSplit
-from PartSegCore.roi_info import ROIInfo
+from PartSegCore.roi_info import BoundInfo, ROIInfo
 from PartSegCore.segmentation.restartable_segmentation_algorithms import LowerThresholdAlgorithm
 from PartSegCore.universal_const import UNIT_SCALE, Units
 from PartSegCore.utils import BaseModel
@@ -56,9 +59,9 @@ class ProhibitedDivision(Exception):
 
 
 class SettingsValue(NamedTuple):
-    function: Callable
+    function: Callable[..., Any]
     help_message: str
-    arguments: dict | None
+    arguments: dict[str, Any] | None
     is_component: bool
     default_area: AreaType | None = None
 
@@ -73,17 +76,22 @@ class ComponentsInfo(NamedTuple):
         from roi components to mask components base on intersections
     """
 
-    roi_components: np.ndarray
-    mask_components: np.ndarray
+    roi_components: np.ndarray[tuple[int], np.dtype[np.integer]]
+    mask_components: np.ndarray[tuple[int], np.dtype[np.integer]]
     components_translation: dict[int, list[int]]
 
-    def has_components(self):
+    def has_components(self) -> bool:
         return all(len(x) for x in self.components_translation.values())
 
 
-def empty_fun(_a0=None, _a1=None):
+def empty_fun(_a0: Any = None, _a1: Any = None) -> None:
     """Do nothing. Used as dummy reporting function."""
 
+
+LabelArray: TypeAlias = npt.NDArray[np.integer | np.bool_]
+"""ROI or mask array. Zero (or False) means background"""
+ChannelArray: TypeAlias = npt.NDArray[np.number]
+"""Data of single channel"""
 
 MeasurementValueType = float | list[float] | str
 MeasurementResultType = tuple[MeasurementValueType, str]
@@ -98,15 +106,15 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
     Class for storage measurements info.
     """
 
-    def __init__(self, components_info: ComponentsInfo):
+    def __init__(self, components_info: ComponentsInfo) -> None:
         self.components_info = components_info
-        self._data_dict = OrderedDict()
+        self._data_dict: OrderedDict[str, MeasurementValueType] = OrderedDict()
         self._units_dict: dict[str, str] = {}
         self._type_dict: dict[str, tuple[PerComponent, AreaType]] = {}
         self._units_dict["Mask component"] = ""
         self._units_dict["Segmentation component"] = ""
 
-    def __str__(self):  # pragma: no cover
+    def __str__(self) -> str:  # pragma: no cover
         return "".join(
             f"{key}: {val}; type {self._type_dict[key]}, units {self._units_dict[key]}\n"
             for key, val in self._data_dict.items()
@@ -131,7 +139,7 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
     def __iter__(self) -> Iterator[str]:
         return iter(self._data_dict)
 
-    def to_dataframe(self, all_components=False) -> pd.DataFrame:
+    def to_dataframe(self, all_components: bool = False) -> pd.DataFrame:
         data = self.get_separated(all_components)
         columns = [
             f"{label} ({units})" if units else label
@@ -152,7 +160,7 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
             df = df.astype({"Segmentation component": int}).set_index("Segmentation component")
         return df
 
-    def set_filename(self, path_fo_file: str):
+    def set_filename(self, path_fo_file: str) -> None:
         """
         Set name of file to be presented as first position.
         """
@@ -174,7 +182,7 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
 
         return has_mask_components(self._type_dict.values()), has_roi_components(self._type_dict.values())
 
-    def get_labels(self, expand=True, all_components=False) -> list[str]:
+    def get_labels(self, expand: bool = True, all_components: bool = False) -> list[str]:
         """
         If expand is false return list of keys of this storage.
         Otherwise return  labels for measurement. Base are keys of this storage.
@@ -191,15 +199,15 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
             labels.insert(index, "Segmentation component")
         return labels
 
-    def get_units(self, all_components=False) -> list[str]:
+    def get_units(self, all_components: bool = False) -> Expr:
         return [self._units_dict[x] for x in self.get_labels(all_components=all_components)]
 
-    def get_global_names(self):
+    def get_global_names(self) -> list[str]:
         """Get names for only parameters which are not 'PerComponent.Yes'."""
         labels = list(self._data_dict.keys())
         return [x for x in labels if self._type_dict[x][0] != PerComponent.Yes]
 
-    def get_global_parameters(self):
+    def get_global_parameters(self) -> list[MeasurementValueType]:
         """Get only parameters which are not 'PerComponent.Yes'."""
         if FILE_NAME_STR in self._data_dict:
             name = self._data_dict[FILE_NAME_STR]
@@ -217,7 +225,7 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
                 res.append(val)
         return res
 
-    def _get_component_info(self, mask_components, roi_components):
+    def _get_component_info(self, mask_components: bool, roi_components: bool) -> list[tuple[int, int]]:
         if mask_components:
             if roi_components:
                 translation = self.components_info.components_translation
@@ -225,7 +233,7 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
             return [(0, x) for x in self.components_info.mask_components]
         return [(x, 0) for x in self.components_info.roi_components]
 
-    def _prepare_res_iterator(self, counts):
+    def _prepare_res_iterator(self, counts: int) -> tuple[list[list[MeasurementValueType]], Iterator[str]]:
         if FILE_NAME_STR in self._data_dict:
             name = self._data_dict[FILE_NAME_STR]
             res = [[name] for _ in range(counts)]
@@ -250,7 +258,7 @@ class MeasurementResult(MutableMapping[str, MeasurementResultType]):
         mask_to_pos = {num: i for i, num in enumerate(self.components_info.mask_components)}
         return [val[mask_to_pos[mask]] for _seg, mask in component_info]
 
-    def get_separated(self, all_components=False) -> list[list[MeasurementValueType]]:
+    def get_separated(self, all_components: bool = False) -> list[list[MeasurementValueType]]:
         """Get measurements separated for each component."""
         mask_components, roi_components = self.get_component_info(all_components)
         if not mask_components and not roi_components:
@@ -276,10 +284,10 @@ class MeasurementProfile(BaseModel):
     name_prefix: str = ""
 
     @property
-    def _need_mask(self):
+    def _need_mask(self) -> bool:
         return any(cf_val.calculation_tree.need_mask() for cf_val in self.chosen_fields)
 
-    def to_dict(self):  # pragma: no cover
+    def to_dict(self) -> dict[str, Any]:  # pragma: no cover
         warnings.warn(
             f"{self.__class__.__name__}.to_dict is deprecated. Use as_dict instead",
             category=FutureWarning,
@@ -287,7 +295,7 @@ class MeasurementProfile(BaseModel):
         )
         return dict(self)
 
-    def _need_mask_without_segmentation(self, tree):
+    def _need_mask_without_segmentation(self, tree: Node | Leaf) -> bool:
         if isinstance(tree, Leaf):
             return tree.area == AreaType.Mask_without_ROI
         return self._need_mask_without_segmentation(tree.left) or self._need_mask_without_segmentation(tree.right)
@@ -325,7 +333,7 @@ class MeasurementProfile(BaseModel):
             resp.update(el.get_channel_num(MEASUREMENT_DICT))
         return resp
 
-    def __str__(self):
+    def __str__(self) -> str:
         text = f"Set name: {self.name}\n"
         if self.name_prefix:
             text += f"Name prefix: {self.name_prefix}\n"
@@ -334,7 +342,7 @@ class MeasurementProfile(BaseModel):
             text += f"{el.name}\n"
         return text
 
-    def get_component_info(self, unit: Units):
+    def get_component_info(self, unit: Units) -> list[tuple[tuple[str, str], bool]]:
         """
         :param unit: unit used to present results
         :return: list[((str, str), bool)]
@@ -348,16 +356,18 @@ class MeasurementProfile(BaseModel):
             for el in self.chosen_fields
         ]
 
-    def is_any_mask_measurement(self):
+    def is_any_mask_measurement(self) -> bool:
         return any(el.calculation_tree.need_mask() for el in self.chosen_fields)
 
-    def _is_component_measurement(self, node):
+    def _is_component_measurement(self, node: Node | Leaf) -> bool:
         if isinstance(node, Leaf):
             return node.per_component in {PerComponent.Yes, PerComponent.Per_Mask_component}
         return self._is_component_measurement(node.left) or self._is_component_measurement(node.right)
 
     @staticmethod
-    def _prepare_leaf_kw(node, kwargs, method, area_type):
+    def _prepare_leaf_kw(
+        node: Leaf, kwargs: dict[str, Any], method: type[MeasurementMethodBase], area_type: AreaType
+    ) -> dict[str, Any]:
         area_type_dict = {
             AreaType.Mask: "mask",
             AreaType.Mask_without_ROI: "mask_without_segmentation",
@@ -379,7 +389,9 @@ class MeasurementProfile(BaseModel):
         kw["_component_num"] = NO_COMPONENT
         return kw
 
-    def _clip_arrays(self, kw, node: Leaf, method: MeasurementMethodBase, component_index: int):
+    def _clip_arrays(
+        self, kw: dict[str, Any], node: Leaf, method: type[MeasurementMethodBase], component_index: int
+    ) -> dict[str, Any]:
         if node.area != AreaType.ROI or method.need_full_data():
             bounds = tuple(slice(None, None) for _ in kw["area_array"].shape)
         elif node.per_component == PerComponent.Per_Mask_component:
@@ -411,9 +423,9 @@ class MeasurementProfile(BaseModel):
         return kw2
 
     def _calculate_leaf_value(
-        self, node: Node | Leaf, segmentation_mask_map: ComponentsInfo, kwargs: dict
-    ) -> float | np.ndarray:
-        method: MeasurementMethodBase = MEASUREMENT_DICT[node.name]
+        self, node: Leaf, segmentation_mask_map: ComponentsInfo, kwargs: dict[str, Any]
+    ) -> float | str | np.ndarray | None:
+        method: type[MeasurementMethodBase] = MEASUREMENT_DICT[node.name]
         kw = self._prepare_leaf_kw(node, kwargs, method, method.area_type(node.area))
 
         if node.per_component == PerComponent.No:
@@ -433,9 +445,9 @@ class MeasurementProfile(BaseModel):
         return val
 
     def _calculate_leaf(
-        self, node: Leaf, segmentation_mask_map: ComponentsInfo, help_dict: dict, kwargs: dict
-    ) -> tuple[float | np.ndarray, symbols, AreaType]:
-        method: MeasurementMethodBase = MEASUREMENT_DICT[node.name]
+        self, node: Leaf, segmentation_mask_map: ComponentsInfo, help_dict: dict[str, Any], kwargs: dict[str, Any]
+    ) -> tuple[float | np.ndarray, MeasurementUnit, AreaType]:
+        method: type[MeasurementMethodBase] = MEASUREMENT_DICT[node.name]
 
         hash_str = hash_fun_call_name(
             method, node.parameters, node.area, node.per_component, node.channel, NO_COMPONENT
@@ -449,14 +461,14 @@ class MeasurementProfile(BaseModel):
             kwargs["help_dict"] = help_dict
             val = self._calculate_leaf_value(node, segmentation_mask_map, kwargs)
             help_dict[hash_str] = val
-        unit: symbols = method.get_units(3) if kwargs["image"].is_stack else method.get_units(2)
+        unit: MeasurementUnit = method.get_units(3) if kwargs["image"].is_stack else method.get_units(2)
         if node.power != 1:
             return pow(val, node.power), pow(unit, Rational(node.power)), area_type
         return val, unit, area_type
 
     def _calculate_node(
-        self, node: Node, segmentation_mask_map: ComponentsInfo, help_dict: dict, kwargs: dict
-    ) -> tuple[float | np.ndarray, symbols, AreaType]:
+        self, node: Node, segmentation_mask_map: ComponentsInfo, help_dict: dict[str, Any], kwargs: dict[str, Any]
+    ) -> tuple[float | np.ndarray, MeasurementUnit, AreaType]:
         if node.op != "/":
             raise ValueError(f"Wrong measurement: {node}")
         left_res, left_unit, left_area = self.calculate_tree(node.left, segmentation_mask_map, help_dict, kwargs)
@@ -492,8 +504,12 @@ class MeasurementProfile(BaseModel):
         # TODO check this
 
     def calculate_tree(
-        self, node: Node | Leaf, segmentation_mask_map: ComponentsInfo, help_dict: dict, kwargs: dict
-    ) -> tuple[float | np.ndarray, symbols, AreaType]:
+        self,
+        node: Node | Leaf,
+        segmentation_mask_map: ComponentsInfo,
+        help_dict: dict[str, Any],
+        kwargs: dict[str, Any],
+    ) -> tuple[float | np.ndarray, MeasurementUnit, AreaType]:
         """
         Calculate tree of measurements. It is executed recursively.
 
@@ -510,7 +526,9 @@ class MeasurementProfile(BaseModel):
         raise ValueError(f"Node {node} need to be instance of Leaf or Node")
 
     @staticmethod
-    def get_segmentation_to_mask_component(segmentation: np.ndarray, mask: np.ndarray | None) -> ComponentsInfo:
+    def get_segmentation_to_mask_component(
+        segmentation: npt.NDArray[np.integer], mask: LabelArray | None
+    ) -> ComponentsInfo:
         """
         Calculate map from segmentation component num to mask component num.
 
@@ -544,8 +562,10 @@ class MeasurementProfile(BaseModel):
             res.append(self._get_par_component_and_area_type(tree))
         return res
 
-    def get_segmentation_mask_map(self, image: Image, roi: np.ndarray | ROIInfo, time: int = 0) -> ComponentsInfo:
-        def get_time(array: np.ndarray):
+    def get_segmentation_mask_map(
+        self, image: Image, roi: npt.NDArray[np.integer] | ROIInfo, time: int = 0
+    ) -> ComponentsInfo:
+        def get_time(array: np.ndarray | None) -> np.ndarray | None:
             if array is not None and array.ndim == 4:
                 return array.take(time, axis=image.time_pos)
             return array
@@ -558,7 +578,7 @@ class MeasurementProfile(BaseModel):
         self,
         image: Image,
         channel_num: int,
-        roi: np.ndarray | ROIInfo,
+        roi: npt.NDArray[np.integer] | ROIInfo,
         result_units: Units,
         range_changed: Callable[[int, int], Any] = empty_fun,
         step_changed: Callable[[int], Any] = empty_fun,
@@ -599,11 +619,11 @@ class MeasurementProfile(BaseModel):
         self,
         image: Image,
         channel_num: int,
-        roi: np.ndarray | ROIInfo,
+        roi: npt.NDArray[np.integer] | ROIInfo,
         result_units: Units,
         segmentation_mask_map: ComponentsInfo,
         time: int = 0,
-    ) -> Generator[MeasurementResultInputType, None, None]:
+    ) -> Generator[tuple[str, MeasurementResultInputType], None, None]:
         """
         Calculate measurements on given set of parameters.
 
@@ -616,7 +636,7 @@ class MeasurementProfile(BaseModel):
         :return: measurements
         """
 
-        def get_time(array: np.ndarray):
+        def get_time(array: np.ndarray | None) -> np.ndarray | None:
             if array is not None and array.ndim == 4:
                 return array.take(time, axis=image.time_pos)
             return array
@@ -624,7 +644,7 @@ class MeasurementProfile(BaseModel):
         if self._need_mask and image.mask is None:
             raise ValueError("measurement need mask")
         channel = image.get_channel(channel_num).astype(float)
-        cache_dict = {}
+        cache_dict: dict[str, Any] = {}
         result_scalar = UNIT_SCALE[result_units.value]
         if isinstance(roi, np.ndarray):
             roi = ROIInfo(roi).fit_to_image(image)
@@ -667,10 +687,10 @@ class MeasurementProfile(BaseModel):
         self,
         entry: MeasurementEntry,
         segmentation_mask_map: ComponentsInfo,
-        cache_dict: dict,
-        additional_args: dict,
-        result_units,
-    ):
+        cache_dict: dict[str, Any],
+        additional_args: dict[str, Any],
+        result_units: Units,
+    ) -> MeasurementResultInputType:
         tree = entry.calculation_tree
         component_and_area = self._get_par_component_and_area_type(tree)
         try:
@@ -690,7 +710,9 @@ class MeasurementProfile(BaseModel):
             return e.args[0], "", component_and_area
 
 
-def calculate_main_axis(area_array: np.ndarray, channel: np.ndarray, voxel_size):
+def calculate_main_axis(
+    area_array: LabelArray, channel: ChannelArray, voxel_size: Sequence[float]
+) -> np.ndarray[tuple[int], np.dtype[np.float64]] | tuple[int, ...]:
     # TODO check if it produces good values
     if len(channel.shape) == 4:
         if channel.shape[0] != 1:
@@ -711,10 +733,16 @@ def calculate_main_axis(area_array: np.ndarray, channel: np.ndarray, voxel_size)
 
 
 def get_main_axis_length(
-    index: int, area_array: np.ndarray, channel: np.ndarray, voxel_size, result_scalar, _cache=False, **kwargs
-):
+    index: int,
+    area_array: LabelArray,
+    channel: ChannelArray,
+    voxel_size: Sequence[float],
+    result_scalar: float,
+    _cache: bool = False,
+    **kwargs: Any,
+) -> float:
     if _cache and "_area" in kwargs and "_per_component" in kwargs and "channel_num" in kwargs:
-        help_dict: dict = kwargs["help_dict"]
+        help_dict: dict[str, Any] = kwargs["help_dict"]
         _area: AreaType = kwargs["_area"]
         _per_component: PerComponent = kwargs["_per_component"]
         hash_name = hash_fun_call_name(
@@ -728,11 +756,11 @@ def get_main_axis_length(
 
 
 def hash_fun_call_name(
-    fun: Callable | MeasurementMethodBase,
-    arguments: dict,
+    fun: Callable[..., Any] | type[MeasurementMethodBase],
+    arguments: dict[str, Any] | BaseModel,
     area: AreaType,
     per_component: PerComponent,
-    channel: Channel,
+    channel: Channel | int | None,
     components_num: int,
 ) -> str:
     """
@@ -757,11 +785,13 @@ class Volume(MeasurementMethodBase):
     text_info = "Volume", "Calculate volume of current segmentation"
 
     @classmethod
-    def calculate_property(cls, area_array, voxel_size, result_scalar, **_):  # pylint: disable=arguments-differ
+    def calculate_property(
+        cls, area_array: LabelArray, voxel_size: Sequence[float], result_scalar: float, **_: Any
+    ) -> float:  # pylint: disable=arguments-differ
         return np.count_nonzero(area_array) * pixel_volume(voxel_size, result_scalar)
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("{}") ** ndim
 
 
@@ -769,11 +799,11 @@ class Voxels(MeasurementMethodBase):
     text_info = "Voxels", "Calculate number of voxels of current segmentation"
 
     @classmethod
-    def calculate_property(cls, area_array, **_):  # pylint: disable=arguments-differ
+    def calculate_property(cls, area_array: LabelArray, **_: Any) -> int:  # pylint: disable=arguments-differ
         return np.count_nonzero(area_array)
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("1")
 
 
@@ -781,7 +811,11 @@ class Voxels(MeasurementMethodBase):
 # 12(6), 489-509. https://doi.org/10.1142/S0218195902001006
 
 
-def double_normal(point_index: int, point_positions: np.ndarray, points_array: np.ndarray):
+def double_normal(
+    point_index: int,
+    point_positions: np.ndarray[tuple[int, int], np.dtype[np.float64]],
+    points_array: np.ndarray[tuple[int], np.dtype[np.bool_]],
+) -> tuple[tuple[int, int], float]:
     """
     :param point_index: index of starting points
     :param point_positions: points array of size (points_num, number of dimensions)
@@ -804,7 +838,9 @@ def double_normal(point_index: int, point_positions: np.ndarray, points_array: n
             return dn, delta
 
 
-def iterative_double_normal(points_positions: np.ndarray):
+def iterative_double_normal(
+    points_positions: np.ndarray[tuple[int, int], np.dtype[np.float64]],
+) -> tuple[float, tuple[int, int]]:
     """
     :param points_positions: points array of size (points_num, number of dimensions)
     :return: square power of diameter, 2-tuple of points index gave information which points ar chosen
@@ -842,7 +878,9 @@ class Diameter(MeasurementMethodBase):
     text_info = "Diameter", "Diameter of area"
 
     @staticmethod
-    def calculate_property(area_array, voxel_size, result_scalar, **_):  # pylint: disable=arguments-differ
+    def calculate_property(
+        area_array: LabelArray, voxel_size: Sequence[float], result_scalar: float, **_: Any
+    ) -> float:  # pylint: disable=arguments-differ
         pos = np.transpose(np.nonzero(get_border(area_array))).astype(float)
         if pos.size == 0:
             return 0
@@ -852,7 +890,7 @@ class Diameter(MeasurementMethodBase):
         return np.sqrt(diam_sq)
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("{}")
 
 
@@ -864,11 +902,13 @@ class DiameterOld(MeasurementMethodBase):  # pragma: no cover
     text_info = "Diameter old", "Diameter of area (Very slow)"
 
     @staticmethod
-    def calculate_property(area_array, voxel_size, result_scalar, **_):  # pylint: disable=arguments-differ
+    def calculate_property(
+        area_array: LabelArray, voxel_size: Sequence[float], result_scalar: float, **_: Any
+    ) -> float:  # pylint: disable=arguments-differ
         return calc_diam(get_border(area_array), [x * result_scalar for x in voxel_size])
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("{}")
 
 
@@ -876,7 +916,7 @@ class PixelBrightnessSum(MeasurementMethodBase):
     text_info = "Pixel brightness sum", "Sum of pixel brightness for current segmentation"
 
     @staticmethod
-    def calculate_property(area_array: np.ndarray, channel: np.ndarray, **_):  # pylint: disable=arguments-differ
+    def calculate_property(area_array: LabelArray, channel: ChannelArray, **_: Any) -> float:  # pylint: disable=arguments-differ
         """
         :param area_array: mask for area
         :param channel: data. same shape like area_type
@@ -890,11 +930,11 @@ class PixelBrightnessSum(MeasurementMethodBase):
         return np.sum(channel[area_array > 0]) if np.any(area_array) else 0
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("Pixel_brightness")
 
     @classmethod
-    def need_channel(cls):
+    def need_channel(cls) -> bool:
         return True
 
 
@@ -902,11 +942,11 @@ class ComponentsNumber(MeasurementMethodBase):
     text_info = "Components number", "Calculate number of connected components on segmentation"
 
     @staticmethod
-    def calculate_property(area_array, **_):  # pylint: disable=arguments-differ
+    def calculate_property(area_array: LabelArray, **_: Any) -> int:  # pylint: disable=arguments-differ
         return np.unique(area_array).size - 1
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("count")
 
 
@@ -914,17 +954,17 @@ class MaximumPixelBrightness(MeasurementMethodBase):
     text_info = "Maximum pixel brightness", "Calculate maximum pixel brightness for current area"
 
     @staticmethod
-    def calculate_property(area_array, channel, **_):  # pylint: disable=arguments-differ
+    def calculate_property(area_array: LabelArray, channel: ChannelArray, **_: Any) -> float:  # pylint: disable=arguments-differ
         if area_array.shape != channel.shape:  # pragma: no cover
             raise ValueError(f"channel ({channel.shape}) and mask ({area_array.shape}) do not fit each other")
         return np.max(channel[area_array > 0]) if np.any(area_array) else 0
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("Pixel_brightness")
 
     @classmethod
-    def need_channel(cls):
+    def need_channel(cls) -> bool:
         return True
 
 
@@ -932,17 +972,17 @@ class MinimumPixelBrightness(MeasurementMethodBase):
     text_info = "Minimum pixel brightness", "Calculate minimum pixel brightness for current area"
 
     @staticmethod
-    def calculate_property(area_array, channel, **_):  # pylint: disable=arguments-differ
+    def calculate_property(area_array: LabelArray, channel: ChannelArray, **_: Any) -> float:  # pylint: disable=arguments-differ
         if area_array.shape != channel.shape:  # pragma: no cover
             raise ValueError("channel and mask do not fit each other")
         return np.min(channel[area_array > 0]) if np.any(area_array) else 0
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("Pixel_brightness")
 
     @classmethod
-    def need_channel(cls):
+    def need_channel(cls) -> bool:
         return True
 
 
@@ -950,17 +990,17 @@ class MeanPixelBrightness(MeasurementMethodBase):
     text_info = "Mean pixel brightness", "Calculate mean pixel brightness for current area"
 
     @staticmethod
-    def calculate_property(area_array, channel, **_):  # pylint: disable=arguments-differ
+    def calculate_property(area_array: LabelArray, channel: ChannelArray, **_: Any) -> float:  # pylint: disable=arguments-differ
         if area_array.shape != channel.shape:  # pragma: no cover
             raise ValueError("channel and mask do not fit each other")
         return np.mean(channel[area_array > 0]) if np.any(area_array) else 0
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("Pixel_brightness")
 
     @classmethod
-    def need_channel(cls):
+    def need_channel(cls) -> bool:
         return True
 
 
@@ -968,17 +1008,17 @@ class MedianPixelBrightness(MeasurementMethodBase):
     text_info = "Median pixel brightness", "Calculate median pixel brightness for current area"
 
     @staticmethod
-    def calculate_property(area_array, channel, **_):  # pylint: disable=arguments-differ
+    def calculate_property(area_array: LabelArray, channel: ChannelArray, **_: Any) -> float:  # pylint: disable=arguments-differ
         if area_array.shape != channel.shape:  # pragma: no cover
             raise ValueError("channel and mask do not fit each other")
         return np.median(channel[area_array > 0]) if np.any(area_array) else 0
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("Pixel_brightness")
 
     @classmethod
-    def need_channel(cls):
+    def need_channel(cls) -> bool:
         return True
 
 
@@ -989,17 +1029,17 @@ class StandardDeviationOfPixelBrightness(MeasurementMethodBase):
     )
 
     @staticmethod
-    def calculate_property(area_array, channel, **_):  # pylint: disable=arguments-differ
+    def calculate_property(area_array: LabelArray, channel: ChannelArray, **_: Any) -> float:  # pylint: disable=arguments-differ
         if area_array.shape != channel.shape:  # pragma: no cover
             raise ValueError("channel and mask do not fit each other")
         return np.std(channel[area_array > 0]) if np.any(area_array) else 0
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("Pixel_brightness")
 
     @classmethod
-    def need_channel(cls):
+    def need_channel(cls) -> bool:
         return True
 
 
@@ -1007,7 +1047,9 @@ class Moment(MeasurementMethodBase):
     text_info = "Moment", "Calculate moment of segmented structure"
 
     @staticmethod
-    def calculate_property(area_array, channel, voxel_size, **_):  # pylint: disable=arguments-differ
+    def calculate_property(
+        area_array: LabelArray, channel: ChannelArray, voxel_size: Sequence[float], **_: Any
+    ) -> float:  # pylint: disable=arguments-differ
         if len(channel.shape) == 4:
             if channel.shape[0] != 1:  # pragma: no cover
                 raise ValueError("This measurements do not support time data")
@@ -1019,11 +1061,11 @@ class Moment(MeasurementMethodBase):
         return af.calculate_density_momentum(img, voxel_size)
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("{}") ** 2 * symbols("Pixel_brightness")
 
     @classmethod
-    def need_channel(cls):
+    def need_channel(cls) -> bool:
         return True
 
 
@@ -1031,15 +1073,15 @@ class FirstPrincipalAxisLength(MeasurementMethodBase):
     text_info = "First principal axis length", "Length of first principal axis"
 
     @staticmethod
-    def calculate_property(**kwargs):  # pylint: disable=arguments-differ
+    def calculate_property(**kwargs: Any) -> float:  # pylint: disable=arguments-differ
         return get_main_axis_length(0, **kwargs)
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("{}")
 
     @classmethod
-    def need_channel(cls):
+    def need_channel(cls) -> bool:
         return True
 
 
@@ -1047,15 +1089,15 @@ class SecondPrincipalAxisLength(MeasurementMethodBase):
     text_info = "Second principal axis length", "Length of second principal axis"
 
     @staticmethod
-    def calculate_property(**kwargs):  # pylint: disable=arguments-differ
+    def calculate_property(**kwargs: Any) -> float:  # pylint: disable=arguments-differ
         return get_main_axis_length(1, **kwargs)
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("{}")
 
     @classmethod
-    def need_channel(cls):
+    def need_channel(cls) -> bool:
         return True
 
 
@@ -1063,15 +1105,15 @@ class ThirdPrincipalAxisLength(MeasurementMethodBase):
     text_info = "Third principal axis length", "Length of third principal axis"
 
     @staticmethod
-    def calculate_property(**kwargs):  # pylint: disable=arguments-differ
+    def calculate_property(**kwargs: Any) -> float:  # pylint: disable=arguments-differ
         return get_main_axis_length(2, **kwargs)
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("{}")
 
     @classmethod
-    def need_channel(cls):
+    def need_channel(cls) -> bool:
         return True
 
 
@@ -1079,7 +1121,7 @@ class Compactness(MeasurementMethodBase):
     text_info = "Compactness", "Calculate compactness off segmentation (Surface^1.5/volume)"
 
     @staticmethod
-    def calculate_property(**kwargs):  # pylint: disable=arguments-differ
+    def calculate_property(**kwargs: Any) -> float:  # pylint: disable=arguments-differ
         if kwargs.get("_cache", False) and "help_dict" in kwargs and "_area" in kwargs and "_per_component" in kwargs:
             help_dict = kwargs["help_dict"]
             border_hash_str = hash_fun_call_name(
@@ -1106,7 +1148,7 @@ class Compactness(MeasurementMethodBase):
         return border_surface**1.5 / volume
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return Surface.get_units(ndim) / Volume.get_units(ndim)
 
 
@@ -1114,7 +1156,7 @@ class Sphericity(MeasurementMethodBase):
     text_info = "Sphericity", "volume/(4/3 * π * radius **3) for 3d data and volume/(π * radius **2) for 2d data"
 
     @staticmethod
-    def calculate_property(**kwargs):  # pylint: disable=arguments-differ
+    def calculate_property(**kwargs: Any) -> float:  # pylint: disable=arguments-differ
         if all(key in kwargs for key in ["help_dict", "_area", "_per_component"]) and (
             "_cache" not in kwargs or kwargs["_cache"]
         ):
@@ -1145,7 +1187,7 @@ class Sphericity(MeasurementMethodBase):
         return volume / (pi * (radius**2))
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return Volume.get_units(ndim) / Diameter.get_units(ndim) ** ndim
 
 
@@ -1153,11 +1195,13 @@ class Surface(MeasurementMethodBase):
     text_info = "Surface", "Calculating surface of current segmentation"
 
     @staticmethod
-    def calculate_property(area_array, voxel_size, result_scalar, **_):  # pylint: disable=arguments-differ
+    def calculate_property(
+        area_array: LabelArray, voxel_size: Sequence[float], result_scalar: float, **_: Any
+    ) -> float:  # pylint: disable=arguments-differ
         return calculate_volume_surface(area_array, [x * result_scalar for x in voxel_size])
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("{}") ** 2
 
 
@@ -1166,11 +1210,13 @@ class RimVolume(MeasurementMethodBase):
     __argument_class__ = BorderRim.__argument_class__
 
     @classmethod
-    def get_starting_leaf(cls):
+    def get_starting_leaf(cls) -> Leaf:
         return super().get_starting_leaf().replace_(area=AreaType.Mask)
 
     @staticmethod
-    def calculate_property(area_array, voxel_size, result_scalar, **kwargs):  # pylint: disable=arguments-differ
+    def calculate_property(
+        area_array: LabelArray, voxel_size: Sequence[float], result_scalar: float, **kwargs: Any
+    ) -> float | None:  # pylint: disable=arguments-differ
         border_mask_array = BorderRim.border_mask(voxel_size=voxel_size, result_scalar=result_scalar, **kwargs)
         if border_mask_array is None:
             return None
@@ -1178,11 +1224,11 @@ class RimVolume(MeasurementMethodBase):
         return np.count_nonzero(final_mask) * pixel_volume(voxel_size, result_scalar)
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("{}") ** ndim
 
     @staticmethod
-    def area_type(area: AreaType):
+    def area_type(area: AreaType) -> AreaType:
         return AreaType.ROI
 
 
@@ -1194,11 +1240,11 @@ class RimPixelBrightnessSum(MeasurementMethodBase):
     __argument_class__ = BorderRim.__argument_class__
 
     @classmethod
-    def get_starting_leaf(cls):
+    def get_starting_leaf(cls) -> Leaf:
         return super().get_starting_leaf().replace_(area=AreaType.Mask)
 
     @staticmethod
-    def calculate_property(channel, area_array, **kwargs):  # pylint: disable=arguments-differ
+    def calculate_property(channel: ChannelArray, area_array: LabelArray, **kwargs: Any) -> float | None:  # pylint: disable=arguments-differ
         if len(channel.shape) == 4:
             if channel.shape[0] != 1:  # pragma: no cover
                 raise ValueError("This measurements do not support time data")
@@ -1210,15 +1256,15 @@ class RimPixelBrightnessSum(MeasurementMethodBase):
         return np.sum(channel[final_mask]) if np.any(final_mask) else 0
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("Pixel_brightness")
 
     @classmethod
-    def need_channel(cls):
+    def need_channel(cls) -> bool:
         return True
 
     @staticmethod
-    def area_type(area: AreaType):
+    def area_type(area: AreaType) -> AreaType:
         return AreaType.ROI
 
 
@@ -1228,7 +1274,7 @@ class DistancePoint(Enum):
     Mass_center = 2
     Geometrical_center = 3
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name.replace("_", " ")
 
 
@@ -1243,7 +1289,13 @@ class DistanceMaskROI(MeasurementMethodBase):
     __argument_class__ = DistanceMaskROIParameters
 
     @staticmethod
-    def calculate_points(channel, area_array, voxel_size, result_scalar, point_type: DistancePoint) -> np.ndarray:
+    def calculate_points(
+        channel: ChannelArray,
+        area_array: LabelArray,
+        voxel_size: Sequence[float],
+        result_scalar: float,
+        point_type: DistancePoint,
+    ) -> np.ndarray[tuple[int, int], np.dtype[np.float64]]:
         if point_type == DistancePoint.Border:
             area_pos = np.transpose(np.nonzero(get_border(area_array))).astype(float)
             area_pos += 0.5
@@ -1260,16 +1312,16 @@ class DistanceMaskROI(MeasurementMethodBase):
     @classmethod
     def calculate_property(  # pylint: disable=arguments-differ
         cls,
-        channel,
-        area_array,
-        mask,
-        voxel_size,
-        result_scalar,
+        channel: ChannelArray,
+        area_array: LabelArray,
+        mask: LabelArray,
+        voxel_size: Sequence[float],
+        result_scalar: float,
         distance_from_mask: DistancePoint,
         distance_to_roi: DistancePoint,
-        *args,
-        **kwargs,
-    ):  # pylint: disable=arguments-differ
+        *args: Any,
+        **kwargs: Any,
+    ) -> float:  # pylint: disable=arguments-differ
         if len(channel.shape) == 4:
             if channel.shape[0] != 1:
                 raise ValueError("This measurements do not support time data")
@@ -1287,19 +1339,19 @@ class DistanceMaskROI(MeasurementMethodBase):
         return min_val
 
     @classmethod
-    def get_starting_leaf(cls):
+    def get_starting_leaf(cls) -> Leaf:
         return super().get_starting_leaf().replace_(area=AreaType.Mask)
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("{}")
 
     @classmethod
-    def need_channel(cls):
+    def need_channel(cls) -> bool:
         return True
 
     @staticmethod
-    def area_type(area: AreaType):
+    def area_type(area: AreaType) -> AreaType:
         return AreaType.ROI
 
 
@@ -1321,24 +1373,24 @@ class DistanceROIROI(DistanceMaskROI):
     __argument_class__ = DistanceROIROIParameters
 
     @classmethod
-    def get_starting_leaf(cls):
+    def get_starting_leaf(cls) -> Leaf:
         return Leaf(name=cls.text_info[0], area=AreaType.ROI)
 
     # noinspection PyMethodOverriding
     @classmethod
     def calculate_property(
         cls,
-        channel: np.ndarray,
+        channel: ChannelArray,
         image: Image,
-        area_array: np.ndarray,
+        area_array: LabelArray,
         profile: ROIExtractionProfile,
-        mask: np.ndarray | None,
+        mask: LabelArray | None,
         voxel_size: Sequence[float],
         result_scalar: float,
         distance_from_new_roi: DistancePoint,
         distance_to_roi: DistancePoint,
-        **kwargs,
-    ):  # pylint: disable=arguments-differ
+        **kwargs: Any,
+    ) -> float:  # pylint: disable=arguments-differ
         if len(channel.shape) == 4:
             if channel.shape[0] != 1:
                 raise ValueError("This measurements do not support time data")
@@ -1374,7 +1426,7 @@ class DistanceROIROI(DistanceMaskROI):
         )
 
     @staticmethod
-    def need_full_data():
+    def need_full_data() -> bool:
         return True
 
 
@@ -1396,7 +1448,7 @@ class ROINeighbourhoodROI(DistanceMaskROI):
     __argument_class__ = ROINeighbourhoodROIParameters
 
     @classmethod
-    def get_starting_leaf(cls):
+    def get_starting_leaf(cls) -> Leaf:
         return Leaf(name=cls.text_info[0], area=AreaType.ROI)
 
     # noinspection PyMethodOverriding
@@ -1404,14 +1456,14 @@ class ROINeighbourhoodROI(DistanceMaskROI):
     def calculate_property(
         cls,
         image: Image,
-        area_array: np.ndarray,
+        area_array: LabelArray,
         profile: ROIExtractionProfile,
-        mask: np.ndarray | None,
-        voxel_size,
+        mask: LabelArray | None,
+        voxel_size: Sequence[float],
         distance: float,
         units: Units,
-        **kwargs,
-    ):  # pylint: disable=arguments-differ
+        **kwargs: Any,
+    ) -> int:  # pylint: disable=arguments-differ
         try:
             hash_name = hash_fun_call_name(
                 calculate_segmentation_step,
@@ -1447,7 +1499,7 @@ class ROINeighbourhoodROI(DistanceMaskROI):
         return len(components)
 
     @staticmethod
-    def need_full_data():
+    def need_full_data() -> bool:
         return True
 
 
@@ -1463,21 +1515,23 @@ class SplitOnPartVolume(MeasurementMethodBase):
     __argument_class__ = SplitOnPartParameters
 
     @staticmethod
-    def calculate_property(part_selection, area_array, voxel_size, result_scalar, **kwargs):  # pylint: disable=arguments-differ
+    def calculate_property(
+        part_selection: int, area_array: LabelArray, voxel_size: Sequence[float], result_scalar: float, **kwargs: Any
+    ) -> float:  # pylint: disable=arguments-differ
         masked = MaskDistanceSplit.split(voxel_size=voxel_size, **kwargs)
         mask = masked == part_selection
         return np.count_nonzero(mask * area_array) * pixel_volume(voxel_size, result_scalar)
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("{}") ** ndim
 
     @classmethod
-    def get_starting_leaf(cls):
+    def get_starting_leaf(cls) -> Leaf:
         return super().get_starting_leaf().replace_(area=AreaType.Mask)
 
     @staticmethod
-    def area_type(area: AreaType):
+    def area_type(area: AreaType) -> AreaType:
         return AreaType.ROI
 
 
@@ -1489,7 +1543,7 @@ class SplitOnPartPixelBrightnessSum(MeasurementMethodBase):
     __argument_class__ = SplitOnPartParameters
 
     @staticmethod
-    def calculate_property(part_selection, channel, area_array, **kwargs):  # pylint: disable=arguments-differ
+    def calculate_property(part_selection: int, channel: ChannelArray, area_array: LabelArray, **kwargs: Any) -> float:  # pylint: disable=arguments-differ
         masked = MaskDistanceSplit.split(**kwargs)
         mask = np.array(masked == part_selection)
         if channel.ndim - mask.ndim == 1:
@@ -1497,19 +1551,19 @@ class SplitOnPartPixelBrightnessSum(MeasurementMethodBase):
         return np.sum(channel[mask * area_array > 0])
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("Pixel_brightness")
 
     @classmethod
-    def get_starting_leaf(cls):
+    def get_starting_leaf(cls) -> Leaf:
         return super().get_starting_leaf().replace_(area=AreaType.Mask)
 
     @staticmethod
-    def area_type(area: AreaType):
+    def area_type(area: AreaType) -> AreaType:
         return AreaType.ROI
 
     @classmethod
-    def need_channel(cls):
+    def need_channel(cls) -> bool:
         return True
 
 
@@ -1549,7 +1603,7 @@ class HaralickEnum(Enum):
         return list(self.__class__).index(self)
 
 
-def _rescale_image(data: np.ndarray):
+def _rescale_image(data: np.ndarray) -> npt.NDArray[np.uint8]:
     if data.dtype == np.uint8:
         return data
     if np.issubdtype(data.dtype, np.integer) and data.min() >= 0 and data.max() < 255:
@@ -1568,23 +1622,29 @@ class Haralick(MeasurementMethodBase):
     __argument_class__ = HaralickParameters
 
     @classmethod
-    def get_units(cls, ndim) -> symbols:
+    def get_units(cls, ndim: int) -> str:
         return "1"
 
     text_info = "Haralick", "Calculate Haralick features"
 
     @classmethod
-    def need_channel(cls):
+    def need_channel(cls) -> bool:
         return True
 
     @classmethod
     def calculate_property(  # pylint: disable=arguments-differ
-        cls, area_array, channel, distance, feature, _cache=False, **kwargs
-    ):  # pylint: disable=arguments-differ
+        cls,
+        area_array: LabelArray,
+        channel: ChannelArray,
+        distance: int,
+        feature: HaralickEnum | str,
+        _cache: bool = False,
+        **kwargs: Any,
+    ) -> float:  # pylint: disable=arguments-differ
         if isinstance(feature, str):
             feature = HaralickEnum(feature)
         if _cache := _cache and "_area" in kwargs and "_per_component" in kwargs:
-            help_dict: dict = kwargs["help_dict"]
+            help_dict: dict[str, Any] = kwargs["help_dict"]
             _area: AreaType = kwargs["_area"]
             _per_component: PerComponent = kwargs["_per_component"]
             hash_name = hash_fun_call_name(
@@ -1598,7 +1658,9 @@ class Haralick(MeasurementMethodBase):
         return res[feature.index()]
 
     @staticmethod
-    def calculate_haralick(channel, area_array, distance):
+    def calculate_haralick(
+        channel: ChannelArray, area_array: LabelArray, distance: int
+    ) -> np.ndarray[tuple[int], np.dtype[np.float64]]:
         data = channel.copy()
         data[area_array == 0] = 0
         data = _rescale_image(data.squeeze())
@@ -1609,15 +1671,15 @@ class ComponentBoundingBox(MeasurementMethodBase):
     text_info = "Component Bounding Box", "bounding box as string"
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> str:
         return "str"
 
     @staticmethod
-    def calculate_property(bounds_info, _component_num, **kwargs):  # pylint: disable=arguments-differ
+    def calculate_property(bounds_info: Mapping[int, BoundInfo], _component_num: int, **kwargs: Any) -> str:  # pylint: disable=arguments-differ
         return str(bounds_info[_component_num])
 
     @classmethod
-    def get_starting_leaf(cls):
+    def get_starting_leaf(cls) -> Leaf:
         return super().get_starting_leaf().replace_(area=AreaType.ROI, per_component=PerComponent.Yes)
 
 
@@ -1630,15 +1692,15 @@ class GetROIAnnotationType(MeasurementMethodBase):
     __argument_class__ = GetROIAnnotationTypeParameters
 
     @classmethod
-    def get_starting_leaf(cls):
+    def get_starting_leaf(cls) -> Leaf:
         return Leaf(name=cls.text_info[0], area=AreaType.ROI, per_component=PerComponent.Yes)
 
     @staticmethod
-    def calculate_property(roi_annotation, name, _component_num, **kwargs):  # pylint: disable=arguments-differ
+    def calculate_property(roi_annotation: Mapping[int, Any], name: str, _component_num: int, **kwargs: Any) -> str:  # pylint: disable=arguments-differ
         return str(roi_annotation.get(_component_num, {}).get(name, ""))
 
     @classmethod
-    def get_units(cls, ndim):
+    def get_units(cls, ndim: int) -> str:
         return "str"
 
 
@@ -1657,7 +1719,11 @@ class ColocalizationMeasurement(MeasurementMethodBase):
     __argument_class__ = ColocalizationMeasurementParameters
 
     @staticmethod
-    def _calculate_masked(data_1, data_2, colocalization):
+    def _calculate_masked(
+        data_1: np.ndarray[tuple[int], np.dtype[np.float64]],
+        data_2: np.ndarray[tuple[int], np.dtype[np.float64]],
+        colocalization: CorrelationEnum,
+    ) -> float:
         if colocalization == CorrelationEnum.spearman:
             data_1 = data_1.argsort().argsort().astype(float)
             data_2 = data_2.argsort().argsort().astype(float)
@@ -1681,8 +1747,15 @@ class ColocalizationMeasurement(MeasurementMethodBase):
 
     @classmethod
     def calculate_property(  # pylint: disable=arguments-differ
-        cls, area_array, colocalization, randomize=False, randomize_repeat=10, channel_fst=0, channel_scd=1, **kwargs
-    ):  # pylint: disable=arguments-differ
+        cls,
+        area_array: LabelArray,
+        colocalization: CorrelationEnum,
+        randomize: bool = False,
+        randomize_repeat: int = 10,
+        channel_fst: Channel | int = 0,
+        channel_scd: Channel | int = 1,
+        **kwargs: Any,
+    ) -> float:  # pylint: disable=arguments-differ
         mask_binary = area_array > 0
         data_1 = kwargs[f"channel_{channel_fst}"][mask_binary].astype(float)
         data_2 = kwargs[f"channel_{channel_scd}"][mask_binary].astype(float)
@@ -1695,7 +1768,7 @@ class ColocalizationMeasurement(MeasurementMethodBase):
         return np.mean(res_list)
 
     @classmethod
-    def get_units(cls, ndim) -> symbols:
+    def get_units(cls, ndim: int) -> int:
         return 1
 
 
@@ -1703,7 +1776,7 @@ def pixel_volume(spacing: Sequence[float], result_scalar: float) -> float:
     return reduce((lambda x, y: x * y), [x * result_scalar for x in spacing])
 
 
-def calculate_volume_surface(volume_mask, voxel_size):
+def calculate_volume_surface(volume_mask: LabelArray, voxel_size: Sequence[float]) -> float:
     surf_im: np.ndarray = np.array(volume_mask).astype(np.uint8).squeeze()
     return sum(
         (
@@ -1722,13 +1795,13 @@ def calculate_volume_surface(volume_mask, voxel_size):
     )
 
 
-def get_border(array):
+def get_border(array: LabelArray) -> npt.NDArray[np.integer]:
     if array.dtype == bool:
         array = array.astype(np.uint8)
     return SimpleITK.GetArrayFromImage(SimpleITK.LabelContour(SimpleITK.GetImageFromArray(array)))
 
 
-def calc_diam(array, voxel_size):  # pragma: no cover
+def calc_diam(array: LabelArray, voxel_size: Sequence[float]) -> float:  # pragma: no cover
     pos = np.transpose(np.nonzero(array)).astype(float)
     for i, val in enumerate(voxel_size):
         pos[:, i] *= val
@@ -1743,11 +1816,11 @@ class VoxelSize(MeasurementMethodBase):
     text_info = "Voxel size", "Voxel size"
 
     @classmethod
-    def calculate_property(cls, voxel_size, result_scalar, **kwargs):  # pylint: disable=arguments-differ
+    def calculate_property(cls, voxel_size: Sequence[float], result_scalar: float, **kwargs: Any) -> str:  # pylint: disable=arguments-differ
         return " x ".join([str(x * result_scalar) for x in voxel_size])
 
     @classmethod
-    def get_units(cls, ndim) -> symbols:
+    def get_units(cls, ndim: int) -> Expr:
         return symbols("str {}")
 
 
