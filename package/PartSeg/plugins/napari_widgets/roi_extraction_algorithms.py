@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 from napari import Viewer
 from napari.layers import Layer
+from napari.utils.events import Event
 from napari.utils.notifications import show_info
 from qtpy.QtCore import Qt
 from qtpy.QtWidgets import (
@@ -45,6 +46,7 @@ from PartSegCore.analysis.load_functions import LoadProfileFromJSON
 from PartSegCore.analysis.save_functions import SaveProfilesToJSON
 from PartSegCore.mask.algorithm_description import MaskAlgorithmSelection
 from PartSegCore.segmentation import ROIExtractionResult
+from PartSegCore.segmentation.algorithm_base import ROIExtractionAlgorithm
 
 if typing.TYPE_CHECKING:
     from qtpy.QtGui import QHideEvent, QShowEvent  # pragma: no cover
@@ -54,14 +56,16 @@ SELECT_TEXT = "<select>"
 class NapariInteractiveAlgorithmSettingsWidget(InteractiveAlgorithmSettingsWidget):
     form_widget: NapariFormWidgetWithMask
 
-    def _form_widget(self, algorithm, start_values) -> FormWidget:
+    def _form_widget(
+        self, algorithm: type[ROIExtractionAlgorithm], start_values: typing.MutableMapping[str, typing.Any]
+    ) -> FormWidget:
         return NapariFormWidgetWithMask(
             algorithm.__argument_class__ if algorithm.__new_style__ else algorithm.get_fields(),
             start_values=start_values,
             parent=self,
         )
 
-    def reset_choices(self, event=None):
+    def reset_choices(self, event: Event | None = None) -> None:
         self.form_widget.reset_choices(event)
 
     def get_layer_list(self) -> list[str]:
@@ -73,10 +77,12 @@ class NapariInteractiveAlgorithmSettingsWidget(InteractiveAlgorithmSettingsWidge
 
 
 class NapariAlgorithmChoose(AlgorithmChooseBase):
-    def _algorithm_widget(self, settings, val) -> InteractiveAlgorithmSettingsWidget:
+    def _algorithm_widget(
+        self, settings: BaseSettings, val: type[ROIExtractionAlgorithm]
+    ) -> InteractiveAlgorithmSettingsWidget:
         return NapariInteractiveAlgorithmSettingsWidget(settings, val, [], parent=self)
 
-    def reset_choices(self, event=None):
+    def reset_choices(self, event: Event | None = None) -> None:
         for widget in self.algorithm_dict.values():
             widget.reset_choices(event)
 
@@ -90,7 +96,7 @@ class ROIExtractionAlgorithms(QWidget):
     def prefix() -> str:  # pragma: no cover
         raise NotImplementedError
 
-    def __init__(self, napari_viewer: Viewer):
+    def __init__(self, napari_viewer: Viewer) -> None:
         plugins.register_if_need()
         super().__init__()
         self._scale = np.array((1, 1, 1))
@@ -138,15 +144,15 @@ class ROIExtractionAlgorithms(QWidget):
         self.update_tooltips()
         register_plugins()
 
-    def _enable_calculation_btn(self):
+    def _enable_calculation_btn(self) -> None:
         self.calculate_btn.setEnabled(True)
 
-    def manage_action(self):
+    def manage_action(self) -> None:
         dialog = ProfilePreviewDialog(self.profile_dict, self.get_method_dict(), self.settings, parent=self)
         dialog.exec_()
         self.refresh_profiles()
 
-    def select_profile(self, text):
+    def select_profile(self, text: str) -> None:
         if text in [SELECT_TEXT, ""]:
             return  # pragma: no cover
         profile = self.profile_dict[text]
@@ -157,7 +163,7 @@ class ROIExtractionAlgorithms(QWidget):
     def profile_dict(self) -> dict[str, ROIExtractionProfile]:
         return self.settings.get_from_profile(f"{self.prefix()}.profiles", {})
 
-    def save_action(self):
+    def save_action(self) -> None:
         widget = typing.cast("NapariInteractiveAlgorithmSettingsWidget", self.algorithm_chose.current_widget())
         profiles = self.profile_dict
         while True:
@@ -178,7 +184,7 @@ class ROIExtractionAlgorithms(QWidget):
         self.profile_combo_box.addItem(text)
         self.update_tooltips()
 
-    def update_tooltips(self):
+    def update_tooltips(self) -> None:
         for i in range(1, self.profile_combo_box.count()):
             if self.profile_combo_box.itemData(i, Qt.ToolTipRole) is not None:
                 continue
@@ -187,19 +193,19 @@ class ROIExtractionAlgorithms(QWidget):
             tool_tip_text = str(profile)
             self.profile_combo_box.setItemData(i, tool_tip_text, Qt.ToolTipRole)
 
-    def algorithm_changed(self):
+    def algorithm_changed(self) -> None:
         self._scale = np.array((1, 1, 1))
         self.channel_names = []
         self.mask_name = ""
 
-    def update_mask(self):
+    def update_mask(self) -> None:
         widget = typing.cast("NapariInteractiveAlgorithmSettingsWidget", self.algorithm_chose.current_widget())
         mask = widget.get_layers().get("mask", None)
         if getattr(mask, "name", "") != self.mask_name or (widget.mask() is None and mask is not None):
             widget.set_mask(getattr(mask, "data", None))
             self.mask_name = getattr(mask, "name", "")
 
-    def update_image(self):
+    def update_image(self) -> None:
         widget = typing.cast("NapariInteractiveAlgorithmSettingsWidget", self.algorithm_chose.current_widget())
         self.settings.last_executed_algorithm = widget.name
         layer_names: list[str] = widget.get_layer_list()
@@ -212,7 +218,7 @@ class ROIExtractionAlgorithms(QWidget):
         widget.image_changed(image)
         self.mask_name = ""
 
-    def _run_calculation(self):
+    def _run_calculation(self) -> None:
         widget = typing.cast("NapariInteractiveAlgorithmSettingsWidget", self.algorithm_chose.current_widget())
         self.settings.last_executed_algorithm = widget.name
         self.update_image()
@@ -228,10 +234,10 @@ class ROIExtractionAlgorithms(QWidget):
         self.settings.dump()
         super().hideEvent(event)
 
-    def reset_choices(self, event=None):
+    def reset_choices(self, event: Event | None = None) -> None:
         self.algorithm_chose.reset_choices(event)
 
-    def set_result(self, result: ROIExtractionResult):
+    def set_result(self, result: ROIExtractionResult) -> None:
         if result.info_text:
             show_info(result.info_text)
         if len(result.roi_info.bound_info) == 0:
@@ -268,7 +274,7 @@ class ROIExtractionAlgorithms(QWidget):
                 properties=properties,
             )
 
-    def refresh_profiles(self):
+    def refresh_profiles(self) -> None:
         self.profile_combo_box.clear()
         self.profile_combo_box.addItem(SELECT_TEXT)
         self.profile_combo_box.addItems(list(self.profile_dict.keys()))
@@ -276,7 +282,7 @@ class ROIExtractionAlgorithms(QWidget):
 
 class ROIAnalysisExtraction(ROIExtractionAlgorithms):
     @staticmethod
-    def get_method_dict():
+    def get_method_dict() -> type[AlgorithmSelection]:
         return AnalysisAlgorithmSelection
 
     @staticmethod
@@ -286,7 +292,7 @@ class ROIAnalysisExtraction(ROIExtractionAlgorithms):
 
 class ROIMaskExtraction(ROIExtractionAlgorithms):
     @staticmethod
-    def get_method_dict():
+    def get_method_dict() -> type[AlgorithmSelection]:
         return MaskAlgorithmSelection
 
     @staticmethod
@@ -300,8 +306,8 @@ class ProfilePreviewDialog(QDialog):
         profile_dict: dict[str, ROIExtractionProfile],
         algorithm_selection: type[AlgorithmSelection],
         settings: BaseSettings,
-        parent=None,
-    ):
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent=parent)
         self.profile_dict = profile_dict
         self.algorithm_selection = algorithm_selection
@@ -331,13 +337,13 @@ class ProfilePreviewDialog(QDialog):
 
         self.setLayout(layout)
 
-    def profile_selected(self, text):
+    def profile_selected(self, text: str) -> None:
         if text not in self.profile_dict:
             return
         profile = self.profile_dict[text]
         self.profile_view.setPlainText(str(profile))
 
-    def delete_action(self):
+    def delete_action(self) -> None:
         if self.profile_list.currentItem() is None:
             return  # pragma: no cover
         if self.profile_list.currentItem().text() in self.profile_dict:
@@ -345,7 +351,7 @@ class ProfilePreviewDialog(QDialog):
         self.profile_list.clear()
         self.profile_list.addItems(list(self.profile_dict.keys()))
 
-    def rename_action(self):
+    def rename_action(self) -> None:
         if self.profile_list.currentItem() is None:
             return  # pragma: no cover
         old_name = self.profile_list.currentItem().text()
@@ -373,7 +379,7 @@ class ProfilePreviewDialog(QDialog):
         self.profile_list.clear()
         self.profile_list.addItems(list(self.profile_dict.keys()))
 
-    def export_action(self):
+    def export_action(self) -> None:
         exp = ExportDialog(self.profile_dict, ProfileDictViewer, parent=self)
         if not exp.exec_():
             return  # pragma: no cover
@@ -383,7 +389,7 @@ class ProfilePreviewDialog(QDialog):
             data = {x: self.profile_dict[x] for x in exp.get_export_list()}
             save_class.save(save_location, data, values)
 
-    def import_action(self):
+    def import_action(self) -> None:
         dial = PLoadDialog(LoadProfileFromJSON, settings=self.settings, parent=self, path=IO_SAVE_DIRECTORY)
         if not dial.exec_():
             return  # pragma: no cover

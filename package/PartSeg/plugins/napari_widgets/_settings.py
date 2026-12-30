@@ -1,4 +1,5 @@
 import os
+from typing import Any
 
 from magicgui.widgets import Container, create_widget
 from napari.layers import Layer
@@ -14,7 +15,7 @@ _SETTINGS = None
 
 
 class PartSegNapariEncoder(PartSegEncoder):
-    def default(self, o):
+    def default(self, o: Any) -> Any:
         if isinstance(o, Layer):
             return o.name
         return super().default(o)
@@ -28,7 +29,7 @@ class PartSegNapariSettings(PartSettings):
         return self.get("io_units", Units.nm)
 
     @io_units.setter
-    def io_units(self, value: Units):
+    def io_units(self, value: Units) -> None:
         self.set("io_units", value)
 
     @property
@@ -36,7 +37,7 @@ class PartSegNapariSettings(PartSettings):
         return self.get("layer_naming_format", LayerNamingFormat.channel_only)
 
     @layer_naming_format.setter
-    def layer_naming_format(self, value: LayerNamingFormat):
+    def layer_naming_format(self, value: LayerNamingFormat) -> None:
         self.set("layer_naming_format", value)
 
 
@@ -54,7 +55,7 @@ def get_settings() -> PartSegNapariSettings:
 
 
 class SettingsEditor(Container):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.settings = get_settings()
         self.units_select = create_widget(self.settings.io_units, annotation=Units, label="Units for io")
@@ -68,16 +69,16 @@ class SettingsEditor(Container):
         self.settings.connect_("layer_naming_format", self.layer_naming_format_changed)
         self.append(self.layer_naming_select)
 
-    def units_selection_changed(self, value):
+    def units_selection_changed(self, value: Units) -> None:
         self.settings.io_units = value
         self.settings.dump()
 
-    def units_changed(self):
+    def units_changed(self) -> None:
         self.units_select.value = self.settings.io_units
 
-    def layer_naming_format_selection_changed(self, value):
+    def layer_naming_format_selection_changed(self, value: LayerNamingFormat) -> None:
         self.settings.layer_naming_format = value
         self.settings.dump()
 
-    def layer_naming_format_changed(self):
+    def layer_naming_format_changed(self) -> None:
         self.layer_naming_select.value = self.settings.layer_naming_format

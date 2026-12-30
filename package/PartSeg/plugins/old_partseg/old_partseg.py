@@ -16,11 +16,11 @@ from PartSegImage import Image
 
 class LoadPartSegOld(LoadBase):
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Project old (*.tgz *.tbz2 *.gz *.bz2)"
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "project_old"
 
     @classmethod
@@ -64,11 +64,11 @@ class LoadPartSegOld(LoadBase):
     @classmethod
     def load(
         cls,
-        load_locations: list[str | BytesIO | Path],
+        load_locations: typing.Sequence[str | BytesIO | Path],
         range_changed: typing.Callable[[int, int], typing.Any] | None = None,
         step_changed: typing.Callable[[int], typing.Any] | None = None,
-        metadata: dict | None = None,
-    ):
+        metadata: dict[str, typing.Any] | None = None,
+    ) -> ProjectTuple:
         """Load project from archive old format."""
         file_ob: str | tarfile.TarFile | TextIOBase | BufferedIOBase | RawIOBase | IOBase = load_locations[0]
         if isinstance(file_ob, tarfile.TarFile):

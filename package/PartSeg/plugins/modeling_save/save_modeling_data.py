@@ -1,8 +1,10 @@
 import dataclasses
 import os
+from collections.abc import Callable
 from copy import deepcopy
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -28,15 +30,15 @@ class SaveModeling(SaveBase):
         ]
 
     @classmethod
-    def get_name(cls):
+    def get_name(cls) -> str:
         return "Modeling Data"
 
     @classmethod
-    def get_default_extension(cls):
+    def get_default_extension(cls) -> str:
         return ""
 
     @classmethod
-    def get_short_name(cls):
+    def get_short_name(cls) -> str:
         return "modeling data"
 
     @classmethod
@@ -44,10 +46,10 @@ class SaveModeling(SaveBase):
         cls,
         save_location: str | BytesIO | Path,
         project_info: ProjectTuple,
-        parameters: dict,
-        range_changed=None,
-        step_changed=None,
-    ):
+        parameters: dict[str, Any],
+        range_changed: Callable[[int, int], Any] | None = None,
+        step_changed: Callable[[int], Any] | None = None,
+    ) -> None:
         if isinstance(save_location, BytesIO):
             raise NotImplementedError("Cannot save to BytesIO")
         if not os.path.exists(save_location):

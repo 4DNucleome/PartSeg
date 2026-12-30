@@ -6,6 +6,8 @@ from magicgui.widgets import Widget, create_widget
 from napari import Viewer
 from napari.layers import Image as NapariImage
 from napari.layers import Labels, Layer
+from napari.utils.events import Event
+from pydantic import BaseModel
 from qtpy.QtWidgets import QWidget
 
 from PartSeg.common_gui.algorithms_description import FormWidget, QtAlgorithmProperty
@@ -25,10 +27,10 @@ class QtNapariAlgorithmProperty(QtAlgorithmProperty):
 
 class NapariFormWidget(FormWidget):
     @staticmethod
-    def _element_list_map(fields) -> typing.Iterable[QtAlgorithmProperty]:
+    def _element_list_map(fields: typing.Iterable[AlgorithmProperty | str]) -> typing.Iterable[QtAlgorithmProperty]:
         return map(QtNapariAlgorithmProperty.from_algorithm_property, fields)
 
-    def reset_choices(self, event=None):
+    def reset_choices(self, event: Event | None = None) -> None:
         for widget in self.widgets_dict.values():
             if hasattr(widget.get_field(), "reset_choices"):
                 widget.get_field().reset_choices(event)
@@ -36,14 +38,16 @@ class NapariFormWidget(FormWidget):
 
 class NapariFormWidgetWithMask(NapariFormWidget):
     @classmethod
-    def _element_list_map(cls, fields) -> typing.Iterable[QtAlgorithmProperty]:
+    def _element_list_map(
+        cls, fields: typing.Iterable[AlgorithmProperty | str]
+    ) -> typing.Iterable[QtAlgorithmProperty]:
         mask = AlgorithmProperty("mask", "Mask", None, value_type=Labels | None)
         return super()._element_list_map(itertools.chain([mask], fields))
 
-    def get_layers(self):
+    def get_layers(self) -> dict[str, Layer]:
         return {name: el.get_value() for name, el in self.widgets_dict.items() if isinstance(el.get_value(), Layer)}
 
-    def get_values(self):
+    def get_values(self) -> dict[str, typing.Any] | BaseModel:
         res = {name: el.get_value() for name, el in self.widgets_dict.items() if name != "mask"}
         return self._model_class(**res) if self._model_class is not None else res
 
@@ -53,12 +57,12 @@ class NapariFormDialog(FormDialog):
     def widget_class() -> type[FormWidget]:
         return NapariFormWidget
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: typing.Any, **kwargs: typing.Any) -> None:
         super().__init__(*args, **kwargs)
         self.widget.reset_choices()
 
 
-def generate_image(viewer: Viewer, *layer_names):
+def generate_image(viewer: Viewer, *layer_names: str | Channel) -> Image:
     axis_order = Image.axis_order.replace("C", "")
     image_list = []
     if isinstance(layer_names[0], str):

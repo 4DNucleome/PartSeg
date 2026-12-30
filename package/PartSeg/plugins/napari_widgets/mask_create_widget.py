@@ -1,11 +1,14 @@
 import warnings
 
 import numpy as np
-from magicgui.widgets import create_widget
+from magicgui.widgets import Widget, create_widget
 from napari import Viewer
 from napari.layers import Labels
+from napari.utils.events import Event
+from qtpy.QtGui import QShowEvent
 from qtpy.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
+from PartSeg.common_backend.base_settings import BaseSettings
 from PartSeg.common_gui.mask_widget import MaskWidget
 from PartSeg.plugins.napari_widgets._settings import get_settings
 from PartSegCore.mask_create import calculate_mask
@@ -13,11 +16,11 @@ from PartSegCore.segmentation.algorithm_base import calculate_operation_radius
 
 
 class NapariMaskWidget(MaskWidget):
-    def __init__(self, settings, label_widget):
+    def __init__(self, settings: BaseSettings, label_widget: Widget) -> None:
         super().__init__(settings)
         self.label_widget = label_widget
 
-    def get_dilate_radius(self):
+    def get_dilate_radius(self) -> int | list[int]:
         if self.label_widget.value is None:
             return self.dilate_radius.value()
         spacing = self.label_widget.value.scale[-3:]
@@ -28,7 +31,7 @@ class NapariMaskWidget(MaskWidget):
 
 
 class MaskCreate(QWidget):
-    def __init__(self, napari_viewer: Viewer):
+    def __init__(self, napari_viewer: Viewer) -> None:
         super().__init__()
         self.viewer = napari_viewer
         self.settings = get_settings()
@@ -60,15 +63,15 @@ class MaskCreate(QWidget):
         self.mask_widget.clip_to_mask.stateChanged.connect(self.mask_select.native.setEnabled)
         self.create.clicked.connect(self.create_mask)
 
-    def showEvent(self, event) -> None:
+    def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
         self.reset_choices()
 
-    def reset_choices(self, event=None):
+    def reset_choices(self, event: Event | None = None) -> None:
         self.roi_select.reset_choices(event)
         self.mask_select.reset_choices(event)
 
-    def create_mask(self):
+    def create_mask(self) -> None:
         if self.roi_select.value is None:
             return
         layer_name = self.name.text()

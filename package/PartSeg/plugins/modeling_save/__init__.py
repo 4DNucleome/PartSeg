@@ -1,7 +1,7 @@
 from PartSeg.plugins.modeling_save.save_modeling_data import SaveModeling
 
 
-def register():
+def register() -> None:
     from PartSeg import state_store  # noqa: PLC0415
 
     if state_store.custom_plugin_load:

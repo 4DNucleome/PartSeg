@@ -1,6 +1,7 @@
 import numpy as np
 from napari import Viewer
 from napari.layers.labels import Labels
+from napari.utils.events import Event
 from qtpy.QtGui import QKeySequence
 from qtpy.QtWidgets import (
     QCheckBox,
@@ -17,7 +18,7 @@ from PartSeg.common_gui.flow_layout import FlowLayout
 
 
 class CopyLabelsWidget(QWidget):
-    def __init__(self, napari_viewer: Viewer):
+    def __init__(self, napari_viewer: Viewer) -> None:
         super().__init__()
         self.viewer = napari_viewer
         self.label = QLabel("Copy selected labels along z-axis")
@@ -59,10 +60,10 @@ class CopyLabelsWidget(QWidget):
         if isinstance(self.viewer.layers.selection.active, Labels):
             self._activate_widget(self.viewer.layers.selection.active)
 
-    def activate_widget(self, event):
+    def activate_widget(self, event: Event) -> None:
         self._activate_widget(event.value)
 
-    def _activate_widget(self, label_layer: Labels):
+    def _activate_widget(self, label_layer: Labels) -> None:
         is_labels = isinstance(label_layer, Labels)
         if is_labels and not self.isVisible():
             self._update_items(label_layer)
@@ -71,32 +72,32 @@ class CopyLabelsWidget(QWidget):
             label_layer.events.set_data.connect(self._shallow_update)
             label_layer.events.selected_label.connect(self.debouncer.throttle)
 
-    def _shallow_update(self, event):
+    def _shallow_update(self, event: Event) -> None:
         label_num = event.source.selected_label
         self._components.add(label_num)
         self.refresh()
 
-    def update_items(self):
+    def update_items(self) -> None:
         self._update_items(self.viewer.layers.selection.active)
 
-    def _update_items(self, layer):
+    def _update_items(self, layer: Labels) -> None:
         unique = np.unique(layer.data)
         if unique[0] == 0:
             unique = unique[1:]
         self._components = set(unique)
         self.refresh()
 
-    def _check_all(self):
+    def _check_all(self) -> None:
         for i in range(self.checkbox_layout.count()):
             w: QCheckBox = self.checkbox_layout.itemAt(i).widget()
             w.setChecked(True)
 
-    def _uncheck_all(self):
+    def _uncheck_all(self) -> None:
         for i in range(self.checkbox_layout.count()):
             w: QCheckBox = self.checkbox_layout.itemAt(i).widget()
             w.setChecked(False)
 
-    def refresh(self):
+    def refresh(self) -> None:
         checked = set()
         for _ in range(self.checkbox_layout.count()):
             w: QCheckBox = self.checkbox_layout.takeAt(0).widget()
@@ -109,7 +110,7 @@ class CopyLabelsWidget(QWidget):
                 chk.setChecked(True)
             self.checkbox_layout.addWidget(chk)
 
-    def copy_action(self):
+    def copy_action(self) -> None:
         layer = self.viewer.layers.selection.active
         if layer is None:
             return

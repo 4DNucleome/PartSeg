@@ -38,13 +38,18 @@ def adjust_color(color: str | list[int]) -> str | tuple[float]:
     return color
 
 
-def add_color(image: Image, idx: int) -> dict:
+def add_color(image: Image, idx: int) -> dict[str, typing.Any]:
     return {
         "colormap": adjust_color(image.get_colors()[idx]),
     }
 
 
-def _image_to_layers(project_info, scale, translate):
+LayerData: typing.TypeAlias = tuple[np.ndarray, dict[str, typing.Any], str]
+
+
+def _image_to_layers(
+    project_info: ProjectTuple | MaskProjectTuple, scale: typing.Sequence[float], translate: typing.Sequence[float]
+) -> list[LayerData]:
     settings = get_settings()
     filename = os.path.basename(project_info.file_path)
     res_layers = []
@@ -84,7 +89,7 @@ def _image_to_layers(project_info, scale, translate):
     return res_layers
 
 
-def project_to_layers(project_info: ProjectTuple | MaskProjectTuple):
+def project_to_layers(project_info: ProjectTuple | MaskProjectTuple) -> list[LayerData]:
     res_layers = []
     if project_info.image is not None and not isinstance(project_info.image, str):
         settings = get_settings()
@@ -139,7 +144,7 @@ def project_to_layers(project_info: ProjectTuple | MaskProjectTuple):
     return res_layers
 
 
-def partseg_loader(loader: type[LoadBase], path: str):
+def partseg_loader(loader: type[LoadBase], path: str) -> list[LayerData] | None:
     load_locations = [path]
     load_locations.extend(loader.get_next_file(load_locations) for _ in range(1, loader.number_of_files()))
 
