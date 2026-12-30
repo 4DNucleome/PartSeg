@@ -96,7 +96,7 @@ def reduce_array(
     if max_val is None:
         max_val = np.max(array)
 
-    translate = np.zeros(max_val + 1, dtype=dtype or minimal_dtype(len(components) + 1))
+    translate = np.zeros(int(max_val) + 1, dtype=dtype or minimal_dtype(len(components) + 1))
 
     for i, val in enumerate(sorted(components), start=0 if 0 in components else 1):
         translate[val] = i

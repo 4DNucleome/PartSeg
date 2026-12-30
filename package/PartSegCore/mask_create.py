@@ -127,7 +127,7 @@ def calculate_mask(
     if mask_description.dilate == RadiusType.R2D:
         dilate_radius = dilate_radius[-2:]
     if components is not None:
-        components_num = max(np.max(roi), *components) + 1
+        components_num = int(max(np.max(roi), *components)) + 1
         map_array = np.zeros(components_num, dtype=minimal_dtype(components_num))
         for el in components:
             map_array[el] = el

@@ -379,6 +379,16 @@ def test_napari_label_show(viewer_with_data, qtbot):
     check_direct_mode(viewer_with_data.layers["label"])
 
 
+def test_napari_label_show_max_label_of_dtype(viewer_with_data, qtbot):
+    widget = NapariLabelShow(viewer_with_data, "label_name", [[128, 234, 123], [240, 0, 0]], False)
+    qtbot.addWidget(widget)
+    layer = viewer_with_data.layers["label"]
+    layer.data = np.where(layer.data == 2, 255, layer.data).astype(np.uint8)
+    viewer_with_data.layers.selection.add(layer)
+    widget.apply_label()
+    assert set(range(1, 256)).issubset(layer.colormap.color_dict)
+
+
 def test_napari_colormap_control(viewer_with_data, qtbot):
     widget = NapariColormapControl(viewer_with_data, Colormap([[0, 0, 0, 0], [1, 0, 0, 1]]), False, "image_name")
     qtbot.addWidget(widget)

@@ -35,7 +35,7 @@ class NapariLabelShow(LabelShow):
         if len(self.viewer.layers.selection) == 1 and isinstance(
             layer := next(iter(self.viewer.layers.selection)), Labels
         ):
-            max_val = layer.data.max()
+            max_val = int(layer.data.max())
             labels = {i + 1: [x / 255 for x in self.label[i % len(self.label)]] for i in range(max_val + 5)}
             labels[None] = [0, 0, 0, 0]
             layer.colormap = DirectLabelColormap(color_dict=labels)

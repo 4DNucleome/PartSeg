@@ -831,6 +831,13 @@ class TestROIInfo:
         assert ri.get_components_num("alt2") == 0
         assert ri.get_components_num("alt3") == 2
 
+    @pytest.mark.parametrize("dtype", [np.uint8, np.uint16])
+    def test_alternative_max_label_of_dtype(self, dtype):
+        max_label = np.iinfo(dtype).max
+        alternative = np.array([[0, 3, max_label]], dtype=dtype)
+        ri = ROIInfo(np.ones((1, 3), dtype=np.uint8), alternative={"alt": alternative})
+        assert ri.get_components_num("alt") + 1 == max_label + 1
+
 
 def test_bound_info():
     bi = BoundInfo(lower=np.array([1, 1, 1]), upper=np.array([5, 6, 7]))

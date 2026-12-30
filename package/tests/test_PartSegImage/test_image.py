@@ -7,7 +7,7 @@ import pytest
 from skimage.morphology import diamond
 
 from PartSegImage import Channel, ChannelInfo, ChannelInfoFull, Image, ImageWriter, TiffImageReader
-from PartSegImage.image import FRAME_THICKNESS, _hex_to_rgb, _name_to_rgb
+from PartSegImage.image import FRAME_THICKNESS, _hex_to_rgb, _name_to_rgb, reduce_array
 
 
 class TestImageBase:
@@ -485,6 +485,29 @@ class TestImageBase:
         with pytest.raises(ValueError, match="Time increment must be positive"):
             image.time_increment = -1
         assert image.time_increment == 2
+
+
+@pytest.mark.parametrize("dtype", [np.uint8, np.uint16])
+class TestMaxLabelOfDtype:
+    """Largest label is the maximum value of the array dtype, so ``label + 1`` do not fit in this dtype."""
+
+    @pytest.mark.parametrize("pass_components", [True, False])
+    @pytest.mark.parametrize("pass_max_val", [True, False])
+    def test_reduce_array(self, dtype, pass_components, pass_max_val):
+        max_label = np.iinfo(dtype).max
+        array = np.array([[0, 3, max_label]], dtype=dtype)
+        res = reduce_array(
+            array,
+            components=np.unique(array) if pass_components else None,
+            max_val=np.max(array) if pass_max_val else None,
+        )
+        npt.assert_array_equal(res, [[0, 1, 2]])
+        assert res.dtype == np.uint8
+
+    def test_image_mask(self, dtype):
+        mask = np.array([[0, 5, np.iinfo(dtype).max, 0]] * 4, dtype=dtype)
+        image = Image(np.zeros((4, 4)), spacing=(1, 1), axes_order="YX", mask=mask)
+        npt.assert_array_equal(np.squeeze(image.mask), [[0, 1, 2, 0]] * 4)
 
 
 class ChangeChannelPosImage(Image):
