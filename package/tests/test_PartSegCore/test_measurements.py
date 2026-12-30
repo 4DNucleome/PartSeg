@@ -49,6 +49,7 @@ from PartSegCore.analysis.measurement_calculation import (
     ThirdPrincipalAxisLength,
     Volume,
     Voxels,
+    _rescale_image,
 )
 from PartSegCore.autofit import density_mass_center
 from PartSegCore.roi_info import ROIInfo
@@ -2327,6 +2328,33 @@ class TestHaralick:
         data[1:-1, 4:-4, 4:-4] = 3
         mask = data > 0
         Haralick.calculate_property(mask, data, distance=distance, feature=feature)
+
+    def test_signed_wide_range(self):
+        data = np.zeros((10, 20, 20), dtype=np.int16)
+        data[1:-1, 3:-3, 3:-3] = -30000
+        data[1:-1, 4:-4, 4:-4] = 10000
+        data[1:-1, 6:-6, 6:-6] = 30000
+        mask = data != 0
+        res = Haralick.calculate_haralick(data, mask, distance=1)
+        expected = Haralick.calculate_haralick(data.astype(np.float64), mask, distance=1)
+        npt.assert_allclose(res, expected)
+
+
+class TestRescaleImage:
+    @pytest.mark.parametrize("dtype", [np.int8, np.int16, np.int32])
+    def test_signed_wide_range(self, dtype):
+        """The range of data does not fit in the signed dtype."""
+        info = np.iinfo(dtype)
+        data = np.array([info.min, info.min // 2, 0, info.max // 2, info.max], dtype=dtype)
+        res = _rescale_image(data)
+        assert res.dtype == np.uint8
+        # truncation to uint8 may lower a value by one
+        npt.assert_allclose(res, [0, 63, 127, 190, 254], atol=1)
+
+    @pytest.mark.parametrize("dtype", [np.int16, np.uint16, np.float32, np.float64])
+    def test_narrow_range(self, dtype):
+        data = np.array([0, 100, 510, 1000], dtype=dtype)
+        npt.assert_array_equal(_rescale_image(data), [0, 25, 129, 254])
 
 
 @pytest.fixture
