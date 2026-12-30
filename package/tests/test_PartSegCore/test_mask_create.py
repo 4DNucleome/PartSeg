@@ -408,6 +408,14 @@ class TestCalculateMask:
         mask = calculate_mask(mp, roi, None, (1, 1, 1), [max_label])
         assert np.all(mask == [[[0, 0, max_label]]])
 
+    @pytest.mark.parametrize("save_components", [True, False])
+    def test_chose_components_empty_list(self, save_components):
+        roi = np.array([[[0, 1, 3]]], dtype=np.uint8)
+        mp = MaskProperty.simple_mask().model_copy(update={"save_components": save_components})
+        mask = calculate_mask(mp, roi, None, (1, 1, 1), [])
+        assert mask.shape == roi.shape
+        assert not np.any(mask)
+
     @pytest.mark.parametrize("dilate", [RadiusType.NO, RadiusType.R2D, RadiusType.R3D])
     @pytest.mark.parametrize("radius", [-1, 0, 1, 3])
     @pytest.mark.parametrize("fill_holes", [RadiusType.NO, RadiusType.R2D, RadiusType.R3D])
