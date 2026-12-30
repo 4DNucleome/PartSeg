@@ -1,6 +1,7 @@
 import os.path
 import typing
 from abc import abstractmethod
+from collections.abc import Iterable, Sequence
 from contextlib import suppress
 from importlib import metadata
 from io import BytesIO
@@ -15,7 +16,7 @@ from defusedxml import ElementTree
 from oiffile import OifFile
 from packaging.version import parse as parse_version
 
-from PartSegImage.image import ChannelInfo, Image
+from PartSegImage.image import ChannelInfo, ColorMap, Image
 
 CZIFILE_ABOVE_2026_3_12 = parse_version(metadata.version("czifile")) >= parse_version("2026.3.12")
 TIFFFILE_GE_2026_5_2_AND_LT_2026_9_9 = (parse_version(metadata.version("tifffile")) >= parse_version("2026.5.2")) and (
@@ -32,7 +33,7 @@ if typing.TYPE_CHECKING:
 CZI_MAX_WORKERS = None
 
 
-def _empty(_, __):
+def _empty(_: str, __: int) -> None:
     """Empty function for callback."""
 
 
@@ -50,7 +51,7 @@ class BaseImageReader:
     :cvar typing.Type[Image] ~.image_class: image class to return
     """
 
-    image_class = Image
+    image_class: type[Image] = Image
 
     @classmethod
     def return_order(cls) -> str:
@@ -61,12 +62,13 @@ class BaseImageReader:
         return cls.image_class.axis_order
 
     def __init__(self, callback_function: typing.Callable[[str, int], typing.Any] | None = None) -> None:
-        self.default_spacing = 10**-6, 10**-6, 10**-6
-        self.spacing = self.default_spacing
+        self.default_spacing: tuple[float, float, float] = (10**-6, 10**-6, 10**-6)
+        self.spacing: Sequence[float] = self.default_spacing
         self.time_increment = 1.0
         self.channel_names: list[str] = []
-        self.colors: list[typing.Any | None] = []
+        self.colors: Sequence[ColorMap | None] = []
         self.ranges: list[tuple[float, float]] = []
+        self.callback_function: typing.Callable[[str, int], typing.Any]
         if callback_function is None:
             self.callback_function = _empty
         else:
@@ -78,7 +80,7 @@ class BaseImageReader:
             for name, color, contrast_limits in zip_longest(self.channel_names, self.colors, self.ranges)
         ]
 
-    def set_default_spacing(self, spacing):
+    def set_default_spacing(self, spacing: Iterable[float]) -> None:
         spacing = tuple(spacing)
         if len(spacing) == 2:
             # one micrometer
@@ -88,7 +90,9 @@ class BaseImageReader:
         self.default_spacing = spacing
 
     @abstractmethod
-    def read(self, image_path: str | Path, mask_path=None, ext=None) -> Image:
+    def read(
+        self, image_path: str | Path, mask_path: str | Path | BytesIO | None = None, ext: str | None = None
+    ) -> Image:
         """
         Read image. If ext is not set then it may be deduced from path to file.
         If BytesIO is given and non default data file type is needed then ext need to be set.
@@ -105,8 +109,8 @@ class BaseImageReader:
     def read_image(
         cls,
         image_path: str | Path,
-        mask_path=None,
-        callback_function: typing.Callable | None = None,
+        mask_path: str | Path | BytesIO | None = None,
+        callback_function: typing.Callable[[str, int], typing.Any] | None = None,
         default_spacing: tuple[float, float, float] | None = None,
     ) -> Image:
         """
@@ -126,7 +130,7 @@ class BaseImageReader:
         return instance.read(image_path, mask_path)
 
     @staticmethod
-    def _reduce_obsolete_dummy_axes(array, axes) -> tuple[np.ndarray, str]:
+    def _reduce_obsolete_dummy_axes(array: np.ndarray, axes: str) -> tuple[np.ndarray, str]:
         """
         If there are duplicates in axes string then remove dimensions of size one.
 
@@ -148,7 +152,7 @@ class BaseImageReader:
         return array, axes
 
     @classmethod
-    def update_array_shape(cls, array: np.ndarray, axes: str):
+    def update_array_shape(cls, array: np.ndarray, axes: str) -> np.ndarray:
         """
         Rearrange order of array axes to get proper internal axes order.
 
@@ -191,7 +195,9 @@ class BaseImageReader:
 
 class BaseImageReaderBuffer(BaseImageReader):
     @abstractmethod
-    def read(self, image_path: str | Path | BytesIO, mask_path=None, ext=None) -> Image:
+    def read(
+        self, image_path: str | Path | BytesIO, mask_path: str | Path | BytesIO | None = None, ext: str | None = None
+    ) -> Image:
         """
         Read image. If ext is not set then it may be deduced from path to file.
         If BytesIO is given and non default data file type is needed then ext need to be set.
@@ -208,8 +214,8 @@ class BaseImageReaderBuffer(BaseImageReader):
     def read_image(
         cls,
         image_path: str | Path | BytesIO,
-        mask_path=None,
-        callback_function: typing.Callable | None = None,
+        mask_path: str | Path | BytesIO | None = None,
+        callback_function: typing.Callable[[str, int], typing.Any] | None = None,
         default_spacing: tuple[float, float, float] | None = None,
     ) -> Image:
         """
@@ -232,7 +238,9 @@ class BaseImageReaderBuffer(BaseImageReader):
 class GenericImageReader(BaseImageReaderBuffer):
     """This class try to decide which method use base on path."""
 
-    def read(self, image_path: str | BytesIO | Path, mask_path=None, ext=None) -> Image:
+    def read(
+        self, image_path: str | BytesIO | Path, mask_path: str | Path | BytesIO | None = None, ext: str | None = None
+    ) -> Image:
         if ext is None:
             if isinstance(image_path, (str, Path)):
                 ext = os.path.splitext(image_path)[1]
@@ -253,7 +261,9 @@ class GenericImageReader(BaseImageReaderBuffer):
 
 
 class OifImagReader(BaseImageReader):
-    def read(self, image_path: str | Path, mask_path=None, ext=None) -> Image:
+    def read(
+        self, image_path: str | Path, mask_path: str | Path | BytesIO | None = None, ext: str | None = None
+    ) -> Image:
         with OifFile(image_path) as image_file:
             tiffs = tifffile.natural_sorted(image_file.glob("*.tif"))
 
@@ -275,7 +285,7 @@ class OifImagReader(BaseImageReader):
             metadata_dict=image_file.mainfile,
         )
 
-    def _read_scale_parameter(self, image_file):
+    def _read_scale_parameter(self, image_file: OifFile) -> None:
         flat_parm = image_file.mainfile["Reference Image Parameter"]
         x_scale = flat_parm["HeightConvertValue"] * name_to_scalar[flat_parm["HeightUnit"]]
         y_scale = flat_parm["WidthConvertValue"] * name_to_scalar[flat_parm["WidthUnit"]]
@@ -299,7 +309,9 @@ class CziImageReader(BaseImageReaderBuffer):
     This class is to read data from czi files. Masks will be treated as TIFF.
     """
 
-    def read(self, image_path: str | BytesIO | Path, mask_path=None, ext=None) -> Image:
+    def read(
+        self, image_path: str | BytesIO | Path, mask_path: str | Path | BytesIO | None = None, ext: str | None = None
+    ) -> Image:
         image_file = CziFile(image_path)
 
         if CZIFILE_ABOVE_2026_3_12:
@@ -341,7 +353,7 @@ class CziImageReader(BaseImageReaderBuffer):
         )
 
     @classmethod
-    def update_array_shape(cls, array: np.ndarray, axes: str):
+    def update_array_shape(cls, array: np.ndarray, axes: str) -> np.ndarray:
         if "B" in axes:
             index = axes.index("B")
             if array.shape[index] != 1:
@@ -383,7 +395,9 @@ class ObsepImageReader(BaseImageReader):
             channel_list.append(TiffImageReader.read_image(directory / name, default_spacing=self.default_spacing))
         return channel_list
 
-    def read(self, image_path: str | Path, mask_path=None, ext=None) -> Image:
+    def read(
+        self, image_path: str | Path, mask_path: str | Path | BytesIO | None = None, ext: str | None = None
+    ) -> Image:
         directory = Path(os.path.dirname(image_path))
         xml_doc = ElementTree.parse(image_path).getroot()
         channels = xml_doc.findall("net/node/node/attribute[@name='image type']")
@@ -414,13 +428,15 @@ class TiffImageReader(BaseImageReaderBuffer):
     mask_file: tifffile.TiffFile
     """
 
-    def __init__(self, callback_function=None):
+    def __init__(self, callback_function: typing.Callable[[str, int], typing.Any] | None = None) -> None:
         super().__init__(callback_function)
-        self.shift = (0, 0, 0)
+        self.shift: Sequence[float] = (0, 0, 0)
         self.name = ""
-        self.metadata = {}
+        self.metadata: dict[str, typing.Any] = {}
 
-    def read(self, image_path: str | BytesIO | Path, mask_path=None, ext=None) -> Image:
+    def read(
+        self, image_path: str | BytesIO | Path, mask_path: str | Path | BytesIO | None = None, ext: str | None = None
+    ) -> Image:
         """
         Read tiff image from tiff_file.
         """
@@ -442,7 +458,7 @@ class TiffImageReader(BaseImageReaderBuffer):
             mutex = Lock()
             count_pages = [0]
 
-            def report_func():
+            def report_func() -> None:
                 mutex.acquire()
                 count_pages[0] += 1
                 self.callback_function("step", count_pages[0])
@@ -492,7 +508,7 @@ class TiffImageReader(BaseImageReaderBuffer):
         )
 
     @staticmethod
-    def verify_mask(mask_file, image_file):
+    def verify_mask(mask_file: tifffile.TiffFile | None, image_file: tifffile.TiffFile) -> None:
         """
         Verify if mask fit to image. Raise ValueError exception on error.
 
@@ -516,7 +532,7 @@ class TiffImageReader(BaseImageReaderBuffer):
             # TODO Add verification if mask have to few dimensions
 
     @staticmethod
-    def decode_int(val: int):
+    def decode_int(val: int) -> list[int]:
         """
         Split 32 bits int on 4 8-bits ints.
 
@@ -525,7 +541,7 @@ class TiffImageReader(BaseImageReaderBuffer):
         """
         return [(val >> x) & 255 for x in [24, 16, 8, 0]]
 
-    def read_resolution_from_tags(self, image_file):
+    def read_resolution_from_tags(self, image_file: tifffile.TiffFile) -> tuple[float, float]:
         tags = image_file.pages[0].tags
         try:
             if image_file.is_imagej:
@@ -548,7 +564,7 @@ class TiffImageReader(BaseImageReaderBuffer):
     @staticmethod
     def _read_imagej_colors(
         image_file: tifffile.TiffFile,
-    ) -> list[np.ndarray[tuple[int, int], np.dtype[np.uint8]]]:
+    ) -> list[np.ndarray[tuple[typing.Literal[3], int], np.dtype[np.uint8]]]:
         """
         Read colors from ImageJ metadata.
 
@@ -590,7 +606,7 @@ class TiffImageReader(BaseImageReaderBuffer):
                 self.time_increment = float(image_file.imagej_metadata["finterval"])
         self.metadata = image_file.imagej_metadata
 
-    def _read_ome_channel_information(self, meta_data):
+    def _read_ome_channel_information(self, meta_data: dict[str, typing.Any]) -> None:
         if "Channel" not in meta_data["Pixels"]:
             return
         if isinstance(meta_data["Pixels"]["Channel"], (list, tuple)):
@@ -604,7 +620,7 @@ class TiffImageReader(BaseImageReaderBuffer):
         if "Color" in meta_data["Pixels"]["Channel"]:
             self.colors = [self.decode_int(meta_data["Pixels"]["Channel"]["Color"])[:-1]]
 
-    def read_ome_metadata(self, image_file):
+    def read_ome_metadata(self, image_file: tifffile.TiffFile) -> None:
         meta_data = tifffile.xml2dict(image_file.ome_metadata)["OME"]["Image"]
         with suppress(KeyError):
             self.spacing = [
@@ -627,7 +643,7 @@ class TiffImageReader(BaseImageReaderBuffer):
         self.name = meta_data.get("Name", "")
         self._read_ome_channel_information(meta_data)
 
-    def read_lsm_metadata(self, image_file):
+    def read_lsm_metadata(self, image_file: tifffile.TiffFile) -> None:
         self.spacing = [image_file.lsm_metadata[f"VoxelSize{x}"] for x in ["Z", "Y", "X"]]
         if "ChannelColors" in image_file.lsm_metadata:
             if "Colors" in image_file.lsm_metadata["ChannelColors"]:
@@ -637,7 +653,7 @@ class TiffImageReader(BaseImageReaderBuffer):
         self.metadata = image_file.lsm_metadata
 
 
-name_to_scalar = {
+name_to_scalar: dict[str, float] = {
     "micron": 10**-6,
     "µm": 10**-6,
     "um": 10**-6,

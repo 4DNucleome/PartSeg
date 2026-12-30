@@ -1,5 +1,6 @@
 # pylint: disable=no-self-use
 import os
+import typing
 
 import numpy as np
 import numpy.testing as npt
@@ -658,6 +659,21 @@ def test_str_and_repr_mask_presence():
 
     assert "mask: True" in str(image)
     assert "mask=True" in repr(image)
+
+
+def test_repr_use_mask_property():
+    class CustomMaskImage(Image):
+        @property
+        def mask(self):
+            return np.ones((1, 1, 10, 10), dtype=np.uint16)
+
+    image = CustomMaskImage(np.zeros((10, 10), np.uint8), spacing=(1, 1), file_path="test", axes_order="XY")
+    assert "mask=True, mask_dtype=uint16" in repr(image)
+
+
+@pytest.mark.parametrize("func", [Image.__init__, Image.substitute, Image.set_mask, Image.cut_image])
+def test_annotations_resolved_at_runtime(func):
+    assert "return" in typing.get_type_hints(func)
 
 
 def test_image_to_spacingspacing_rename():
